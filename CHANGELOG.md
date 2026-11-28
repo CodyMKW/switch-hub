@@ -8,7 +8,7 @@ Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 - **Nine more games in the game list:** Ice Station Z, NieR:Automata The End of YoRHa Edition, Splatoon Raiders (Demo), Sonic Racing: CrossWorlds – Open Network Test, STAR WARS Jedi Knight: Jedi Academy, Animal Crossing: New Horizons Island Transfer Tool, Hello, Mario!, Yakuza Kiwami 3 & Dark Ties (Demo) and EA Sports Madden NFL 26.
 
 ### Changed
-- **System screenshots now say what they are.** Captures from the Switch's own screens were all grouped as "Nintendo Switch". They are now "Nintendo Switch - Profile", "- News", "- Game Share", "- Controllers" and "Nintendo Switch Online".
+- **System screenshots now say what they are.** Captures from the Switch's own screens were all grouped as "Nintendo Switch". They are now "Nintendo Switch - Profile", "- Game Share", "- Controllers" and "Nintendo Switch Online" (the ID that was in both the News and Virtual Game Cards lists stays plain "Nintendo Switch").
 
 ## [1.20.0] - 2026-11-18
 
