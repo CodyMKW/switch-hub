@@ -2,6 +2,17 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.21.0] - 2026-11-29
+
+Under-the-hood pass: faster to open, lighter to download. No new features.
+
+### Changed
+- **Faster first paint.** PeerJS and the Inter font no longer block the page from drawing; the app shows up first and connects to friends a moment later (offline still works the same).
+- **Avatars are WebP now.** The 16 pictures went from about 1.1 MB to about 0.2 MB. Adding new ones: drop a 256x256 `.webp` into `Avatars/`.
+- **Smaller icons and link-preview image** (lossless recompression, identical pixels), about 40% lighter.
+- **Gallery tiles decode off the main thread**, so scrolling big folders stays smoother.
+- Service worker cache bumped so everyone picks up the new files.
+
 ## [1.20.1] - 2026-11-28
 
 ### Added

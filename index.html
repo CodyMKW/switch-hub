@@ -30,10 +30,12 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+    <script defer src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
         :root {
             --switch-dark: #2b2b2b;
             --switch-darker: #1f1f1f;
@@ -1483,7 +1485,7 @@
         function avatarImageId(av) { return (typeof av === 'string' && av.indexOf('img:') === 0 && Object.prototype.hasOwnProperty.call(AVATAR_IMAGES, av.slice(4))) ? av.slice(4) : null; }
         function avatarHtml(av, fallback) {
             const id = avatarImageId(av);
-            if (id) return `<img src="Avatars/${id}.png" alt="" draggable="false">`;
+            if (id) return `<img src="Avatars/${id}.webp" alt="" draggable="false">`;
             if (typeof av === 'string' && av.indexOf('img:') === 0) return escapeHtml(fallback || '💬');
             return escapeHtml(av || fallback || '💬');
         }
@@ -5599,7 +5601,7 @@
                         </div>`;
                 } else {
                     container.innerHTML = media.thumb
-                        ? `<img src="${media.thumb}" loading="lazy" alt="Screenshot" />`
+                        ? `<img src="${media.thumb}" loading="lazy" decoding="async" alt="Screenshot" />`
                         : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#111;color:var(--switch-muted);font-size:0.7rem;text-align:center;padding:0.5rem;">🖼️<br>No preview<br>Click to view</div>`;
                 }
             } else {
@@ -5619,7 +5621,7 @@
                     overlay.innerHTML = `<div class="thumbnail-icon-wrapper"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
                     container.appendChild(overlay);
                 } else {
-                    container.innerHTML = `<img src="${media.url}" loading="lazy" alt="Screenshot" />`;
+                    container.innerHTML = `<img src="${media.url}" loading="lazy" decoding="async" alt="Screenshot" />`;
                 }
             }
 
@@ -8947,7 +8949,8 @@
         renderMySdCardRow();
         showWelcomeOrLocal();
         applyGridSize(myProfile.gridSize || 'comfortable');
-        initPeer();
+        // PeerJS is loaded with defer (not render-blocking); deferred scripts finish before DOMContentLoaded.
+        if (typeof Peer !== 'undefined') initPeer(); else document.addEventListener('DOMContentLoaded', () => initPeer());
         dhInit();
         refreshAllPresence();
         setInterval(refreshAllPresence, 60000);
