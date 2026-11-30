@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.22.0] - 2026-11-30
+
+### Added
+- Clips in a `postparty` folder get a 🎉 tag, are named after their game, and can be filtered with a 🎉 button.
+
 ## [1.21.0] - 2026-11-29
 
 Under-the-hood pass: faster to open, lighter to download. No new features.
