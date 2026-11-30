@@ -341,8 +341,6 @@
         .media-item video, .media-item img { width: 100%; height: 100%; object-fit: cover; }
         .media-badge { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.125rem 0.375rem; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border-radius: 0.25rem; font-size: 10px; font-weight: 700; color: white; opacity: 0; transition: opacity 0.2s; pointer-events: none; letter-spacing: 0.05em; }
         .media-item:hover .media-badge { opacity: 1; }
-        .pp-badge { position: absolute; top: 0.5rem; left: 0.5rem; padding: 0.1rem 0.45rem; background: linear-gradient(135deg, rgba(255,70,140,0.85), rgba(255,160,40,0.85)); border-radius: 9999px; font-size: 10px; font-weight: 700; color: white; letter-spacing: 0.03em; pointer-events: none; z-index: 2; box-shadow: 0 1px 6px rgba(0,0,0,0.4); }
-        .pp-badge ~ .star-badge { top: 2rem; }
         .thumbnail-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.1); transition: background 0.2s; pointer-events: none; }
         .media-item:hover .thumbnail-overlay { background: transparent; }
         .thumbnail-icon-wrapper { background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border-radius: 9999px; padding: 0.625rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); transition: transform 0.2s; }
@@ -1122,7 +1120,6 @@
                     <button class="type-filter-btn active" data-type="all">All</button>
                     <button class="type-filter-btn" data-type="image" title="Photos only">📷</button>
                     <button class="type-filter-btn" data-type="video" title="Videos only">🎬</button>
-                    <button class="type-filter-btn hidden" id="btn-filter-postparty" data-type="postparty" title="Postparty clips only">🎉</button>
                     <button id="btn-filter-favorites" class="type-filter-btn" title="Favorites only">❤️</button>
                 </div>
             </div>
@@ -5351,9 +5348,6 @@
         // Folder names that are just containers, not a game (SD card layout
         // is Nintendo/Album/YYYY/MM/DD, USB export is <Game Title>/files).
         const CONTAINER_FOLDER_RE = /^(album|nintendo|screenshots?|videos?|captures?|\d{1,4})$/i;
-        // Clips saved from Postparty live in a folder called "postparty" and are named <Game>_<32 hex>.mp4.
-        const POSTPARTY_FOLDER_RE = /^post[\s_-]?party$/i;
-        function inPostpartyFolder(trail) { return (trail || []).some(t => POSTPARTY_FOLDER_RE.test(String(t).trim())); }
         function gameFolderFromTrail(trail) {
             for (let i = trail.length - 1; i >= 0; i--) {
                 if (!CONTAINER_FOLDER_RE.test(trail[i].trim())) return trail[i].trim();
@@ -5394,12 +5388,7 @@
             const hashMatch = name.match(/-([A-Fa-f0-9]{16}(?:[A-Fa-f0-9]{16})?)[A-Za-z]{0,2}(?:_[A-Za-z]{1,3})?(?:\s*[\s(_-]*\d+\)?)?\.(jpg|mp4)$/i);
             const dateMatch = name.match(/^(\d{4})(\d{2})(\d{2})/);
             let hash;
-            const postparty = inPostpartyFolder(trail);
-            // "Fortnite_6eead...mp4": the game is the part before the underscore.
-            const ppName = postparty ? name.match(/^(.+?)_[A-Fa-f0-9]{32}\.(?:jpg|mp4)$/i) : null;
-            if (ppName) {
-                hash = `${FOLDER_HASH_PREFIX}${ppName[1].trim()}`;
-            } else if (hashMatch) {
+            if (hashMatch) {
                 hash = hashMatch[1].trim().toUpperCase();
             } else {
                 // USB-style export: no title-ID in the filename, but the file
@@ -5431,7 +5420,7 @@
             const named = captureTimeFromName(name);
             const timeKnown = named !== null && /^\d{12}/.test(name);
             const capturedAt = named !== null ? named : 0;
-            return { file, url: URL.createObjectURL(blobForUrl), type: ext === 'mp4' ? 'video' : 'image', dateStr, hash, timestamp: file.lastModified, capturedAt, timeKnown, isRemote: false, postparty };
+            return { file, url: URL.createObjectURL(blobForUrl), type: ext === 'mp4' ? 'video' : 'image', dateStr, hash, timestamp: file.lastModified, capturedAt, timeKnown, isRemote: false };
         }
 
         // Yields { file, trail } where trail is the list of folder names
@@ -5641,11 +5630,6 @@
             badge.className = 'media-badge';
             badge.textContent = media.type === 'video' ? 'MP4' : 'JPG';
             container.appendChild(badge);
-            if (media.postparty) {
-                const pp = document.createElement('div');
-                pp.className = 'pp-badge'; pp.textContent = '🎉 Postparty'; pp.title = 'From your postparty folder';
-                container.appendChild(pp);
-            }
 
             if (!media.isRemote && isGameSpoiled(media.hash)) {
                 container.classList.add('spoiler-locked');
@@ -8066,14 +8050,7 @@
                 const inAlbum = new Set(albums[currentAlbumId].keys);
                 filteredList = filteredList.filter(m => inAlbum.has(mediaKey(m)));
             }
-            {
-                const ppBtn = document.getElementById('btn-filter-postparty');
-                const hasPP = allMediaFiles.some(m => m.postparty);
-                if (ppBtn) ppBtn.classList.toggle('hidden', !hasPP);
-                if (!hasPP && typeFilter === 'postparty') { typeFilter = 'all'; document.querySelectorAll('.type-filter-btn[data-type]').forEach(b => b.classList.toggle('active', b.dataset.type === 'all')); }
-            }
-            if (typeFilter === 'postparty') filteredList = filteredList.filter(m => m.postparty);
-            else if (typeFilter !== 'all') filteredList = filteredList.filter(m => m.type === typeFilter);
+            if (typeFilter !== 'all') filteredList = filteredList.filter(m => m.type === typeFilter);
             if (favoritesOnly) filteredList = filteredList.filter(m => favorites[`${m.hash}|${m.timestamp}`]);
             if (searchQuery.trim()) {
                 const q = searchQuery.trim().toLowerCase();
