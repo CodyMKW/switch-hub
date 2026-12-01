@@ -7987,9 +7987,92 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 grid.appendChild(c);
             });
             card.appendChild(grid);
-            const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
+            const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('🖼️ Make my card', () => { close(); showMilestoneCardModal(); }, 'tool-btn primary')); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
         }
         document.getElementById('btn-achievements').addEventListener('click', showMilestonesModal);
+
+        // ---- Milestone card: a shareable picture whose look depends on how many milestones you have ----
+        const MILESTONE_RANKS = [
+            { name: 'Rookie', icon: '🥉', tag: 'Just getting started', bg: ['#1b1410', '#2b1c12'], accent: '#cd7f32' },
+            { name: 'Regular', icon: '🥈', tag: 'Building a habit', bg: ['#10141b', '#1c2430'], accent: '#b8c4d6' },
+            { name: 'Veteran', icon: '🥇', tag: 'A proper collection', bg: ['#1b1708', '#2e2506'], accent: '#ffc933' },
+            { name: 'Elite', icon: '💎', tag: 'Seriously dedicated', bg: ['#06181c', '#0b2f38'], accent: '#2fd4f0' },
+            { name: 'Legend', icon: '👑', tag: 'Almost everything unlocked', bg: ['#150a24', '#2a0a3a'], accent: '#ff5fd2' },
+        ];
+        function milestoneRank(done, total) {
+            const f = total ? done / total : 0;
+            const i = f >= 0.8 ? 4 : f >= 0.6 ? 3 : f >= 0.4 ? 2 : f >= 0.2 ? 1 : 0;
+            const r = { ...MILESTONE_RANKS[i], tier: i };
+            if (total && done >= total) { r.name = 'Completionist'; r.tag = 'Every single milestone'; r.complete = true; }
+            return r;
+        }
+        async function renderMilestoneCard(story) {
+            const list = computeMilestones(), done = list.filter(x => x.value >= x.goal).length, rank = milestoneRank(done, list.length);
+            const W = 1080, H = story ? 1920 : 1350, pad = 72, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+            const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d'); ctx.textBaseline = 'alphabetic';
+            const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, rank.bg[0]); bg.addColorStop(1, rank.bg[1]); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+            const accentFill = (x0, y0, x1, y1) => {
+                if (rank.tier < 4) return rank.accent;
+                const g = ctx.createLinearGradient(x0, y0, x1, y1); ['#ff5f6d', '#ffc371', '#fff36d', '#6dffb0', '#6dd5ff', '#c46dff'].forEach((c, i, a) => g.addColorStop(i / (a.length - 1), c)); return g;
+            };
+            // sparkles: more of them the higher the rank, always in the same places for the same rank
+            let seed = 7 + rank.tier * 101; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+            const sparks = rank.tier * 14 + (rank.complete ? 20 : 0);
+            for (let i = 0; i < sparks; i++) { const x = rnd() * W, y = rnd() * H, r = 2 + rnd() * 5; ctx.globalAlpha = 0.15 + rnd() * 0.5; ctx.fillStyle = rank.tier === 4 ? '#fff' : rank.accent; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = accentFill(0, 0, W, 0); ctx.fillRect(0, 0, W, 14);
+            ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = `700 30px ${FONT}`; ctx.fillText('SWITCH HUB · MILESTONES', pad, 92);
+            const who = (myProfile.name || 'My').replace(/[<>]/g, ''), title = `${who}'s milestones`;
+            ctx.fillStyle = '#fff'; const ts = cardFitText(ctx, title, W - pad * 2, 60, 800); ctx.fillText(title, pad, 92 + 24 + ts);
+            // progress ring
+            const ringR = story ? 190 : 130, cx = W / 2, cy = 92 + 24 + ts + 50 + ringR, lw = story ? 34 : 24;
+            ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.beginPath(); ctx.arc(cx, cy, ringR, 0, Math.PI * 2); ctx.stroke();
+            if (done > 0) { ctx.strokeStyle = accentFill(cx - ringR, cy - ringR, cx + ringR, cy + ringR); ctx.beginPath(); ctx.arc(cx, cy, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (done / list.length)); ctx.stroke(); }
+            ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = `800 ${story ? 130 : 92}px ${FONT}`; ctx.fillText(String(done), cx, cy + (story ? 30 : 18));
+            ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = `600 ${story ? 36 : 28}px ${FONT}`; ctx.fillText(`of ${list.length} unlocked`, cx, cy + (story ? 86 : 62));
+            // rank
+            let y = cy + ringR + lw / 2 + (story ? 80 : 62);
+            ctx.fillStyle = accentFill(cx - 300, 0, cx + 300, 0); ctx.font = `800 ${story ? 76 : 62}px ${FONT}`; ctx.fillText(`${rank.icon} ${rank.name}`, cx, y);
+            ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = `600 ${story ? 32 : 28}px ${FONT}`; ctx.fillText(rank.tag, cx, y + (story ? 48 : 42));
+            ctx.textAlign = 'left';
+            // badge grid
+            const cols = 5, rows = Math.ceil(list.length / cols), top = y + (story ? 100 : 84), bottomPad = 110;
+            const cellW = (W - pad * 2) / cols, cellH = Math.min(story ? 190 : 124, (H - top - bottomPad) / rows), br = Math.min(cellW, cellH) * 0.3;
+            list.forEach((a, i) => {
+                const ok = a.value >= a.goal, bx = pad + (i % cols) * cellW + cellW / 2, by = top + Math.floor(i / cols) * cellH + br + 4;
+                ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
+                ctx.fillStyle = ok ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.05)'; ctx.fill();
+                ctx.lineWidth = ok ? 4 : 2; ctx.strokeStyle = ok ? accentFill(bx - br, by - br, bx + br, by + br) : 'rgba(255,255,255,0.15)'; ctx.stroke();
+                ctx.textAlign = 'center'; ctx.globalAlpha = ok ? 1 : 0.35; ctx.font = `${Math.round(br * 1.05)}px ${FONT}`; ctx.fillStyle = '#fff'; ctx.fillText(ok ? a.icon : '🔒', bx, by + br * 0.36); ctx.globalAlpha = 1;
+                ctx.fillStyle = ok ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.35)'; const fs = cardFitText(ctx, a.name, cellW - 10, 19, 600); ctx.fillText(a.name, bx, by + br + 12 + fs); ctx.textAlign = 'left';
+            });
+            ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Made with Switch Hub', pad, H - 52);
+            ctx.textAlign = 'right'; ctx.fillText(formatDay(Date.now()), W - pad, H - 52); ctx.textAlign = 'left';
+            return { canvas: cv, done, total: list.length, rank };
+        }
+        async function showMilestoneCardModal() {
+            if (!allMediaFiles.length) { showToast('Load your SD card first.', 'yellow'); return; }
+            const { card, close } = openToolModal('milestonecard-modal', 'min(620px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '🖼️ Milestone card'));
+            card.appendChild(el('div', 'tool-hint', 'The look changes with how many milestones you have. Only counts and badge names are on it, never game names.'));
+            const holder = el('div'); holder.style.cssText = 'display:flex;justify-content:center;'; card.appendChild(holder);
+            const bar = el('div', 'tool-bar'); card.appendChild(bar);
+            let story = false, blob = null;
+            const draw = async () => {
+                holder.innerHTML = ''; holder.appendChild(el('div', 'tool-hint', 'Drawing...')); saveB.disabled = sendB.disabled = true;
+                const { canvas } = await renderMilestoneCard(story);
+                blob = await canvasToBlob(canvas, 'image/png');
+                const img = document.createElement('img'); img.src = URL.createObjectURL(blob); img.style.cssText = 'max-height:62vh;max-width:100%;border-radius:0.6rem;'; img.alt = 'Milestone card';
+                holder.innerHTML = ''; holder.appendChild(img); saveB.disabled = sendB.disabled = false;
+            };
+            const postB = toolBtn('Post (4:5)', () => { story = false; postB.classList.add('active'); storyB.classList.remove('active'); draw(); }); postB.classList.add('active');
+            const storyB = toolBtn('Story (9:16)', () => { story = true; storyB.classList.add('active'); postB.classList.remove('active'); draw(); });
+            const fname = () => `switch-hub-milestones-${story ? 'story' : 'card'}.png`;
+            const saveB = toolBtn('⬇ Save PNG', () => { if (blob) downloadBlob(blob, fname()); }, 'tool-btn primary');
+            const sendB = toolBtn('💬 Send to chat', () => { if (blob) { const f = new File([blob], fname(), { type: 'image/png' }); close(); stageFileForFriend(f, 'Milestones'); } });
+            bar.appendChild(postB); bar.appendChild(storyB); bar.appendChild(el('div', 'tool-sep')); bar.appendChild(saveB); bar.appendChild(sendB); bar.appendChild(toolBtn('Close', close));
+            await draw();
+        }
 
         // ---- Slide puzzle ----
         function puzzleBest() { try { return JSON.parse(localStorage.getItem('switch_hub_puzzle_best') || '{}') || {}; } catch (e) { return {}; } }
@@ -8125,7 +8208,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 { label: 'All media', icon: '🖼️', kind: 'view', run: sort('all') }, { label: 'Sort by date', icon: '🗓️', kind: 'view', run: sort('date') }, { label: 'Sort by game', icon: '🎮', kind: 'view', run: sort('game') },
                 { label: 'Sort by year', icon: '📆', kind: 'view', run: sort('year') }, { label: 'Sort by month', icon: '🌙', kind: 'view', run: sort('month') }, { label: 'Sort by play time', icon: '⏱️', kind: 'view', run: sort('playtime') },
                 { label: 'Random screenshot', icon: '🎲', kind: 'action', run: click('btn-random') }, { label: 'On this day', icon: '📅', kind: 'action', run: click('btn-on-this-day') },
-                { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Practice: guess the game', icon: '🎯', kind: 'action', run: showPractice },
+                { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Milestone card (shareable picture)', icon: '🖼️', kind: 'action', run: showMilestoneCardModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Practice: guess the game', icon: '🎯', kind: 'action', run: showPractice },
                 { label: 'Stats and Year in Review', icon: '📊', kind: 'action', run: click('btn-stats') }, { label: 'Play-time journal', icon: '📓', kind: 'action', run: click('btn-journal') }, { label: 'Highlight reel maker', icon: '🎬', kind: 'action', run: click('btn-reel') },
                 { label: 'Select mode', icon: '☑️', kind: 'action', run: click('btn-select-mode') }, { label: 'Find duplicates', icon: '🧹', kind: 'action', run: click('btn-find-dupes') }, { label: 'New album', icon: '➕', kind: 'action', run: click('btn-new-album') },
                 { label: 'Settings', icon: '⚙️', kind: 'action', run: click('btn-open-settings') }, { label: 'Copy my invite link', icon: '🔗', kind: 'action', run: click('btn-copy-invite-link') },
