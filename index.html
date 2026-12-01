@@ -365,6 +365,25 @@
         .group-header[data-accent] { border-bottom-color: var(--game-accent); }
         .group-header[data-accent] .group-title { color: var(--game-accent); }
         .media-item[data-accent] { border-color: var(--game-accent); }
+        /* Quick jump, milestones, puzzle */
+        .qj-overlay { position: fixed; inset: 0; z-index: 9600; background: rgba(8,8,12,0.7); backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 0.75rem 0; }
+        .qj-box { width: min(560px, 100%); background: var(--switch-darker); border: 1px solid rgba(77,77,77,0.6); border-radius: 0.85rem; box-shadow: 0 25px 60px rgba(0,0,0,0.6); overflow: hidden; }
+        .qj-input { width: 100%; box-sizing: border-box; background: transparent; border: none; border-bottom: 1px solid rgba(77,77,77,0.5); color: white; font-size: 1rem; padding: 0.9rem 1rem; outline: none; }
+        .qj-list { max-height: 50vh; overflow: auto; padding: 0.35rem; }
+        .qj-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; border-radius: 0.5rem; cursor: pointer; color: white; font-size: 0.88rem; }
+        .qj-item .kind { margin-left: auto; font-size: 0.68rem; color: var(--switch-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+        .qj-item.sel { background: rgba(0,195,227,0.16); }
+        .qj-foot { padding: 0.4rem 0.9rem; font-size: 0.7rem; color: var(--switch-muted); border-top: 1px solid rgba(77,77,77,0.4); }
+        .ms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.6rem; }
+        .ms-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(77,77,77,0.4); border-radius: 0.65rem; padding: 0.65rem; display: flex; flex-direction: column; gap: 0.3rem; }
+        .ms-card.done { border-color: #ffc933; background: rgba(255,201,51,0.08); }
+        .ms-card .ic { font-size: 1.5rem; } .ms-card .nm { font-weight: 800; font-size: 0.85rem; color: white; } .ms-card .ds { font-size: 0.72rem; color: var(--switch-muted); }
+        .ms-bar { height: 6px; border-radius: 9999px; background: rgba(255,255,255,0.1); overflow: hidden; } .ms-bar > i { display: block; height: 100%; background: var(--switch-cyan); } .ms-card.done .ms-bar > i { background: #ffc933; }
+        .pz-board { position: relative; margin: 0 auto; width: min(86vw, 520px); aspect-ratio: 16 / 9; background: #000; border-radius: 0.5rem; overflow: hidden; touch-action: manipulation; }
+        .pz-tile { position: absolute; cursor: pointer; background-repeat: no-repeat; box-sizing: border-box; border: 1px solid rgba(0,0,0,0.5); transition: left 0.12s ease, top 0.12s ease; }
+        .pz-tile:focus-visible { outline: 2px solid var(--switch-cyan); z-index: 2; }
+        .pz-board.peek .pz-tile { opacity: 0; }
+        .pz-peek { position: absolute; inset: 0; background-size: 100% 100%; display: none; } .pz-board.peek .pz-peek { display: block; }
         .media-badge { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.125rem 0.375rem; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border-radius: 0.25rem; font-size: 10px; font-weight: 700; color: white; opacity: 0; transition: opacity 0.2s; pointer-events: none; letter-spacing: 0.05em; }
         .media-item:hover .media-badge { opacity: 1; }
         .thumbnail-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.1); transition: background 0.2s; pointer-events: none; }
@@ -1072,6 +1091,10 @@
         <div class="tool-grid collapse-body" id="discover-buttons">
             <button id="btn-random" class="tool-chip" title="Random screenshot">🎲 Random</button>
             <button id="btn-on-this-day" class="tool-chip" title="On this day">📅 On this day</button>
+            <button id="btn-achievements" class="tool-chip" title="Milestones you've hit">🏅 Milestones</button>
+            <button id="btn-puzzle" class="tool-chip" title="Slide-puzzle made from one of your screenshots">🧩 Puzzle</button>
+            <button id="btn-practice" class="tool-chip" title="Solo Guess the game">🎯 Practice</button>
+            <button id="btn-quickjump" class="tool-chip" title="Jump to anything (Ctrl/Cmd + K)">⌨️ Quick jump</button>
             <button id="btn-install-app" class="tool-chip wide" style="display:none;">⬇️ Install as an app</button>
         </div>
 
@@ -7919,6 +7942,241 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             });
             paint();
         });
+
+        // ============================================================
+        // MILESTONES (achievements computed from your library), PUZZLE, SOLO PRACTICE and QUICK JUMP
+        // ============================================================
+        function computeMilestones() {
+            const items = allMediaFiles, st = computeStats(items);
+            const years = new Set(items.map(m => m.dateStr && m.dateStr.slice(0, 4)).filter(y => /^\d{4}$/.test(y)));
+            const perDayMax = st.days.length ? st.days[0][1] : 0;
+            const topGame = st.games.length ? st.games[0][1] : 0;
+            let night = 0, early = 0;
+            items.forEach(m => { if (m.timeKnown && m.capturedAt) { const h = new Date(m.capturedAt).getHours(); if (h < 5) night++; else if (h >= 5 && h < 8) early++; } });
+            const nGames = st.games.filter(([g]) => isRealGameName(g)).length;
+            const nAlbums = Object.keys(albums).length, nFavs = Object.keys(favorites).filter(k => favorites[k]).length, nCaps = Object.keys(captions).filter(k => captions[k]).length;
+            const tiers = (id, icon, name, descFn, value, goals) => goals.map((g, i) => ({ id: id + g, icon: i === goals.length - 1 ? '👑' : icon, name: `${name}${goals.length > 1 ? ' ' + ['I', 'II', 'III', 'IV'][i] : ''}`, desc: descFn(g).replace('1 captures', '1 capture').replace('1 friends added', '1 friend added'), value, goal: g }));
+            return [
+                ...tiers('cap', '📸', 'Shutterbug', g => `${g.toLocaleString()} captures`, st.total, [1, 100, 1000, 5000]),
+                ...tiers('game', '🎮', 'Variety pack', g => `Captures from ${g} different games`, nGames, [10, 25, 50]),
+                ...tiers('streak', '🔥', 'Daily habit', g => `Captured ${g} days in a row`, st.longestStreak, [3, 7, 30]),
+                ...tiers('day', '⚡', 'Marathon', g => `${g} captures in a single day`, perDayMax, [20, 50]),
+                ...tiers('loyal', '💙', 'Loyal', g => `${g} captures of one game`, topGame, [100, 500]),
+                ...tiers('vid', '🎬', 'Director', g => `${g} clips`, st.videos, [25, 100]),
+                ...tiers('night', '🦉', 'Night owl', g => `${g} captures between midnight and 5 AM`, night, [25]),
+                ...tiers('early', '🐦', 'Early bird', g => `${g} captures between 5 and 8 AM`, early, [25]),
+                ...tiers('years', '🕰️', 'Long haul', g => `Captures spanning ${g} different years`, years.size, [3, 5]),
+                ...tiers('alb', '📁', 'Curator', g => `${g} albums`, nAlbums, [3]),
+                ...tiers('fav', '❤️', 'Heart eyes', g => `${g} favorites`, nFavs, [20]),
+                ...tiers('cap2', '💬', 'Storyteller', g => `${g} captions`, nCaps, [10]),
+                ...tiers('fr', '🤝', 'Squad', g => `${g} friends added`, friends.length, [1, 5]),
+            ];
+        }
+        function showMilestonesModal() {
+            if (!allMediaFiles.length) { showToast('Load your SD card first to see your milestones.', 'yellow'); return; }
+            const list = computeMilestones(), done = list.filter(x => x.value >= x.goal).length;
+            const { card, close } = openToolModal('milestones-modal', 'min(760px, 96vw)');
+            card.appendChild(el('div', 'tool-title', `🏅 Milestones · ${done} of ${list.length}`));
+            card.appendChild(el('div', 'tool-hint', 'Worked out from what is loaded right now. Nothing is stored or shared.'));
+            const grid = el('div', 'ms-grid');
+            list.slice().sort((a, b) => (b.value >= b.goal) - (a.value >= a.goal)).forEach(a => {
+                const ok = a.value >= a.goal, c = el('div', 'ms-card' + (ok ? ' done' : ''));
+                c.appendChild(el('div', 'ic', ok ? a.icon : '🔒')); c.appendChild(el('div', 'nm', a.name)); c.appendChild(el('div', 'ds', a.desc));
+                const bar = el('div', 'ms-bar'), fill = document.createElement('i'); fill.style.width = Math.round(Math.min(1, a.value / a.goal) * 100) + '%'; bar.appendChild(fill); c.appendChild(bar);
+                c.appendChild(el('div', 'ds', ok ? 'Unlocked ✓' : `${Math.min(a.value, a.goal - 1).toLocaleString()} / ${a.goal.toLocaleString()}`));
+                grid.appendChild(c);
+            });
+            card.appendChild(grid);
+            const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
+        }
+        document.getElementById('btn-achievements').addEventListener('click', showMilestonesModal);
+
+        // ---- Slide puzzle ----
+        function puzzleBest() { try { return JSON.parse(localStorage.getItem('switch_hub_puzzle_best') || '{}') || {}; } catch (e) { return {}; } }
+        // A solved board shuffled by real moves, so it is always solvable. Tiles are numbered 0..n*n-1; the last is the gap.
+        function puzzleShuffle(n, moves) {
+            const b = Array.from({ length: n * n }, (_, i) => i); let gap = n * n - 1, last = -1;
+            for (let i = 0; i < moves; i++) {
+                const r = Math.floor(gap / n), c = gap % n, opts = [];
+                if (r > 0) opts.push(gap - n); if (r < n - 1) opts.push(gap + n); if (c > 0) opts.push(gap - 1); if (c < n - 1) opts.push(gap + 1);
+                const pick = opts.filter(o => o !== last); const t = pick[Math.floor(Math.random() * pick.length)];
+                [b[gap], b[t]] = [b[t], b[gap]]; last = gap; gap = t;
+            }
+            return b;
+        }
+        function puzzleSolved(b) { return b.every((v, i) => v === i); }
+        async function showPuzzle(size) {
+            const pool = allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash));
+            if (!pool.length) { showToast('You need at least one screenshot loaded (not a spoiler game) for a puzzle.', 'yellow'); return; }
+            const n = size || 3, media = pool[Math.floor(Math.random() * pool.length)];
+            let url;
+            try {
+                const bmp = await createImageBitmap(media.file), c = document.createElement('canvas'); c.width = 720; c.height = 405;
+                const sc = Math.max(720 / bmp.width, 405 / bmp.height); c.getContext('2d').drawImage(bmp, (720 - bmp.width * sc) / 2, (405 - bmp.height * sc) / 2, bmp.width * sc, bmp.height * sc);
+                try { bmp.close(); } catch (e) {}
+                url = c.toDataURL('image/jpeg', 0.85);
+            } catch (e) { showToast("Couldn't open that screenshot.", 'yellow'); return; }
+            const { card, close } = openToolModal('puzzle-modal', 'min(580px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '🧩 Slide puzzle'));
+            const info = el('div', 'tool-hint', ''); card.appendChild(info);
+            const board = el('div', 'pz-board'); card.appendChild(board);
+            const peek = el('div', 'pz-peek'); peek.style.backgroundImage = `url(${url})`; board.appendChild(peek);
+            let b = puzzleShuffle(n, n * n * 40), moves = 0, t0 = 0, timer = null, won = false;
+            const tiles = [];
+            for (let v = 0; v < n * n - 1; v++) {
+                const t = document.createElement('div'); t.className = 'pz-tile'; t.tabIndex = 0; t.setAttribute('role', 'button'); t.setAttribute('aria-label', `Tile ${v + 1}`);
+                t.style.width = (100 / n) + '%'; t.style.height = (100 / n) + '%'; t.style.backgroundImage = `url(${url})`; t.style.backgroundSize = `${n * 100}% ${n * 100}%`;
+                t.style.backgroundPosition = `${n > 1 ? (v % n) / (n - 1) * 100 : 0}% ${n > 1 ? Math.floor(v / n) / (n - 1) * 100 : 0}%`;
+                t.addEventListener('click', () => move(v)); t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); move(v); } });
+                board.appendChild(t); tiles[v] = t;
+            }
+            const fmt = (ms) => { const sec = Math.floor(ms / 1000); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+            const best = () => puzzleBest()[n];
+            const paint = () => {
+                b.forEach((v, i) => { if (v === n * n - 1) return; const t = tiles[v]; t.style.left = (i % n) * 100 / n + '%'; t.style.top = Math.floor(i / n) * 100 / n + '%'; });
+                const bs = best();
+                info.textContent = won ? `Solved in ${moves} moves, ${fmt(Date.now() - t0)}!` : `${moves} moves${t0 ? ' · ' + fmt(Date.now() - t0) : ''}${bs ? ` · best ${bs.moves} moves, ${fmt(bs.ms)}` : ''} · tap a tile next to the gap, or use the arrow keys`;
+            };
+            function move(v) {
+                if (won) return;
+                const i = b.indexOf(v), g = b.indexOf(n * n - 1);
+                const adj = (Math.abs(i - g) === n) || (Math.abs(i - g) === 1 && Math.floor(i / n) === Math.floor(g / n));
+                if (!adj) return;
+                if (!t0) { t0 = Date.now(); timer = setInterval(paint, 1000); }
+                [b[i], b[g]] = [b[g], b[i]]; moves++; paint();
+                if (puzzleSolved(b)) {
+                    won = true; clearInterval(timer); const ms = Date.now() - t0, all = puzzleBest(), prev = all[n];
+                    if (!prev || moves < prev.moves || (moves === prev.moves && ms < prev.ms)) { all[n] = { moves, ms }; try { localStorage.setItem('switch_hub_puzzle_best', JSON.stringify(all)); } catch (e) {} showToast('New best! 🧩', 'purple'); }
+                    board.classList.add('peek'); paint();
+                }
+            }
+            const keyMove = (e) => {
+                if (!document.getElementById('puzzle-modal')) { document.removeEventListener('keydown', keyMove); return; }
+                const dir = { ArrowLeft: 1, ArrowRight: -1, ArrowUp: n, ArrowDown: -n }[e.key]; if (!dir) return;
+                const g = b.indexOf(n * n - 1), src = g + dir; // the arrow says where the tile moves, so the tile comes from the other side
+                if (src < 0 || src >= n * n) return; if (Math.abs(dir) === 1 && Math.floor(src / n) !== Math.floor(g / n)) return;
+                e.preventDefault(); move(b[src]);
+            };
+            document.addEventListener('keydown', keyMove);
+            const bar = el('div', 'tool-bar');
+            const peekBtn = toolBtn('👁 Peek', null); peekBtn.addEventListener('pointerdown', () => board.classList.add('peek')); ['pointerup', 'pointerleave'].forEach(ev => peekBtn.addEventListener(ev, () => { if (!won) board.classList.remove('peek'); }));
+            bar.appendChild(peekBtn);
+            bar.appendChild(toolBtn('New picture', () => { clearInterval(timer); showPuzzle(n); }));
+            bar.appendChild(toolBtn(n === 3 ? 'Harder (4×4)' : 'Easier (3×3)', () => { clearInterval(timer); showPuzzle(n === 3 ? 4 : 3); }));
+            bar.appendChild(toolBtn('Close', () => { clearInterval(timer); close(); }));
+            card.appendChild(bar); paint();
+        }
+        document.getElementById('btn-puzzle').addEventListener('click', () => showPuzzle(3));
+
+        // ---- Solo practice: Guess the game on your own ----
+        function practiceBest() { try { return +localStorage.getItem('switch_hub_practice_best') || 0; } catch (e) { return 0; } }
+        async function showPractice() {
+            if (!guessEligible()) { showToast('You need at least 3 screenshots from games Hub can name (and not marked as spoilers) to practise.', 'yellow', 5500); return; }
+            const ROUNDS = 10; let n = 0, score = 0, streak = 0, bestStreak = 0; const used = new Set();
+            const { card, close } = openToolModal('practice-modal', 'min(560px, 96vw)');
+            const draw = async () => {
+                card.innerHTML = '';
+                card.appendChild(el('div', 'tool-title', '🎯 Practice: guess the game'));
+                if (n >= ROUNDS) {
+                    const prev = practiceBest(), isBest = score > prev; if (isBest) { try { localStorage.setItem('switch_hub_practice_best', String(score)); } catch (e) {} }
+                    card.appendChild(el('div', 'tool-title', `${score} / ${ROUNDS}${isBest ? ' 🏆 new best!' : ''}`));
+                    card.appendChild(el('div', 'tool-hint', `Longest streak: ${bestStreak}${prev && !isBest ? ` · best score: ${prev}` : ''}`));
+                    const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('Play again', () => { close(); showPractice(); }, 'tool-btn primary')); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar); return;
+                }
+                n++;
+                const pool = guessPool().filter(m => !used.has(mediaKey(m))), from = pool.length ? pool : guessPool(), media = from[Math.floor(Math.random() * from.length)];
+                used.add(mediaKey(media));
+                let img = ''; try { img = await makeCrop(media, n); } catch (e) {}
+                if (!document.getElementById('practice-modal')) return;
+                const correct = gameKey(media.hash), choices = guessChoicesFor(correct);
+                card.appendChild(el('div', 'guess-score', `Round ${n} of ${ROUNDS} · score ${score}${streak >= 2 ? ` · 🔥 ${streak}` : ''}`));
+                const hint = el('div', 'tool-hint', 'Which game is this from?'); card.appendChild(hint);
+                const im = document.createElement('img'); im.className = 'guess-img'; im.src = img; im.alt = 'Clue'; card.appendChild(im);
+                const grid = el('div', 'guess-choices'); card.appendChild(grid);
+                choices.forEach(ch => {
+                    const bt = el('button', '', ch); bt.type = 'button';
+                    bt.addEventListener('click', async () => {
+                        const right = ch === correct; if (right) { score++; streak++; bestStreak = Math.max(bestStreak, streak); } else streak = 0;
+                        grid.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.textContent === correct) x.classList.add('right'); else if (x === bt) x.classList.add('wrong'); });
+                        hint.textContent = right ? '✅ Correct!' : `❌ It was ${correct}.`;
+                        try { im.src = await createThumbnail(media.file); } catch (e) {}
+                        const nb = el('div', 'tool-bar'); nb.appendChild(toolBtn(n >= ROUNDS ? 'See result' : 'Next', draw, 'tool-btn primary')); nb.appendChild(toolBtn('Quit', close)); card.appendChild(nb);
+                    });
+                    grid.appendChild(bt);
+                });
+                const qb = el('div', 'tool-bar'); qb.appendChild(toolBtn('Quit', close, 'tool-btn danger')); card.appendChild(qb);
+            };
+            draw();
+        }
+        document.getElementById('btn-practice').addEventListener('click', showPractice);
+
+        // ---- Quick jump (Ctrl/Cmd + K) ----
+        function fuzzyScore(q, text) {
+            q = q.toLowerCase(); text = text.toLowerCase(); if (!q) return 1;
+            const at = text.indexOf(q); if (at >= 0) return 100 - at - (text.length - q.length) * 0.1;
+            let i = 0, score = 0, last = -2;
+            for (let k = 0; k < text.length && i < q.length; k++) if (text[k] === q[i]) { score += (k === last + 1 ? 3 : 1); last = k; i++; }
+            return i === q.length ? score : 0;
+        }
+        function quickJumpItems() {
+            const click = (id) => () => document.getElementById(id).click();
+            const sort = (v) => () => { const b = document.querySelector(`.nav-item[data-sort="${v}"]`); if (b) b.click(); };
+            const items = [
+                { label: 'All media', icon: '🖼️', kind: 'view', run: sort('all') }, { label: 'Sort by date', icon: '🗓️', kind: 'view', run: sort('date') }, { label: 'Sort by game', icon: '🎮', kind: 'view', run: sort('game') },
+                { label: 'Sort by year', icon: '📆', kind: 'view', run: sort('year') }, { label: 'Sort by month', icon: '🌙', kind: 'view', run: sort('month') }, { label: 'Sort by play time', icon: '⏱️', kind: 'view', run: sort('playtime') },
+                { label: 'Random screenshot', icon: '🎲', kind: 'action', run: click('btn-random') }, { label: 'On this day', icon: '📅', kind: 'action', run: click('btn-on-this-day') },
+                { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Practice: guess the game', icon: '🎯', kind: 'action', run: showPractice },
+                { label: 'Stats and Year in Review', icon: '📊', kind: 'action', run: click('btn-stats') }, { label: 'Play-time journal', icon: '📓', kind: 'action', run: click('btn-journal') }, { label: 'Highlight reel maker', icon: '🎬', kind: 'action', run: click('btn-reel') },
+                { label: 'Select mode', icon: '☑️', kind: 'action', run: click('btn-select-mode') }, { label: 'Find duplicates', icon: '🧹', kind: 'action', run: click('btn-find-dupes') }, { label: 'New album', icon: '➕', kind: 'action', run: click('btn-new-album') },
+                { label: 'Settings', icon: '⚙️', kind: 'action', run: click('btn-open-settings') }, { label: 'Copy my invite link', icon: '🔗', kind: 'action', run: click('btn-copy-invite-link') },
+                { label: 'Load SD card folder', icon: '📁', kind: 'action', run: click('btn-select-folder') },
+            ];
+            Object.keys(albums).forEach(id => items.push({ label: `Album: ${albums[id].name}`, icon: '📁', kind: 'album', run: () => { switchView('gallery'); currentSource = 'local'; currentAlbumId = id; currentPage = 1; renderView(); } }));
+            friends.forEach(f => items.push({ label: `Open ${f.name}`, icon: '👤', kind: 'friend', run: () => selectFriend(f.id) }));
+            const seen = new Set();
+            allMediaFiles.forEach(m => { const g = gameKey(m.hash); if (isRealGameName(g) && !seen.has(g)) { seen.add(g); } });
+            [...seen].forEach(g => items.push({ label: `Game: ${g}`, icon: '🕹️', kind: 'game', run: () => {
+                const nb = document.querySelector('.nav-item[data-sort="game"]'); if (nb) nb.click();
+                const si = document.getElementById('search-input'); si.value = g; searchQuery = g; currentPage = 1; renderView();
+            } }));
+            return items;
+        }
+        function closeQuickJump() { const o = document.getElementById('qj-overlay'); if (o) { o.remove(); return true; } return false; }
+        function openQuickJump() {
+            if (closeQuickJump()) return;
+            const all = quickJumpItems(); let results = [], sel = 0;
+            const ov = el('div', 'qj-overlay'); ov.id = 'qj-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Quick jump');
+            const box = el('div', 'qj-box'), input = document.createElement('input'); input.className = 'qj-input'; input.placeholder = 'Jump to a game, album, friend or action...'; input.setAttribute('aria-label', 'Quick jump search');
+            const list = el('div', 'qj-list'); list.setAttribute('role', 'listbox');
+            box.appendChild(input); box.appendChild(list); box.appendChild(el('div', 'qj-foot', '↑ ↓ to move · Enter to go · Esc to close · Ctrl/Cmd + K anywhere'));
+            ov.appendChild(box); document.body.appendChild(ov);
+            const run = (it) => { closeQuickJump(); setTimeout(() => { try { it.run(); } catch (e) { console.warn('quick jump', e); } }, 0); };
+            const draw = () => {
+                const q = input.value.trim();
+                results = all.map(it => ({ it, sc: fuzzyScore(q, it.label) })).filter(r => r.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, 30).map(r => r.it);
+                if (sel >= results.length) sel = Math.max(0, results.length - 1);
+                list.innerHTML = '';
+                if (!results.length) list.appendChild(el('div', 'qj-item', 'Nothing matches.'));
+                results.forEach((it, i) => {
+                    const row = el('div', 'qj-item' + (i === sel ? ' sel' : '')); row.setAttribute('role', 'option');
+                    row.appendChild(el('span', '', it.icon)); row.appendChild(el('span', '', it.label)); row.appendChild(el('span', 'kind', it.kind));
+                    row.addEventListener('click', () => run(it)); row.addEventListener('mousemove', () => { if (sel !== i) { sel = i; list.querySelectorAll('.qj-item').forEach((r, j) => r.classList.toggle('sel', j === i)); } });
+                    list.appendChild(row);
+                });
+                const cur = list.children[sel]; if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+            };
+            input.addEventListener('input', () => { sel = 0; draw(); });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown') { sel = Math.min(results.length - 1, sel + 1); draw(); e.preventDefault(); }
+                else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); }
+                else if (e.key === 'Enter') { if (results[sel]) run(results[sel]); e.preventDefault(); }
+                else if (e.key === 'Escape') { closeQuickJump(); e.preventDefault(); e.stopPropagation(); }
+            });
+            ov.addEventListener('mousedown', (e) => { if (e.target === ov) closeQuickJump(); });
+            draw(); input.focus();
+        }
+        document.getElementById('btn-quickjump').addEventListener('click', openQuickJump);
+        document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); openQuickJump(); } });
 
         // Minimal "store only" ZIP writer: no compression (screenshots/clips are
         // already compressed), no library, handles up to ~4 GB.
