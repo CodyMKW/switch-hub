@@ -339,6 +339,32 @@
         }
         .media-item:hover { transform: scale(1.05); border-color: var(--switch-cyan); box-shadow: 0 0 0 2px var(--switch-dark), 0 0 12px 4px rgba(0, 195, 227, 0.5); z-index: 10; }
         .media-item video, .media-item img { width: 100%; height: 100%; object-fit: cover; }
+        /* Compare + collage */
+        .cmp-overlay { position: fixed; inset: 0; z-index: 9500; background: rgba(8,8,12,0.94); display: flex; flex-direction: column; padding: 0.75rem; gap: 0.6rem; }
+        .cmp-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; color: white; }
+        .cmp-bar .spacer { flex: 1; }
+        .cmp-bar button, .collage-opts button { background: rgba(255,255,255,0.08); border: 1px solid rgba(77,77,77,0.6); color: white; border-radius: 0.4rem; padding: 0.4rem 0.75rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+        .cmp-bar button.active, .collage-opts button.active { border-color: var(--switch-cyan); background: rgba(0,195,227,0.16); }
+        .cmp-bar button:hover, .collage-opts button:hover { border-color: var(--switch-cyan); }
+        .cmp-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+        .cmp-wipe { position: relative; max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; height: 100%; user-select: none; touch-action: none; cursor: ew-resize; border-radius: 0.5rem; overflow: hidden; background: #000; }
+        .cmp-wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+        .cmp-wipe .cmp-top { clip-path: inset(0 calc(100% - var(--cmp-pos, 50%)) 0 0); }
+        .cmp-handle { position: absolute; top: 0; bottom: 0; left: var(--cmp-pos, 50%); width: 3px; margin-left: -1.5px; background: white; box-shadow: 0 0 8px rgba(0,0,0,0.6); }
+        .cmp-handle::after { content: '⇆'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 2.2rem; height: 2.2rem; border-radius: 9999px; background: white; color: #111; display: flex; align-items: center; justify-content: center; font-weight: 800; box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .cmp-tag { position: absolute; bottom: 0.6rem; padding: 0.2rem 0.55rem; border-radius: 9999px; background: rgba(0,0,0,0.65); color: white; font-size: 0.7rem; font-weight: 600; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+        .cmp-side { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; width: 100%; height: 100%; }
+        .cmp-side figure { position: relative; margin: 0; min-height: 0; display: flex; align-items: center; justify-content: center; background: #000; border-radius: 0.5rem; overflow: hidden; }
+        .cmp-side img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        @media (max-width: 700px) { .cmp-side { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
+        .collage-box { background: var(--switch-darker, #1f1f1f); border: 1px solid rgba(77,77,77,0.5); border-radius: 0.75rem; padding: 1rem; width: min(900px, 96vw); max-height: 94vh; overflow: auto; display: flex; flex-direction: column; gap: 0.75rem; color: white; }
+        .collage-opts { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.8rem; }
+        .collage-preview { width: 100%; border-radius: 0.5rem; background: #000; }
+        .game-accent-input { width: 1.5rem; height: 1.5rem; padding: 0; border: none; background: none; cursor: pointer; border-radius: 9999px; }
+        .game-accent-input::-webkit-color-swatch-wrapper { padding: 0; } .game-accent-input::-webkit-color-swatch { border: 2px solid rgba(255,255,255,0.5); border-radius: 9999px; }
+        .group-header[data-accent] { border-bottom-color: var(--game-accent); }
+        .group-header[data-accent] .group-title { color: var(--game-accent); }
+        .media-item[data-accent] { border-color: var(--game-accent); }
         .media-badge { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.125rem 0.375rem; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border-radius: 0.25rem; font-size: 10px; font-weight: 700; color: white; opacity: 0; transition: opacity 0.2s; pointer-events: none; letter-spacing: 0.05em; }
         .media-item:hover .media-badge { opacity: 1; }
         .thumbnail-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.1); transition: background 0.2s; pointer-events: none; }
@@ -1262,6 +1288,8 @@
         <button id="sel-session">🗂️ Add to session</button>
         <button id="sel-zip">📦 Download zip</button>
         <button id="sel-reel">🎬 Make a reel</button>
+        <button id="sel-compare" title="Pick exactly 2">🆚 Compare</button>
+        <button id="sel-collage" title="Pick 2 to 4">🖼️ Collage</button>
         <button id="sel-cancel">Done</button>
     </div>
 
@@ -1666,6 +1694,11 @@
         window.addEventListener('pagehide', flushMessages);
         document.addEventListener('visibilitychange', () => { if (document.hidden) flushMessages(); });
         function saveGameMap() { localStorage.setItem('switch_gallery_games', JSON.stringify(hashToGameMap)); }
+        // Per-game accent colours for the gallery (headers, tile borders). Stored by game name.
+        let gameAccents = {};
+        try { gameAccents = JSON.parse(localStorage.getItem('switch_hub_game_accents') || '{}') || {}; } catch (e) { gameAccents = {}; }
+        function saveGameAccents() { try { localStorage.setItem('switch_hub_game_accents', JSON.stringify(gameAccents)); } catch (e) {} }
+        function accentOf(hash) { const c = gameAccents[gameKey(hash)]; return /^#[0-9a-f]{6}$/i.test(c || '') ? c : null; }
         function saveSpoilerMap() { localStorage.setItem('switch_gallery_spoilers', JSON.stringify(spoilerGamesMap)); }
         function saveReceivedStars() { localStorage.setItem('switch_gallery_received_stars', JSON.stringify(receivedStars)); }
         function saveFavorites() { localStorage.setItem('switch_gallery_favorites', JSON.stringify(favorites)); }
@@ -3085,6 +3118,45 @@
             return true;
         }
 
+        // ---- Memory capsule: one self-contained HTML recap of tonight (session album, vote winners, captions, game scores) ----
+        function escHtml(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function buildCapsuleData() {
+            const friend = friends.find(f => f.id === connectedFriendId);
+            const fname = friend ? friend.name : 'a friend';
+            const now = Date.now(), recent = now - 12 * 3600e3;
+            const captionFor = (e) => {
+                if (e.owner === 'me') { const m = allMediaFiles.find(x => x.hash === e.hash && x.timestamp === e.timestamp); return (m && captions[mediaKey(m)]) || ''; }
+                const m = remoteMediaFiles.find(x => x.hash === e.hash && x.timestamp === e.timestamp); return (m && m.caption) || '';
+            };
+            const album = sessionPile.map(e => ({ game: gameKey(e.hash), date: e.dateStr || '', owner: e.owner === 'me' ? (myProfile.name || 'Me') : fname, type: e.mtype, caption: captionFor(e), thumb: /^data:image\//.test(e.thumb || '') ? e.thumb : '' }));
+            const winners = bestOf.filter(b => b.decidedAt >= recent && (!b.withName || b.withName === fname)).map(b => ({ game: gameKey(b.hash), date: b.dateStr || '', owner: b.owner === 'me' ? (myProfile.name || 'Me') : fname, tie: !!b.tie, thumb: /^data:image\//.test(b.thumb || '') ? b.thumb : '' }));
+            const series = {};
+            if (connectedFriendId) ['game', 'date'].forEach(k => { const r = rivalryOf(connectedFriendId, k); if (r.w + r.l + r.d) series[k] = r; });
+            return { app: 'Switch Hub', made: new Date(now).toISOString(), me: myProfile.name || 'Me', friend: fname, album, winners, series };
+        }
+        function buildCapsuleHtml(d) {
+            const tile = (x, cls) => `<figure class="${cls || ''}">${x.thumb ? `<img src="${x.thumb}" alt="">` : `<div class="ph">${x.type === 'video' ? '🎬' : '🖼️'}</div>`}<figcaption><b>${escHtml(x.game)}</b><span>${escHtml(x.owner)}${x.date ? ' · ' + escHtml(x.date) : ''}${x.tie ? ' · 🪙 tie' : ''}</span>${x.caption ? `<em>“${escHtml(x.caption)}”</em>` : ''}</figcaption></figure>`;
+            const ser = Object.entries(d.series).map(([k, r]) => `<li>Guess the ${k}: ${escHtml(d.me)} ${r.w} – ${r.l} ${escHtml(d.friend)}${r.d ? ` (${r.d} draw${r.d === 1 ? '' : 's'})` : ''}</li>`).join('');
+            const json = JSON.stringify(d).replace(/</g, '\\u003c');
+            return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hangout recap · ${escHtml(d.me)} &amp; ${escHtml(d.friend)}</title>
+<style>:root{color-scheme:dark}body{margin:0;background:#18181c;color:#f2f2f5;font:16px/1.5 system-ui,sans-serif;padding:1.5rem}main{max-width:960px;margin:0 auto}h1{margin:0 0 .25rem;font-size:1.6rem}h2{margin:2rem 0 .75rem;font-size:1.1rem;color:#00c3e3}.sub{color:#9a9aa6}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem}figure{margin:0;background:#26262d;border-radius:.6rem;overflow:hidden}figure.win{outline:2px solid #ffc933}img,.ph{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}.ph{display:flex;align-items:center;justify-content:center;font-size:2rem}figcaption{padding:.5rem .65rem;display:flex;flex-direction:column;gap:.1rem;font-size:.8rem}figcaption span{color:#9a9aa6}figcaption em{color:#ddd}ul{padding-left:1.2rem}</style></head><body><main>
+<h1>🎮 Hangout recap</h1><div class="sub">${escHtml(d.me)} &amp; ${escHtml(d.friend)} · ${escHtml(new Date(d.made).toLocaleString())}</div>
+${d.winners.length ? `<h2>🏆 Voted best</h2><div class="grid">${d.winners.map(w => tile(w, 'win')).join('')}</div>` : ''}
+<h2>🗂️ Session album (${d.album.length})</h2>${d.album.length ? `<div class="grid">${d.album.map(a => tile(a)).join('')}</div>` : '<p class="sub">Nothing was added.</p>'}
+${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
+<p class="sub" style="margin-top:2rem">Saved from Switch Hub. The data is also embedded below as JSON.</p></main>
+<script type="application/json" id="recap-data">${json}<\/script></body></html>`;
+        }
+        function saveCapsule() {
+            const d = buildCapsuleData();
+            if (!d.album.length && !d.winners.length) { showToast('Nothing to save yet.', 'yellow'); return; }
+            const blob = new Blob([buildCapsuleHtml(d)], { type: 'text/html' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `hangout-recap-${new Date().toISOString().slice(0, 10)}.html`;
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            showToast('Recap saved ✓', 'purple');
+        }
+
         function showSessionAlbumModal() {
             const existing = document.getElementById('session-modal');
             if (existing) existing.remove();
@@ -3128,6 +3200,7 @@
                 vb.addEventListener('click', () => { modal.remove(); startVote(); });
                 actions.appendChild(vb);
             }
+            if (sessionPile.length) { const rb = document.createElement('button'); rb.className = 'btn-cancel'; rb.id = 'btn-save-recap'; rb.textContent = '📦 Save recap'; rb.title = 'Save tonight as one HTML page'; rb.addEventListener('click', saveCapsule); actions.appendChild(rb); }
             { const bb = document.createElement('button'); bb.className = 'btn-cancel'; bb.textContent = '🏆 Best of'; bb.addEventListener('click', () => { modal.remove(); showBestOfModal(); }); actions.appendChild(bb); }
             if (sessionPile.length) {
                 const clear = document.createElement('button');
@@ -5591,6 +5664,7 @@
         function createMediaItem(media, index, globalList) {
             const container = document.createElement('div');
             container.className = 'media-item';
+            if (!media.isRemote) { const ac = accentOf(media.hash); if (ac) { container.dataset.accent = '1'; container.style.setProperty('--game-accent', ac); } }
 
             if (media.isRemote) {
                 if (media.type === 'video') {
@@ -6462,6 +6536,27 @@
         // You take turns being the quizmaster: the app crops a piece of one of your screenshots and your friend
         // picks which game it's from. Spoiler-marked games never appear. Scores run over all rounds.
         // ============================================================
+        // Running record against each friend, kept on this device across sessions (both games).
+        let rivalry = {};
+        try { rivalry = JSON.parse(localStorage.getItem('switch_hub_rivalry') || '{}') || {}; } catch (e) { rivalry = {}; }
+        function rivalryOf(friendId, kind) { const r = (rivalry[friendId] || {})[kind] || {}; return { w: +r.w || 0, l: +r.l || 0, d: +r.d || 0, best: +r.best || 0 }; }
+        function rivalryText(friendId, kind) { const r = rivalryOf(friendId, kind); return (r.w + r.l + r.d) ? `${r.w}–${r.l}${r.d ? `–${r.d}` : ''}` : ''; }
+        // Call once when a game reaches its final screen. g.streak tracks my current run of right answers.
+        function recordRivalry(kind, g) {
+            if (!g || g.recorded || !connectedFriendId) return;
+            g.recorded = true;
+            const r = rivalryOf(connectedFriendId, kind);
+            if (g.myScore > g.theirScore) r.w++; else if (g.myScore < g.theirScore) r.l++; else r.d++;
+            r.best = Math.max(r.best, g.best || 0);
+            (rivalry[connectedFriendId] = rivalry[connectedFriendId] || {})[kind] = r;
+            try { localStorage.setItem('switch_hub_rivalry', JSON.stringify(rivalry)); } catch (e) {}
+        }
+        function noteGuessResult(g, right) { g.streak = right ? (g.streak || 0) + 1 : 0; g.best = Math.max(g.best || 0, g.streak); }
+        // The series line shown on the final screen and in the "how many rounds" menu.
+        function rivalryLine(kind, g, name) {
+            const r = rivalryOf(connectedFriendId, kind); const tot = r.w + r.l + r.d;
+            return tot ? `Series vs ${name}: you ${r.w}, ${name} ${r.l}${r.d ? `, ${r.d} draw${r.d === 1 ? '' : 's'}` : ''}${r.best >= 2 ? ` · your best streak: ${r.best} 🔥` : ''}` : '';
+        }
         let guess = null; // { id, total, n, initiator, myScore, theirScore, role: 'master'|'guesser', cur: {img, choices, correct, answer, revealed, right, full}, used:Set, phase, history }
         function isRealGameName(g) { g = String(g || ''); return !!g && !/^(unsorted|unknown)?$/i.test(g) && !/^[A-F0-9]{16,32}$/i.test(g); }
         function guessPool() {
@@ -6474,7 +6569,7 @@
             if (!(activeConnection && activeConnection.open)) { showToast('Connect to a friend first to play.', 'yellow'); return; }
             if (guess) { renderGuessModal(); return; }
             if (!guessEligible()) { showToast('You need at least 3 screenshots from games Hub can name (and not marked as spoilers) to play.', 'yellow', 5500); return; }
-            showChoiceModal('Guess the game: how many rounds?', [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }, { label: '10 rounds', value: 10 }], (rounds) => {
+            showChoiceModal('Guess the game: how many rounds?' + (rivalryText(connectedFriendId, 'game') ? ` (series ${rivalryText(connectedFriendId, 'game')})` : ''), [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }, { label: '10 rounds', value: 10 }], (rounds) => {
                 if (guess) return;
                 const id = uid();
                 guess = { id, total: rounds, n: 0, initiator: true, myScore: 0, theirScore: 0, role: null, cur: null, used: new Set(), phase: 'waiting', history: [] };
@@ -6587,6 +6682,7 @@
                 guess.cur.revealed = true; guess.cur.correct = String(data.correct || '').slice(0, 120); guess.cur.right = !!data.right;
                 guess.cur.full = (typeof data.full === 'string' && data.full.startsWith('data:image/') && data.full.length < 200000) ? data.full : '';
                 if (guess.cur.right) guess.myScore++;
+                noteGuessResult(guess, guess.cur.right);
                 guess.history.push({ master: false, game: guess.cur.correct, right: guess.cur.right });
                 renderGuessModal();
                 scheduleGuessNext();
@@ -6598,7 +6694,7 @@
             const g = guess, n = g.n;
             g.nextTimer = setTimeout(() => {
                 if (!guess || guess !== g || g.n !== n) return;
-                if (n >= g.total) { g.phase = 'final'; renderGuessModal(); return; }
+                if (n >= g.total) { g.phase = 'final'; recordRivalry('game', g); renderGuessModal(); return; }
                 if (g.role === 'guesser') sendGuessRound(n + 1); // I just guessed, so I ask next
             }, 3800);
         }
@@ -6614,9 +6710,10 @@
                 const draw = g.myScore === g.theirScore;
                 card.appendChild(el('div', 'tool-title', draw ? "🤝 It's a draw!" : (g.myScore > g.theirScore ? '🏆 You win!' : `🏆 ${name} wins!`)));
                 card.appendChild(el('div', 'tool-hint', `Final score: you ${g.myScore}, ${name} ${g.theirScore}.`));
+                { const sl = rivalryLine('game', g, name); if (sl) card.appendChild(el('div', 'tool-hint', sl)); if ((g.best || 0) >= 2) card.appendChild(el('div', 'tool-hint', `Your longest streak this game: ${g.best} in a row 🔥`)); }
             } else if (g.cur) {
                 const c = g.cur;
-                card.appendChild(el('div', 'tool-hint', g.role === 'master' ? (c.revealed ? (c.right ? `${name} got it!` : `${name} missed it.`) : `Your screenshot: ${c.correct}. Waiting for ${name} to guess...`) : (c.revealed ? (c.right ? '✅ Correct!' : `❌ It was ${c.correct}.`) : 'Which game is this from?')));
+                card.appendChild(el('div', 'tool-hint', g.role === 'master' ? (c.revealed ? (c.right ? `${name} got it!` : `${name} missed it.`) : `Your screenshot: ${c.correct}. Waiting for ${name} to guess...`) : (c.revealed ? (c.right ? '✅ Correct!' + ((g.streak || 0) >= 2 ? ` 🔥 ${g.streak} in a row` : '') : `❌ It was ${c.correct}.`) : 'Which game is this from?')));
                 const img = document.createElement('img'); img.className = 'guess-img'; img.src = c.revealed && c.full ? c.full : c.img; img.alt = 'Clue'; card.appendChild(img);
                 const grid = el('div', 'guess-choices');
                 c.choices.forEach(ch => {
@@ -6714,7 +6811,7 @@
             if (gdate) { renderGdateModal(); return; }
             if (!gdEligible()) { showToast('You need at least 3 captures with the date in their file name (and not marked as spoilers) to play.', 'yellow', 5500); return; }
             showChoiceModal('Guess the date: what should the questions be about?', [{ label: '🎲 A mix of everything', value: 'mix' }, { label: '📅 Year only', value: 'year' }, { label: '🗓️ Month only', value: 'month' }, { label: '📆 Day only (week day and day of month)', value: 'days' }], (mode) => {
-                showChoiceModal('Guess the date: how many rounds?', [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }, { label: '10 rounds', value: 10 }], (rounds) => {
+                showChoiceModal('Guess the date: how many rounds?' + (rivalryText(connectedFriendId, 'date') ? ` (series ${rivalryText(connectedFriendId, 'date')})` : ''), [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }, { label: '10 rounds', value: 10 }], (rounds) => {
                     if (gdate) return;
                     const id = uid();
                     gdate = { id, total: rounds, mode, n: 0, initiator: true, myScore: 0, theirScore: 0, role: null, cur: null, used: new Set(), phase: 'waiting' };
@@ -6798,6 +6895,7 @@
                 if (!gdate || gdate.id !== id || gdate.role !== 'guesser' || !gdate.cur || +data.n !== gdate.n) return;
                 const c = gdate.cur; c.revealed = true; c.correct = String(data.correct || '').slice(0, 40); c.right = !!data.right; c.full = String(data.full || '').slice(0, 80);
                 if (c.right) gdate.myScore++;
+                noteGuessResult(gdate, c.right);
                 renderGdateModal(); scheduleGdateNext();
             }
         }
@@ -6806,7 +6904,7 @@
             const g = gdate, n = g.n;
             g.nextTimer = setTimeout(() => {
                 if (!gdate || gdate !== g || g.n !== n) return;
-                if (n >= g.total) { g.phase = 'final'; renderGdateModal(); return; }
+                if (n >= g.total) { g.phase = 'final'; recordRivalry('date', g); renderGdateModal(); return; }
                 if (g.role === 'guesser') sendGdateRound(n + 1);
             }, 4200);
         }
@@ -6821,9 +6919,10 @@
                 const draw = g.myScore === g.theirScore;
                 card.appendChild(el('div', 'tool-title', draw ? "🤝 It's a draw!" : (g.myScore > g.theirScore ? '🏆 You win!' : `🏆 ${name} wins!`)));
                 card.appendChild(el('div', 'tool-hint', `Final score: you ${g.myScore}, ${name} ${g.theirScore}.`));
+                { const sl = rivalryLine('date', g, name); if (sl) card.appendChild(el('div', 'tool-hint', sl)); if ((g.best || 0) >= 2) card.appendChild(el('div', 'tool-hint', `Your longest streak this game: ${g.best} in a row 🔥`)); }
             } else if (g.cur) {
                 const c = g.cur;
-                const status = g.role === 'master' ? (c.revealed ? (c.right ? `${name} got it!` : `${name} missed it.`) : `Your capture, taken ${c.full}. Waiting for ${name} to guess...`) : (c.revealed ? (c.right ? '✅ Correct!' : `❌ It was ${c.correct}.`) : GD_QUESTION[c.kind]);
+                const status = g.role === 'master' ? (c.revealed ? (c.right ? `${name} got it!` : `${name} missed it.`) : `Your capture, taken ${c.full}. Waiting for ${name} to guess...`) : (c.revealed ? (c.right ? '✅ Correct!' + ((g.streak || 0) >= 2 ? ` 🔥 ${g.streak} in a row` : '') : `❌ It was ${c.correct}.`) : GD_QUESTION[c.kind]);
                 card.appendChild(el('div', 'tool-hint', status));
                 if (c.revealed && c.full) card.appendChild(el('div', 'tool-title', '📅 ' + c.full));
                 if (c.isVideo && c.clipUrl) {
@@ -7541,6 +7640,8 @@
             document.getElementById('select-count').textContent = `${n} selected`;
             ['sel-album', 'sel-send', 'sel-zip'].forEach(id => { document.getElementById(id).disabled = n === 0; });
             document.getElementById('sel-unalbum').disabled = n === 0 || !currentAlbumId;
+            document.getElementById('sel-compare').disabled = n !== 2;
+            document.getElementById('sel-collage').disabled = n < 2 || n > 4;
         }
 
         function setSelectMode(on) {
@@ -7633,6 +7734,164 @@
             if (friends.length === 0) showToast("You don't have any friends added yet, so there's nobody to send to.", 'yellow');
             else if (friends.length === 1) go(friends[0]);
             else showFriendPickerModal(go);
+        });
+
+        // ============================================================
+        // COMPARE (side by side / wipe slider) and COLLAGE maker
+        // ============================================================
+        function cmpLabel(m) { return `${gameKey(m.hash)} · ${describeCaptured(m) || m.dateStr}`; }
+        // A drawable frame for a capture: the photo itself, or the first moments of a clip.
+        async function frameCanvasSource(m) {
+            if (m.type !== 'video') {
+                try { return await createImageBitmap(m.file); } catch (e) {}
+                return await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = m.url; });
+            }
+            return await new Promise((res, rej) => {
+                const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true;
+                v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 1) / 3); };
+                v.onseeked = () => res(v); v.onerror = () => rej(new Error('video'));
+                v.src = m.url;
+            });
+        }
+        function closeCompare() { const o = document.getElementById('cmp-overlay'); if (o) o.remove(); document.removeEventListener('keydown', cmpKey, true); }
+        function cmpKey(e) { if (e.key === 'Escape') { e.stopPropagation(); closeCompare(); } }
+        async function openCompare(a, b) {
+            closeCompare();
+            const urlOf = async (m) => {
+                if (m.type !== 'video') return m.url;
+                const src = await frameCanvasSource(m);
+                const c = document.createElement('canvas'); c.width = src.videoWidth; c.height = src.videoHeight; c.getContext('2d').drawImage(src, 0, 0);
+                return c.toDataURL('image/jpeg', 0.9);
+            };
+            let items;
+            try { items = [{ m: a, u: await urlOf(a) }, { m: b, u: await urlOf(b) }]; }
+            catch (e) { showToast("Couldn't read one of those clips in this browser.", 'yellow'); return; }
+            const ov = document.createElement('div'); ov.id = 'cmp-overlay'; ov.className = 'cmp-overlay';
+            ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Compare two captures');
+            ov.innerHTML = `<div class="cmp-bar"><strong>🆚 Compare</strong>
+                <button data-mode="wipe" class="active">Wipe</button><button data-mode="side">Side by side</button><button data-act="swap">⇄ Swap</button>
+                <span class="spacer"></span><button data-act="close">Close</button></div><div class="cmp-stage"></div>`;
+            document.body.appendChild(ov);
+            const stage = ov.querySelector('.cmp-stage');
+            let mode = 'wipe', pos = 50;
+            const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const draw = () => {
+                if (mode === 'side') {
+                    stage.innerHTML = `<div class="cmp-side">${items.map(i => `<figure><img src="${i.u}" alt=""><span class="cmp-tag" style="left:.6rem">${esc(cmpLabel(i.m))}</span></figure>`).join('')}</div>`;
+                    return;
+                }
+                stage.innerHTML = `<div class="cmp-wipe" style="--cmp-pos:${pos}%" tabindex="0" role="slider" aria-label="Wipe position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pos)}">
+                    <img src="${items[1].u}" alt=""><img class="cmp-top" src="${items[0].u}" alt="">
+                    <span class="cmp-tag" style="left:.6rem">${esc(cmpLabel(items[0].m))}</span><span class="cmp-tag" style="right:.6rem">${esc(cmpLabel(items[1].m))}</span><div class="cmp-handle"></div></div>`;
+                const w = stage.querySelector('.cmp-wipe');
+                const set = (x) => { const r = w.getBoundingClientRect(); pos = Math.max(0, Math.min(100, (x - r.left) / r.width * 100)); w.style.setProperty('--cmp-pos', pos + '%'); w.setAttribute('aria-valuenow', Math.round(pos)); };
+                w.addEventListener('pointerdown', (e) => { w.setPointerCapture(e.pointerId); set(e.clientX); const mv = (ev) => set(ev.clientX); const up = () => { w.removeEventListener('pointermove', mv); w.removeEventListener('pointerup', up); }; w.addEventListener('pointermove', mv); w.addEventListener('pointerup', up); });
+                w.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { pos = Math.max(0, Math.min(100, pos + (e.key === 'ArrowLeft' ? -4 : 4))); w.style.setProperty('--cmp-pos', pos + '%'); w.setAttribute('aria-valuenow', Math.round(pos)); e.preventDefault(); } });
+            };
+            ov.addEventListener('click', (e) => {
+                const b = e.target.closest('button'); if (!b) return;
+                if (b.dataset.act === 'close') closeCompare();
+                else if (b.dataset.act === 'swap') { items.reverse(); draw(); }
+                else if (b.dataset.mode) { mode = b.dataset.mode; ov.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('active', x === b)); draw(); }
+            });
+            document.addEventListener('keydown', cmpKey, true);
+            draw();
+        }
+        document.getElementById('sel-compare').addEventListener('click', () => {
+            const items = selectedMedia(); if (items.length !== 2) return;
+            openCompare(items[0], items[1]);
+        });
+
+        // Collage: pure layout maths first (so it is easy to test), then canvas drawing.
+        const COLLAGE_LAYOUTS = { row: 'Row', col: 'Column', grid2: '2 × 2', hero: '1 + rest' };
+        function collageLayoutsFor(n) { return n === 2 ? ['row', 'col'] : n === 3 ? ['hero', 'row', 'col'] : ['grid2', 'hero', 'row', 'col']; }
+        // Returns { w, h, cells: [{x, y, w, h}] } for n 16:9 cells.
+        function collageRects(layout, n, bordered) {
+            const g = bordered ? 16 : 0, pad = bordered ? 16 : 0, cells = [];
+            const ar = 9 / 16;
+            let W, H;
+            if (layout === 'col') {
+                W = 1280; const cw = W - 2 * pad, ch = Math.round(cw * ar);
+                for (let i = 0; i < n; i++) cells.push({ x: pad, y: pad + i * (ch + g), w: cw, h: ch });
+                H = pad * 2 + n * ch + (n - 1) * g;
+            } else if (layout === 'grid2') {
+                W = 1920; const cw = Math.floor((W - 2 * pad - g) / 2), ch = Math.round(cw * ar), rows = Math.ceil(n / 2);
+                for (let i = 0; i < n; i++) cells.push({ x: pad + (i % 2) * (cw + g), y: pad + Math.floor(i / 2) * (ch + g), w: cw, h: ch });
+                H = pad * 2 + rows * ch + (rows - 1) * g;
+            } else if (layout === 'hero') {
+                W = 1920; const hw = W - 2 * pad, hh = Math.round(hw * ar), k = n - 1;
+                cells.push({ x: pad, y: pad, w: hw, h: hh });
+                const cw = Math.floor((hw - (k - 1) * g) / k), ch = Math.round(cw * ar);
+                for (let i = 0; i < k; i++) cells.push({ x: pad + i * (cw + g), y: pad + hh + g, w: cw, h: ch });
+                H = pad * 2 + hh + g + ch;
+            } else {
+                W = 1920; const cw = Math.floor((W - 2 * pad - (n - 1) * g) / n), ch = Math.round(cw * ar);
+                for (let i = 0; i < n; i++) cells.push({ x: pad + i * (cw + g), y: pad, w: cw, h: ch });
+                H = pad * 2 + ch;
+            }
+            return { w: W, h: H, cells };
+        }
+        async function renderCollage(canvas, items, srcs, layout, opts) {
+            const { w, h, cells } = collageRects(layout, items.length, opts.border);
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#14141a'; ctx.fillRect(0, 0, w, h);
+            cells.forEach((c, i) => {
+                const s = srcs[i], sw = s.videoWidth || s.naturalWidth || s.width, sh = s.videoHeight || s.naturalHeight || s.height;
+                const sc = Math.max(c.w / sw, c.h / sh), dw = sw * sc, dh = sh * sc;
+                ctx.save(); ctx.beginPath(); ctx.rect(c.x, c.y, c.w, c.h); ctx.clip();
+                ctx.drawImage(s, c.x + (c.w - dw) / 2, c.y + (c.h - dh) / 2, dw, dh);
+                if (opts.labels) {
+                    const bh = Math.round(c.h * 0.11);
+                    const grad = ctx.createLinearGradient(0, c.y + c.h - bh * 1.6, 0, c.y + c.h);
+                    grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,0.75)');
+                    ctx.fillStyle = grad; ctx.fillRect(c.x, c.y + c.h - bh * 1.6, c.w, bh * 1.6);
+                    ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.max(14, Math.round(c.h * 0.05))}px Inter, system-ui, sans-serif`; ctx.textBaseline = 'alphabetic';
+                    let t = cmpLabel(items[i]); const maxW = c.w - 28;
+                    while (ctx.measureText(t).width > maxW && t.length > 4) t = t.slice(0, -2);
+                    ctx.fillText(t === cmpLabel(items[i]) ? t : t + '…', c.x + 14, c.y + c.h - 14);
+                }
+                ctx.restore();
+            });
+        }
+        document.getElementById('sel-collage').addEventListener('click', async () => {
+            const items = selectedMedia(); if (items.length < 2 || items.length > 4) return;
+            let srcs;
+            try { srcs = await Promise.all(items.map(frameCanvasSource)); }
+            catch (e) { showToast("Couldn't read one of those files in this browser.", 'yellow'); return; }
+            const layouts = collageLayoutsFor(items.length);
+            let layout = layouts[0]; const opts = { labels: true, border: true };
+            const ov = document.createElement('div'); ov.id = 'collage-overlay'; ov.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(8,8,12,.88);display:flex;align-items:center;justify-content:center;padding:.75rem;';
+            ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Make a collage');
+            ov.innerHTML = `<div class="collage-box"><strong>🖼️ Collage</strong><div class="collage-opts" id="collage-layouts"></div>
+                <div class="collage-opts"><button data-opt="labels" class="active">Labels</button><button data-opt="border" class="active">Borders</button></div>
+                <canvas class="collage-preview" id="collage-canvas"></canvas>
+                <div class="collage-opts"><button data-act="dl" class="active">⬇ Download PNG</button><button data-act="close">Close</button></div></div>`;
+            document.body.appendChild(ov);
+            const canvas = ov.querySelector('#collage-canvas'), lay = ov.querySelector('#collage-layouts');
+            const paint = () => {
+                lay.innerHTML = layouts.map(l => `<button data-layout="${l}" class="${l === layout ? 'active' : ''}">${l === 'hero' ? `1 + ${items.length - 1}` : COLLAGE_LAYOUTS[l]}</button>`).join('');
+                return renderCollage(canvas, items, srcs, layout, opts);
+            };
+            const close = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+            const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+            document.addEventListener('keydown', onKey, true);
+            ov.addEventListener('click', (e) => {
+                if (e.target === ov) return close();
+                const b = e.target.closest('button'); if (!b) return;
+                if (b.dataset.layout) { layout = b.dataset.layout; paint(); }
+                else if (b.dataset.opt) { opts[b.dataset.opt] = !opts[b.dataset.opt]; b.classList.toggle('active', opts[b.dataset.opt]); paint(); }
+                else if (b.dataset.act === 'close') close();
+                else if (b.dataset.act === 'dl') {
+                    canvas.toBlob((blob) => {
+                        if (!blob) return showToast("Couldn't make the PNG.", 'yellow');
+                        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `collage_${new Date().toISOString().slice(0, 10)}.png`;
+                        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                        showToast('Collage saved ✓', 'purple');
+                    }, 'image/png');
+                }
+            });
+            paint();
         });
 
         // Minimal "store only" ZIP writer: no compression (screenshots/clips are
@@ -8122,6 +8381,7 @@
                     if (targetGroup !== null) {
                         const headerContainer = document.createElement('div');
                         headerContainer.className = 'group-header';
+                        { const ac = accentOf(media.hash); if (ac && (currentSort === 'game' || currentSort === 'playtime')) { headerContainer.dataset.accent = '1'; headerContainer.style.setProperty('--game-accent', ac); } }
                         const titleWrapper = document.createElement('div');
                         titleWrapper.className = 'group-title-wrapper';
                         const header = document.createElement('h3');
@@ -8143,6 +8403,15 @@
                             editBtn.innerHTML = `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>`;
                             editBtn.onclick = () => openRenameModal(media.hash);
                             titleWrapper.appendChild(editBtn);
+                            {
+                                const gname = gameKey(media.hash), cur = accentOf(media.hash);
+                                const ci = document.createElement('input'); ci.type = 'color'; ci.className = 'game-accent-input';
+                                ci.value = cur || '#00c3e3'; ci.title = cur ? 'Game colour (right-click to reset)' : 'Pick a colour for this game'; ci.setAttribute('aria-label', 'Accent colour for ' + gname);
+                                if (!cur) ci.style.opacity = '0.45';
+                                ci.addEventListener('change', () => { gameAccents[gname] = ci.value; saveGameAccents(); renderView(); });
+                                ci.addEventListener('contextmenu', (e) => { if (!gameAccents[gname]) return; e.preventDefault(); delete gameAccents[gname]; saveGameAccents(); renderView(); });
+                                titleWrapper.appendChild(ci);
+                            }
 
                             if (currentSource === 'local') {
                                 const isSpoilered = isGameSpoiled(media.hash);

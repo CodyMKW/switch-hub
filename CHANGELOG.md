@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.22.0] - 2026-12-01
+
+### Added
+- **Compare:** pick exactly 2 captures in Select mode and hit 🆚 Compare. Drag a wipe slider (or use the arrow keys) between them, or flip to side by side. Swap the sides any time; clips use a still frame.
+- **Collage maker:** pick 2 to 4 captures and hit 🖼️ Collage. Choose a layout (row, column, 2 × 2 or 1 + rest), toggle game/date labels and borders, and download one PNG.
+- **Game colours:** in the By Game and By Play Time views, each game header has a colour dot. The colour tints that game's header and tile borders. Right-click the dot to reset.
+- **Game night series:** Guess the game and Guess the date now keep a running record against each friend (wins, losses, draws, your best streak), shown on the final screen and in the rounds menu. A 🔥 streak counter appears when you get several in a row.
+- **Save recap:** the Session album has a 📦 Save recap button that saves tonight (album, shots voted best, captions, game scores) as one self-contained HTML page.
+
 ## [1.21.0] - 2026-11-29
 
 Under-the-hood pass: faster to open, lighter to download. No new features.
