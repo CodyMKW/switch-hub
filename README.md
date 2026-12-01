@@ -81,7 +81,7 @@ First time here? A short tour walks you through the sidebar. You can replay it a
 - **Games are named for you.** Hub recognizes 700+ Switch games from their title IDs, so nothing needs tagging by hand. Rename any game it doesn't know.
 - **Spoiler protection.** Mark a game as a spoiler and it's hidden from anyone you're connected to, and blurred in your own view in case you're screen sharing.
 - **Albums and select mode.** Make named collections ("Splatoon highlights", "Mario Kart fails"), or select a bunch of shots to album them, send them to a friend, or download them as a zip with a folder per game.
-- **Compare and collage.** Select two shots to compare them with a draggable wipe slider or side by side, or select 2 to 4 and stitch them into one PNG (row, column, 2 × 2 or 1 + rest, with optional labels and borders).
+- **Compare and collage.** Select two shots to compare them with a draggable wipe slider or side by side, or select 2 or more (up to 60) and stitch them into one PNG: row, column, 2 × 2, 1 + rest, or a mosaic grid, with optional labels and borders.
 - **Game colours.** In the By Game view, give each game its own colour for its header and tile borders.
 - **Captions and reactions.** Add a note to any screenshot. Friends see it when they browse, and can leave a reaction that sticks as a little badge.
 - **Duplicate finder.** Spots identical files when your SD card and a USB export overlap. It only hides extras for the session and never deletes anything.

@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.23.0] - 2026-12-01
+
+### Added
+- **Mosaic:** the collage maker now takes up to 60 captures. Five or more become a neat grid (a short last row is centred); labels start off for big ones. Large mosaics are built one photo at a time so memory stays low.
+
 ## [1.22.0] - 2026-12-01
 
 ### Added
