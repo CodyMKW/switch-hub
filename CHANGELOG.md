@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.25.0] - 2026-12-01
+
+### Added
+- **Milestone card.** In 🏅 Milestones, hit "Make my card" for a shareable picture (Post 4:5 or Story 9:16) with a progress ring, your rank and all 25 badges. The look changes with how many you have: Rookie (bronze), Regular (silver), Veteran (gold), Elite (diamond), Legend (rainbow with sparkles) and Completionist at 25 of 25. Save it or send it to a friend. Only counts and badge names appear on it, never game names.
+
 ## [1.24.0] - 2026-12-01
 
 Four new things, all in the Discover section of the sidebar.
