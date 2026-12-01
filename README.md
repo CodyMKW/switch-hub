@@ -84,6 +84,8 @@ First time here? A short tour walks you through the sidebar. You can replay it a
 - **Compare and collage.** Select two shots to compare them with a draggable wipe slider or side by side, or select 2 or more (up to 60) and stitch them into one PNG: row, column, 2 × 2, 1 + rest, or a mosaic grid, with optional labels and borders.
 - **Game colours.** In the By Game view, give each game its own colour for its header and tile borders.
 - **Captions and reactions.** Add a note to any screenshot. Friends see it when they browse, and can leave a reaction that sticks as a little badge.
+- **Milestones, puzzle and practice.** Under Discover: 25 milestones with progress bars, a slide puzzle made from one of your screenshots, and a solo version of Guess the game.
+- **Quick jump.** Press Ctrl/Cmd + K to jump to any game, album, friend, view or tool by typing a few letters.
 - **Duplicate finder.** Spots identical files when your SD card and a USB export overlap. It only hides extras for the session and never deletes anything.
 - **Stats and Year in Review.** Shots per game, a calendar heatmap, your busiest day and month, your longest streak, and a shareable Year in Review card (spoiler games left out).
 - **Play-time journal.** A per-game timeline of captures and play time, with your own notes and a Markdown export. If you add your NSA ID, it also uses the play time Nintendo reports.

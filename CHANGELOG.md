@@ -2,6 +2,16 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.24.0] - 2026-12-01
+
+Four new things, all in the Discover section of the sidebar.
+
+### Added
+- **🏅 Milestones.** 25 unlockable goals worked out from your library: captures, different games, day streaks, a big single day, clips, night owl and early bird shots, years covered, albums, favorites, captions and friends. Each shows a progress bar. Nothing is stored or shared.
+- **🧩 Puzzle.** A slide puzzle made from a random one of your screenshots (3×3 or 4×4). Tap tiles or use the arrow keys, peek at the picture, and beat your best moves and time. Shuffles are always solvable.
+- **🎯 Practice.** Guess the game on your own: 10 blurred crops from your library with a streak counter and a saved best score. No friend needed.
+- **⌨️ Quick jump.** Press Ctrl/Cmd + K anywhere to search every game, album, friend, sort view and tool, and jump straight to it.
+
 ## [1.23.0] - 2026-12-01
 
 ### Added
