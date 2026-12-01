@@ -3118,6 +3118,45 @@
             return true;
         }
 
+        // ---- Memory capsule: one self-contained HTML recap of tonight (session album, vote winners, captions, game scores) ----
+        function escHtml(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function buildCapsuleData() {
+            const friend = friends.find(f => f.id === connectedFriendId);
+            const fname = friend ? friend.name : 'a friend';
+            const now = Date.now(), recent = now - 12 * 3600e3;
+            const captionFor = (e) => {
+                if (e.owner === 'me') { const m = allMediaFiles.find(x => x.hash === e.hash && x.timestamp === e.timestamp); return (m && captions[mediaKey(m)]) || ''; }
+                const m = remoteMediaFiles.find(x => x.hash === e.hash && x.timestamp === e.timestamp); return (m && m.caption) || '';
+            };
+            const album = sessionPile.map(e => ({ game: gameKey(e.hash), date: e.dateStr || '', owner: e.owner === 'me' ? (myProfile.name || 'Me') : fname, type: e.mtype, caption: captionFor(e), thumb: /^data:image\//.test(e.thumb || '') ? e.thumb : '' }));
+            const winners = bestOf.filter(b => b.decidedAt >= recent && (!b.withName || b.withName === fname)).map(b => ({ game: gameKey(b.hash), date: b.dateStr || '', owner: b.owner === 'me' ? (myProfile.name || 'Me') : fname, tie: !!b.tie, thumb: /^data:image\//.test(b.thumb || '') ? b.thumb : '' }));
+            const series = {};
+            if (connectedFriendId) ['game', 'date'].forEach(k => { const r = rivalryOf(connectedFriendId, k); if (r.w + r.l + r.d) series[k] = r; });
+            return { app: 'Switch Hub', made: new Date(now).toISOString(), me: myProfile.name || 'Me', friend: fname, album, winners, series };
+        }
+        function buildCapsuleHtml(d) {
+            const tile = (x, cls) => `<figure class="${cls || ''}">${x.thumb ? `<img src="${x.thumb}" alt="">` : `<div class="ph">${x.type === 'video' ? '🎬' : '🖼️'}</div>`}<figcaption><b>${escHtml(x.game)}</b><span>${escHtml(x.owner)}${x.date ? ' · ' + escHtml(x.date) : ''}${x.tie ? ' · 🪙 tie' : ''}</span>${x.caption ? `<em>“${escHtml(x.caption)}”</em>` : ''}</figcaption></figure>`;
+            const ser = Object.entries(d.series).map(([k, r]) => `<li>Guess the ${k}: ${escHtml(d.me)} ${r.w} – ${r.l} ${escHtml(d.friend)}${r.d ? ` (${r.d} draw${r.d === 1 ? '' : 's'})` : ''}</li>`).join('');
+            const json = JSON.stringify(d).replace(/</g, '\\u003c');
+            return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hangout recap · ${escHtml(d.me)} &amp; ${escHtml(d.friend)}</title>
+<style>:root{color-scheme:dark}body{margin:0;background:#18181c;color:#f2f2f5;font:16px/1.5 system-ui,sans-serif;padding:1.5rem}main{max-width:960px;margin:0 auto}h1{margin:0 0 .25rem;font-size:1.6rem}h2{margin:2rem 0 .75rem;font-size:1.1rem;color:#00c3e3}.sub{color:#9a9aa6}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem}figure{margin:0;background:#26262d;border-radius:.6rem;overflow:hidden}figure.win{outline:2px solid #ffc933}img,.ph{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}.ph{display:flex;align-items:center;justify-content:center;font-size:2rem}figcaption{padding:.5rem .65rem;display:flex;flex-direction:column;gap:.1rem;font-size:.8rem}figcaption span{color:#9a9aa6}figcaption em{color:#ddd}ul{padding-left:1.2rem}</style></head><body><main>
+<h1>🎮 Hangout recap</h1><div class="sub">${escHtml(d.me)} &amp; ${escHtml(d.friend)} · ${escHtml(new Date(d.made).toLocaleString())}</div>
+${d.winners.length ? `<h2>🏆 Voted best</h2><div class="grid">${d.winners.map(w => tile(w, 'win')).join('')}</div>` : ''}
+<h2>🗂️ Session album (${d.album.length})</h2>${d.album.length ? `<div class="grid">${d.album.map(a => tile(a)).join('')}</div>` : '<p class="sub">Nothing was added.</p>'}
+${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
+<p class="sub" style="margin-top:2rem">Saved from Switch Hub. The data is also embedded below as JSON.</p></main>
+<script type="application/json" id="recap-data">${json}<\/script></body></html>`;
+        }
+        function saveCapsule() {
+            const d = buildCapsuleData();
+            if (!d.album.length && !d.winners.length) { showToast('Nothing to save yet.', 'yellow'); return; }
+            const blob = new Blob([buildCapsuleHtml(d)], { type: 'text/html' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+            a.download = `hangout-recap-${new Date().toISOString().slice(0, 10)}.html`;
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            showToast('Recap saved ✓', 'purple');
+        }
+
         function showSessionAlbumModal() {
             const existing = document.getElementById('session-modal');
             if (existing) existing.remove();
@@ -3161,6 +3200,7 @@
                 vb.addEventListener('click', () => { modal.remove(); startVote(); });
                 actions.appendChild(vb);
             }
+            if (sessionPile.length) { const rb = document.createElement('button'); rb.className = 'btn-cancel'; rb.id = 'btn-save-recap'; rb.textContent = '📦 Save recap'; rb.title = 'Save tonight as one HTML page'; rb.addEventListener('click', saveCapsule); actions.appendChild(rb); }
             { const bb = document.createElement('button'); bb.className = 'btn-cancel'; bb.textContent = '🏆 Best of'; bb.addEventListener('click', () => { modal.remove(); showBestOfModal(); }); actions.appendChild(bb); }
             if (sessionPile.length) {
                 const clear = document.createElement('button');
@@ -6496,6 +6536,27 @@
         // You take turns being the quizmaster: the app crops a piece of one of your screenshots and your friend
         // picks which game it's from. Spoiler-marked games never appear. Scores run over all rounds.
         // ============================================================
+        // Running record against each friend, kept on this device across sessions (both games).
+        let rivalry = {};
+        try { rivalry = JSON.parse(localStorage.getItem('switch_hub_rivalry') || '{}') || {}; } catch (e) { rivalry = {}; }
+        function rivalryOf(friendId, kind) { const r = (rivalry[friendId] || {})[kind] || {}; return { w: +r.w || 0, l: +r.l || 0, d: +r.d || 0, best: +r.best || 0 }; }
+        function rivalryText(friendId, kind) { const r = rivalryOf(friendId, kind); return (r.w + r.l + r.d) ? `${r.w}–${r.l}${r.d ? `–${r.d}` : ''}` : ''; }
+        // Call once when a game reaches its final screen. g.streak tracks my current run of right answers.
+        function recordRivalry(kind, g) {
+            if (!g || g.recorded || !connectedFriendId) return;
+            g.recorded = true;
+            const r = rivalryOf(connectedFriendId, kind);
+            if (g.myScore > g.theirScore) r.w++; else if (g.myScore < g.theirScore) r.l++; else r.d++;
+            r.best = Math.max(r.best, g.best || 0);
+            (rivalry[connectedFriendId] = rivalry[connectedFriendId] || {})[kind] = r;
+            try { localStorage.setItem('switch_hub_rivalry', JSON.stringify(rivalry)); } catch (e) {}
+        }
+        function noteGuessResult(g, right) { g.streak = right ? (g.streak || 0) + 1 : 0; g.best = Math.max(g.best || 0, g.streak); }
+        // The series line shown on the final screen and in the "how many rounds" menu.
+        function rivalryLine(kind, g, name) {
+            const r = rivalryOf(connectedFriendId, kind); const tot = r.w + r.l + r.d;
+            return tot ? `Series vs ${name}: you ${r.w}, ${name} ${r.l}${r.d ? `, ${r.d} draw${r.d === 1 ? '' : 's'}` : ''}${r.best >= 2 ? ` · your best streak: ${r.best} 🔥` : ''}` : '';
+        }
         let guess = null; // { id, total, n, initiator, myScore, theirScore, role: 'master'|'guesser', cur: {img, choices, correct, answer, revealed, right, full}, used:Set, phase, history }
         function isRealGameName(g) { g = String(g || ''); return !!g && !/^(unsorted|unknown)?$/i.test(g) && !/^[A-F0-9]{16,32}$/i.test(g); }
         function guessPool() {
@@ -6508,7 +6569,7 @@
             if (!(activeConnection && activeConnection.open)) { showToast('Connect to a friend first to play.', 'yellow'); return; }
             if (guess) { renderGuessModal(); return; }
             if (!guessEligible()) { showToast('You need at least 3 screenshots from games Hub can name (and not marked as spoilers) to play.', 'yellow', 5500); return; }
-            showChoiceModal('Guess the game: how many rounds?', [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }, { label: '10 rounds', value: 10 }], (rounds) => {
+            showChoiceModal('Guess the game: how many rounds?' + (rivalryText(connectedFriendId, 'game') ? ` (series ${rivalryText(connectedFriendId, 'game')})` : ''), [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }, { label: '10 rounds', value: 10 }], (rounds) => {
                 if (guess) return;
                 const id = uid();
                 guess = { id, total: rounds, n: 0, initiator: true, myScore: 0, theirScore: 0, role: null, cur: null, used: new Set(), phase: 'waiting', history: [] };
@@ -6621,6 +6682,7 @@
                 guess.cur.revealed = true; guess.cur.correct = String(data.correct || '').slice(0, 120); guess.cur.right = !!data.right;
                 guess.cur.full = (typeof data.full === 'string' && data.full.startsWith('data:image/') && data.full.length < 200000) ? data.full : '';
                 if (guess.cur.right) guess.myScore++;
+                noteGuessResult(guess, guess.cur.right);
                 guess.history.push({ master: false, game: guess.cur.correct, right: guess.cur.right });
                 renderGuessModal();
                 scheduleGuessNext();
@@ -6632,7 +6694,7 @@
             const g = guess, n = g.n;
             g.nextTimer = setTimeout(() => {
                 if (!guess || guess !== g || g.n !== n) return;
-                if (n >= g.total) { g.phase = 'final'; renderGuessModal(); return; }
+                if (n >= g.total) { g.phase = 'final'; recordRivalry('game', g); renderGuessModal(); return; }
                 if (g.role === 'guesser') sendGuessRound(n + 1); // I just guessed, so I ask next
             }, 3800);
         }
@@ -6648,9 +6710,10 @@
                 const draw = g.myScore === g.theirScore;
                 card.appendChild(el('div', 'tool-title', draw ? "🤝 It's a draw!" : (g.myScore > g.theirScore ? '🏆 You win!' : `🏆 ${name} wins!`)));
                 card.appendChild(el('div', 'tool-hint', `Final score: you ${g.myScore}, ${name} ${g.theirScore}.`));
+                { const sl = rivalryLine('game', g, name); if (sl) card.appendChild(el('div', 'tool-hint', sl)); if ((g.best || 0) >= 2) card.appendChild(el('div', 'tool-hint', `Your longest streak this game: ${g.best} in a row 🔥`)); }
             } else if (g.cur) {
                 const c = g.cur;
-                card.appendChild(el('div', 'tool-hint', g.role === 'master' ? (c.revealed ? (c.right ? `${name} got it!` : `${name} missed it.`) : `Your screenshot: ${c.correct}. Waiting for ${name} to guess...`) : (c.revealed ? (c.right ? '✅ Correct!' : `❌ It was ${c.correct}.`) : 'Which game is this from?')));
+                card.appendChild(el('div', 'tool-hint', g.role === 'master' ? (c.revealed ? (c.right ? `${name} got it!` : `${name} missed it.`) : `Your screenshot: ${c.correct}. Waiting for ${name} to guess...`) : (c.revealed ? (c.right ? '✅ Correct!' + ((g.streak || 0) >= 2 ? ` 🔥 ${g.streak} in a row` : '') : `❌ It was ${c.correct}.`) : 'Which game is this from?')));
                 const img = document.createElement('img'); img.className = 'guess-img'; img.src = c.revealed && c.full ? c.full : c.img; img.alt = 'Clue'; card.appendChild(img);
                 const grid = el('div', 'guess-choices');
                 c.choices.forEach(ch => {
@@ -6748,7 +6811,7 @@
             if (gdate) { renderGdateModal(); return; }
             if (!gdEligible()) { showToast('You need at least 3 captures with the date in their file name (and not marked as spoilers) to play.', 'yellow', 5500); return; }
             showChoiceModal('Guess the date: what should the questions be about?', [{ label: '🎲 A mix of everything', value: 'mix' }, { label: '📅 Year only', value: 'year' }, { label: '🗓️ Month only', value: 'month' }, { label: '📆 Day only (week day and day of month)', value: 'days' }], (mode) => {
-                showChoiceModal('Guess the date: how many rounds?', [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }, { label: '10 rounds', value: 10 }], (rounds) => {
+                showChoiceModal('Guess the date: how many rounds?' + (rivalryText(connectedFriendId, 'date') ? ` (series ${rivalryText(connectedFriendId, 'date')})` : ''), [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }, { label: '10 rounds', value: 10 }], (rounds) => {
                     if (gdate) return;
                     const id = uid();
                     gdate = { id, total: rounds, mode, n: 0, initiator: true, myScore: 0, theirScore: 0, role: null, cur: null, used: new Set(), phase: 'waiting' };
@@ -6832,6 +6895,7 @@
                 if (!gdate || gdate.id !== id || gdate.role !== 'guesser' || !gdate.cur || +data.n !== gdate.n) return;
                 const c = gdate.cur; c.revealed = true; c.correct = String(data.correct || '').slice(0, 40); c.right = !!data.right; c.full = String(data.full || '').slice(0, 80);
                 if (c.right) gdate.myScore++;
+                noteGuessResult(gdate, c.right);
                 renderGdateModal(); scheduleGdateNext();
             }
         }
@@ -6840,7 +6904,7 @@
             const g = gdate, n = g.n;
             g.nextTimer = setTimeout(() => {
                 if (!gdate || gdate !== g || g.n !== n) return;
-                if (n >= g.total) { g.phase = 'final'; renderGdateModal(); return; }
+                if (n >= g.total) { g.phase = 'final'; recordRivalry('date', g); renderGdateModal(); return; }
                 if (g.role === 'guesser') sendGdateRound(n + 1);
             }, 4200);
         }
@@ -6855,9 +6919,10 @@
                 const draw = g.myScore === g.theirScore;
                 card.appendChild(el('div', 'tool-title', draw ? "🤝 It's a draw!" : (g.myScore > g.theirScore ? '🏆 You win!' : `🏆 ${name} wins!`)));
                 card.appendChild(el('div', 'tool-hint', `Final score: you ${g.myScore}, ${name} ${g.theirScore}.`));
+                { const sl = rivalryLine('date', g, name); if (sl) card.appendChild(el('div', 'tool-hint', sl)); if ((g.best || 0) >= 2) card.appendChild(el('div', 'tool-hint', `Your longest streak this game: ${g.best} in a row 🔥`)); }
             } else if (g.cur) {
                 const c = g.cur;
-                const status = g.role === 'master' ? (c.revealed ? (c.right ? `${name} got it!` : `${name} missed it.`) : `Your capture, taken ${c.full}. Waiting for ${name} to guess...`) : (c.revealed ? (c.right ? '✅ Correct!' : `❌ It was ${c.correct}.`) : GD_QUESTION[c.kind]);
+                const status = g.role === 'master' ? (c.revealed ? (c.right ? `${name} got it!` : `${name} missed it.`) : `Your capture, taken ${c.full}. Waiting for ${name} to guess...`) : (c.revealed ? (c.right ? '✅ Correct!' + ((g.streak || 0) >= 2 ? ` 🔥 ${g.streak} in a row` : '') : `❌ It was ${c.correct}.`) : GD_QUESTION[c.kind]);
                 card.appendChild(el('div', 'tool-hint', status));
                 if (c.revealed && c.full) card.appendChild(el('div', 'tool-title', '📅 ' + c.full));
                 if (c.isVideo && c.clipUrl) {
