@@ -2,6 +2,13 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.26.0] - 2026-12-02
+
+### Changed
+- **Fancier Year in Review card.** Game colours now show up on it: the top bar blends your top games' colours, each top-game row gets its colour dot and glowing bar, and screenshots from a coloured game get a matching frame.
+- **More facts.** Top games show their share of your captures (for example "44 · 73%"), and a second row of tiles adds your busiest month, your favourite time of day and your favourite weekday. No game names are used in the extras, so spoiler games stay hidden.
+- The photo strip now shrinks on tight cards instead of crowding the footer.
+
 ## [1.25.2] - 2026-12-02
 
 ### Changed
