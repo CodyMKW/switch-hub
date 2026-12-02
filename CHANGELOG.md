@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.25.2] - 2026-12-02
+
+### Changed
+- Game ID `F489C99A…` is now named "Fortnite for Nintendo Switch".
+
 ## [1.25.1] - 2026-12-01
 
 ### Changed
