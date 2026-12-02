@@ -1101,7 +1101,7 @@
             <button id="btn-on-this-day" class="tool-chip" title="On this day">📅 On this day</button>
             <button id="btn-achievements" class="tool-chip" title="Milestones you've hit">🏅 Milestones</button>
             <button id="btn-puzzle" class="tool-chip" title="Slide-puzzle made from one of your screenshots">🧩 Puzzle</button>
-            <button id="btn-practice" class="tool-chip" title="Solo Guess the game">🎯 Practice</button>
+            <button id="btn-practice" class="tool-chip" title="Practise Guess the game or Guess the date on your own">🎯 Practice</button>
             <button id="btn-quickjump" class="tool-chip" title="Jump to anything (Ctrl/Cmd + K)">⌨️ Quick jump</button>
             <button id="btn-install-app" class="tool-chip wide" style="display:none;">⬇️ Install as an app</button>
         </div>
@@ -7446,6 +7446,21 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             while (ctx.measureText(text).width > maxW && size > 14) { size -= 2; ctx.font = `${weight} ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`; }
             return size;
         }
+        // Your profile picture, for the share cards. Null when the avatar is not one of the bundled pictures.
+        function loadAvatarImage(av) {
+            const id = avatarImageId(av);
+            if (!id) return Promise.resolve(null);
+            return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `Avatars/${id}.webp`; });
+        }
+        // Round picture with a ring (colour or gradient) at the top right of a card.
+        function drawCardAvatar(ctx, img, cx, cy, r, ring) {
+            if (!img) return;
+            ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r + 8, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+            ctx.lineWidth = 7; ctx.strokeStyle = ring; ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+            const sc = Math.max(2 * r / img.naturalWidth, 2 * r / img.naturalHeight), w = img.naturalWidth * sc, h = img.naturalHeight * sc;
+            ctx.fillStyle = '#222'; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r); ctx.drawImage(img, cx - w / 2, cy - h / 2, w, h); ctx.restore();
+        }
         // Extra facts for the Year in Review card (no game names, so spoilers cannot leak).
         function yearCardExtras(items) {
             const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -7469,6 +7484,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         async function renderYearCard(view, story) {
             const items = view === 'all' ? allMediaFiles : allMediaFiles.filter(m => m.dateStr.startsWith(view + '-'));
             const s = computeStats(items);
+            const avImg = await loadAvatarImage(myProfile.avatar);
             const W = 1080, H = story ? 1920 : 1350;
             const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
             const ctx = cv.getContext('2d');
@@ -7485,7 +7501,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = `700 30px ${FONT}`; ctx.fillText('SWITCH HUB', pad, 92);
             const who = (myProfile.name || 'My').replace(/[<>]/g, '');
             const title = view === 'all' ? `${who}'s captures, all time` : `${who}'s ${view} in Switch captures`;
-            ctx.fillStyle = '#fff'; const ts = cardFitText(ctx, title, W - pad * 2, 60, 800); ctx.fillText(title, pad, 92 + 24 + ts);
+            ctx.fillStyle = '#fff'; const ts = cardFitText(ctx, title, W - pad * 2 - (avImg ? 150 : 0), 60, 800); ctx.fillText(title, pad, 92 + 24 + ts);
+            drawCardAvatar(ctx, avImg, W - pad - 58, 100, 54, topAccents[0] || '#e60012');
             let y = 92 + 24 + ts + 40;
 
             // photo collage (skips spoiler-marked games)
@@ -8057,6 +8074,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         async function renderMilestoneCard(story) {
             const list = computeMilestones(), done = list.filter(x => x.value >= x.goal).length, rank = milestoneRank(done, list.length);
+            const avImg = await loadAvatarImage(myProfile.avatar);
             const W = 1080, H = story ? 1920 : 1350, pad = 72, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
             const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d'); ctx.textBaseline = 'alphabetic';
             const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, rank.bg[0]); bg.addColorStop(1, rank.bg[1]); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
@@ -8072,7 +8090,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             ctx.fillStyle = accentFill(0, 0, W, 0); ctx.fillRect(0, 0, W, 14);
             ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = `700 30px ${FONT}`; ctx.fillText('SWITCH HUB · MILESTONES', pad, 92);
             const who = (myProfile.name || 'My').replace(/[<>]/g, ''), title = `${who}'s milestones`;
-            ctx.fillStyle = '#fff'; const ts = cardFitText(ctx, title, W - pad * 2, 60, 800); ctx.fillText(title, pad, 92 + 24 + ts);
+            ctx.fillStyle = '#fff'; const ts = cardFitText(ctx, title, W - pad * 2 - (avImg ? 150 : 0), 60, 800); ctx.fillText(title, pad, 92 + 24 + ts);
+            drawCardAvatar(ctx, avImg, W - pad - 58, 100, 54, accentFill(W - pad - 112, 40, W - pad, 160));
             // progress ring
             const ringR = story ? 190 : 130, cx = W / 2, cy = 92 + 24 + ts + 50 + ringR, lw = story ? 34 : 24;
             ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.beginPath(); ctx.arc(cx, cy, ringR, 0, Math.PI * 2); ctx.stroke();
@@ -8202,7 +8221,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
         // ---- Solo practice: Guess the game on your own ----
         function practiceBest() { try { return +localStorage.getItem('switch_hub_practice_best') || 0; } catch (e) { return 0; } }
-        async function showPractice() {
+        async function showPracticeGame() {
             if (!guessEligible()) { showToast('You need at least 3 screenshots from games Hub can name (and not marked as spoilers) to practise.', 'yellow', 5500); return; }
             const ROUNDS = 10; let n = 0, score = 0, streak = 0, bestStreak = 0; const used = new Set();
             const { card, close } = openToolModal('practice-modal', 'min(560px, 96vw)');
@@ -8240,6 +8259,56 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             };
             draw();
         }
+        // ---- Solo practice: Guess the date ----
+        function practiceBestDate(mode) { try { return +localStorage.getItem('switch_hub_practice_best_date_' + mode) || 0; } catch (e) { return 0; } }
+        async function showPracticeDate(mode) {
+            if (!gdEligible()) { showToast('You need at least 3 captures with the date in their file name (and not marked as spoilers) to practise.', 'yellow', 5500); return; }
+            const ROUNDS = 10; let n = 0, score = 0, streak = 0, bestStreak = 0; const used = new Set();
+            const { card, close } = openToolModal('practice-modal', 'min(560px, 96vw)');
+            const draw = async () => {
+                card.innerHTML = '';
+                card.appendChild(el('div', 'tool-title', '🎯 Practice: guess the date'));
+                if (n >= ROUNDS) {
+                    const prev = practiceBestDate(mode), isBest = score > prev; if (isBest) { try { localStorage.setItem('switch_hub_practice_best_date_' + mode, String(score)); } catch (e) {} }
+                    card.appendChild(el('div', 'tool-title', `${score} / ${ROUNDS}${isBest ? ' 🏆 new best!' : ''}`));
+                    card.appendChild(el('div', 'tool-hint', `Longest streak: ${bestStreak}${prev && !isBest ? ` · best score for this mode: ${prev}` : ''}`));
+                    const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('Play again', () => { close(); showPracticeDate(mode); }, 'tool-btn primary')); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar); return;
+                }
+                n++;
+                const all = gdPool(), pool = all.filter(m => !used.has(mediaKey(m))), from = pool.length ? pool : all;
+                const media = from[Math.floor(Math.random() * from.length)]; used.add(mediaKey(media));
+                const parts = gdParts(media), kind = gdKindFor(mode, n), img = await gdClue(media);
+                if (!document.getElementById('practice-modal')) return;
+                if (!img) { n--; return draw(); } // unreadable file: pick another
+                const correct = gdAnswerFor(kind, parts), choices = gdChoices(kind, parts);
+                card.appendChild(el('div', 'guess-score', `Round ${n} of ${ROUNDS} · score ${score}${streak >= 2 ? ` · 🔥 ${streak}` : ''}`));
+                const hint = el('div', 'tool-hint', GD_QUESTION[kind]); card.appendChild(hint);
+                const im = document.createElement('img'); im.className = 'guess-img'; im.src = img; im.alt = 'Capture'; card.appendChild(im);
+                if (media.type === 'video') card.appendChild(el('div', 'tool-hint', '🎬 This was a clip. Showing one frame.'));
+                const grid = el('div', 'guess-choices'); card.appendChild(grid);
+                choices.forEach(ch => {
+                    const bt = el('button', '', ch); bt.type = 'button';
+                    bt.addEventListener('click', () => {
+                        const right = ch === correct; if (right) { score++; streak++; bestStreak = Math.max(bestStreak, streak); } else streak = 0;
+                        grid.querySelectorAll('button').forEach(x => { x.disabled = true; if (x.textContent === correct) x.classList.add('right'); else if (x === bt) x.classList.add('wrong'); });
+                        hint.textContent = right ? '✅ Correct!' : `❌ It was ${correct}.`;
+                        card.insertBefore(el('div', 'tool-title', '📅 ' + parts.long), im);
+                        const nb = el('div', 'tool-bar'); nb.appendChild(toolBtn(n >= ROUNDS ? 'See result' : 'Next', draw, 'tool-btn primary')); nb.appendChild(toolBtn('Quit', close)); card.appendChild(nb);
+                    });
+                    grid.appendChild(bt);
+                });
+                const qb = el('div', 'tool-bar'); qb.appendChild(toolBtn('Quit', close, 'tool-btn danger')); card.appendChild(qb);
+            };
+            draw();
+        }
+        // The Practice button: pick which game to practise, then (for dates) what to be asked about.
+        function showPractice() {
+            if (!allMediaFiles.length) { showToast('Load your SD card first to practise.', 'yellow'); return; }
+            showChoiceModal('Practice on your own: which game?', [{ label: '🎮 Guess the game', value: 'game' }, { label: '📅 Guess the date', value: 'date' }], (kind) => {
+                if (kind === 'game') return showPracticeGame();
+                showChoiceModal('Guess the date: what should the questions be about?', [{ label: '🎲 A mix of everything', value: 'mix' }, { label: '📅 Year only', value: 'year' }, { label: '🗓️ Month only', value: 'month' }, { label: '📆 Day only (weekday and day of the month)', value: 'days' }], (mode) => showPracticeDate(mode));
+            });
+        }
         document.getElementById('btn-practice').addEventListener('click', showPractice);
 
         // ---- Quick jump (Ctrl/Cmd + K) ----
@@ -8257,7 +8326,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 { label: 'All media', icon: '🖼️', kind: 'view', run: sort('all') }, { label: 'Sort by date', icon: '🗓️', kind: 'view', run: sort('date') }, { label: 'Sort by game', icon: '🎮', kind: 'view', run: sort('game') },
                 { label: 'Sort by year', icon: '📆', kind: 'view', run: sort('year') }, { label: 'Sort by month', icon: '🌙', kind: 'view', run: sort('month') }, { label: 'Sort by play time', icon: '⏱️', kind: 'view', run: sort('playtime') },
                 { label: 'Random screenshot', icon: '🎲', kind: 'action', run: click('btn-random') }, { label: 'On this day', icon: '📅', kind: 'action', run: click('btn-on-this-day') },
-                { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Milestone card (shareable picture)', icon: '🖼️', kind: 'action', run: showMilestoneCardModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Practice: guess the game', icon: '🎯', kind: 'action', run: showPractice },
+                { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Milestone card (shareable picture)', icon: '🖼️', kind: 'action', run: showMilestoneCardModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Practice: guess the game or date', icon: '🎯', kind: 'action', run: showPractice },
                 { label: 'Stats and Year in Review', icon: '📊', kind: 'action', run: click('btn-stats') }, { label: 'Play-time journal', icon: '📓', kind: 'action', run: click('btn-journal') }, { label: 'Highlight reel maker', icon: '🎬', kind: 'action', run: click('btn-reel') },
                 { label: 'Select mode', icon: '☑️', kind: 'action', run: click('btn-select-mode') }, { label: 'Find duplicates', icon: '🧹', kind: 'action', run: click('btn-find-dupes') }, { label: 'New album', icon: '➕', kind: 'action', run: click('btn-new-album') },
                 { label: 'Settings', icon: '⚙️', kind: 'action', run: click('btn-open-settings') }, { label: 'Copy my invite link', icon: '🔗', kind: 'action', run: click('btn-copy-invite-link') },
@@ -8946,14 +9015,45 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const idx = Math.floor(Math.random() * list.length);
             triggerLightbox(idx, list);
         });
+        // On this day: one match opens straight away; several open a picker grouped by year.
+        function onThisDayMatches(list, now) {
+            const mmdd = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            return list.filter(m => m.dateStr && m.dateStr.length === 10 && m.dateStr.slice(5) === mmdd);
+        }
+        function showOnThisDayPicker(matches, list) {
+            const byYear = new Map();
+            matches.slice().sort((a, b) => (b.dateStr + (b.timestamp || 0)).localeCompare(a.dateStr + (a.timestamp || 0))).forEach(m => { const y = m.dateStr.slice(0, 4); if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push(m); });
+            const { card, close } = openToolModal('onthisday-modal', 'min(720px, 96vw)');
+            card.appendChild(el('div', 'tool-title', `📅 On this day · ${matches.length} captures`));
+            card.appendChild(el('div', 'tool-hint', 'Pick one to open it.'));
+            const wrap = el('div'); wrap.style.cssText = 'max-height:62vh;overflow:auto;display:flex;flex-direction:column;gap:0.9rem;';
+            byYear.forEach((arr, y) => {
+                const yr = new Date().getFullYear() === +y ? 'This year' : String(y);
+                wrap.appendChild(el('div', 'tool-hint', `${yr} · ${arr.length}`));
+                const grid = el('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0.5rem;';
+                arr.forEach(m => {
+                    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `${gameKey(m.hash)}, ${m.dateStr}`);
+                    b.style.cssText = 'position:relative;padding:0;border:1px solid rgba(77,77,77,0.6);border-radius:0.5rem;overflow:hidden;background:#000;cursor:pointer;aspect-ratio:16/9;';
+                    if (!m.isRemote && isGameSpoiled(m.hash)) { b.textContent = '🔒'; b.style.color = '#fff'; }
+                    else if (m.type === 'video' && !m.thumb) { const v = document.createElement('video'); v.src = m.url + '#t=0.5'; v.preload = 'metadata'; v.muted = true; v.playsInline = true; v.style.cssText = 'width:100%;height:100%;object-fit:cover;pointer-events:none;'; b.appendChild(v); }
+                    else { const i = document.createElement('img'); i.src = m.thumb || m.url; i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.style.cssText = 'width:100%;height:100%;object-fit:cover;'; b.appendChild(i); }
+                    if (m.type === 'video') { const t = el('span', '', '🎬'); t.style.cssText = 'position:absolute;top:4px;right:4px;font-size:0.8rem;text-shadow:0 1px 3px #000;'; b.appendChild(t); }
+                    const cap = el('span', '', gameKey(m.hash)); cap.style.cssText = 'position:absolute;left:0;right:0;bottom:0;padding:0.2rem 0.35rem;background:linear-gradient(transparent,rgba(0,0,0,0.8));color:#fff;font-size:0.65rem;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+                    if (!(!m.isRemote && isGameSpoiled(m.hash))) b.appendChild(cap);
+                    b.addEventListener('click', () => { close(); triggerLightbox(list.indexOf(m), list); });
+                    grid.appendChild(b);
+                });
+                wrap.appendChild(grid);
+            });
+            card.appendChild(wrap);
+            const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
+        }
         document.getElementById('btn-on-this-day').addEventListener('click', () => {
             const list = currentSource === 'local' ? allMediaFiles : remoteMediaFiles;
-            const now = new Date();
-            const mmdd = `${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-            const matches = list.filter(m => m.dateStr && m.dateStr.length === 10 && m.dateStr.slice(5) === mmdd);
+            const matches = onThisDayMatches(list, new Date());
             if (matches.length === 0) { showToast('Nothing captured on this day in past years.'); return; }
-            showToast(`Found ${matches.length} capture(s) from this day in past years!`);
-            triggerLightbox(list.indexOf(matches[0]), list);
+            if (matches.length === 1) { triggerLightbox(list.indexOf(matches[0]), list); return; }
+            showOnThisDayPicker(matches, list);
         });
 
         // ============================================================
