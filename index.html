@@ -1022,6 +1022,14 @@
             .layout-dock .select-bar { bottom: 6.5rem; }
             .layout-dock .modal-card { width: min(440px, 94vw); }
         }
+        /* Dock: game colours get a tinted header, a glowing bar and a soft coloured ring on that game's tiles */
+        .layout-dock .group-header[data-accent] { background: linear-gradient(90deg, color-mix(in srgb, var(--game-accent) 20%, rgba(16,19,36,0.94)), rgba(16,19,36,0.8) 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--game-accent) 38%, transparent), 0 10px 30px -18px var(--game-accent); }
+        .layout-dock .group-header[data-accent]::before { background: var(--game-accent); box-shadow: 0 0 14px 1px var(--game-accent); width: 4px; }
+        .layout-dock .group-header[data-accent] .group-title { color: color-mix(in srgb, var(--game-accent) 55%, white); text-shadow: 0 0 22px color-mix(in srgb, var(--game-accent) 55%, transparent); }
+        .layout-dock .group-header[data-accent] .group-count { background: color-mix(in srgb, var(--game-accent) 22%, transparent); border-color: color-mix(in srgb, var(--game-accent) 55%, transparent); color: white; }
+        .layout-dock .media-item[data-accent] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-accent) 55%, transparent), 0 12px 30px -14px color-mix(in srgb, var(--game-accent) 45%, black); }
+        .layout-dock .media-item[data-accent]:hover { box-shadow: 0 0 0 2px var(--game-accent), 0 22px 44px -12px color-mix(in srgb, var(--game-accent) 70%, transparent); }
+        .layout-dock .game-accent-input { width: 1.35rem; height: 1.35rem; filter: drop-shadow(0 0 6px rgba(255,255,255,0.18)); }
         @media (prefers-reduced-motion: reduce) { .layout-dock .media-item, .layout-dock .layout-opt { transition: none; } }
     </style>
 </head>
