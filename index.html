@@ -7446,6 +7446,25 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             while (ctx.measureText(text).width > maxW && size > 14) { size -= 2; ctx.font = `${weight} ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`; }
             return size;
         }
+        // Extra facts for the Year in Review card (no game names, so spoilers cannot leak).
+        function yearCardExtras(items) {
+            const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+            const mon = {}, wd = {}, tod = { Mornings: 0, Afternoons: 0, Evenings: 0, 'Late nights': 0 };
+            let timed = 0;
+            items.forEach(m => {
+                const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(m.dateStr || ''); if (!d) return;
+                mon[+d[2] - 1] = (mon[+d[2] - 1] || 0) + 1;
+                const w = new Date(+d[1], +d[2] - 1, +d[3]).getDay(); wd[w] = (wd[w] || 0) + 1;
+                if (m.timeKnown && m.capturedAt) { const h = new Date(m.capturedAt).getHours(); timed++; tod[h >= 5 && h < 12 ? 'Mornings' : h >= 12 && h < 18 ? 'Afternoons' : h >= 18 ? 'Evenings' : 'Late nights']++; }
+            });
+            const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0];
+            const out = [], tm = top(mon), tw = top(wd), tt = top(tod);
+            if (tm && tm[1] > 0) out.push([MONTHS[+tm[0]], `Busiest month (${tm[1]})`]);
+            if (tt && timed >= 10 && tt[1] > 0) out.push([tt[0], `Favourite time (${tt[1]})`]);
+            if (tw && tw[1] > 0) out.push([DAYS[+tw[0]], `Favourite weekday (${tw[1]})`]);
+            return out;
+        }
         // view: a year number or 'all'; story: tall 9:16 layout
         async function renderYearCard(view, story) {
             const items = view === 'all' ? allMediaFiles : allMediaFiles.filter(m => m.dateStr.startsWith(view + '-'));
@@ -7455,7 +7474,11 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const ctx = cv.getContext('2d');
             const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0e0e14'); bg.addColorStop(0.6, '#171726'); bg.addColorStop(1, '#2a0a14');
             ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-            ctx.fillStyle = '#e60012'; ctx.fillRect(0, 0, W, 14);
+            const topAccents = s.games.filter(([g]) => !(spoilerGamesMap[g] === true)).map(([g]) => gameAccents[g]).filter(c => /^#[0-9a-f]{6}$/i.test(c || '')).slice(0, 4);
+            if (topAccents.length > 1) { const bar = ctx.createLinearGradient(0, 0, W, 0); topAccents.forEach((c, i) => bar.addColorStop(i / (topAccents.length - 1), c)); ctx.fillStyle = bar; }
+            else ctx.fillStyle = topAccents[0] || '#e60012';
+            ctx.fillRect(0, 0, W, 14);
+            const accentOfGame = (g) => /^#[0-9a-f]{6}$/i.test(gameAccents[g] || '') ? gameAccents[g] : null;
             const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
             const pad = 72;
             ctx.textBaseline = 'alphabetic';
@@ -7467,15 +7490,17 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
             // photo collage (skips spoiler-marked games)
             const games = s.games.filter(([g]) => !(spoilerGamesMap[g] === true)).filter(([g]) => !items.some(m => gameKey(m.hash) === g && isGameSpoiled(m.hash))).slice(0, story ? 5 : 3);
-            const bottomH = 150 + (games.length ? 26 + games.length * 96 + 10 : 0) + 150 + 110;
+            const extras = yearCardExtras(items);
+            const bottomH = 164 + (games.length ? 26 + games.length * 96 + 10 : 0) + 150 + (extras.length ? 164 : 0) + 110;
             const avail = H - y - bottomH - 24;
             const gap = 14, cols = 2, cellW0 = (W - pad * 2 - gap) / cols;
-            const fitRows = Math.max(1, Math.floor((avail + gap) / (cellW0 * 9 / 16 + gap)));
+            const rawRows = Math.floor((avail + gap) / (cellW0 * 9 / 16 + gap)), fitRows = Math.max(1, rawRows);
             const imgs = items.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash));
             const pick = []; const want = Math.min(story ? 8 : 6, fitRows * cols);
             if (imgs.length) { const step = Math.max(1, Math.floor(imgs.length / want)); for (let i = 0; i < imgs.length && pick.length < want; i += step) pick.push(imgs[i]); }
             const rows = Math.ceil(Math.max(pick.length, 1) / cols);
-            const cellW = cellW0, cellH = cellW * 9 / 16;
+            // Not even one 16:9 row fits: use a shorter, wider-cropped strip instead of running into the footer.
+            const cellW = cellW0, cellH = rawRows < 1 ? Math.max(130, avail) : cellW * 9 / 16;
             if (pick.length) {
                 for (let i = 0; i < pick.length; i++) {
                     const cx = pad + (i % cols) * (cellW + gap), cy = y + Math.floor(i / cols) * (cellH + gap);
@@ -7485,6 +7510,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                         const k = Math.max(cellW / bmp.width, cellH / bmp.height);
                         ctx.drawImage(bmp, cx + (cellW - bmp.width * k) / 2, cy + (cellH - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
                         ctx.restore(); try { bmp.close(); } catch (e) {}
+                        const ac = accentOfGame(gameKey(pick[i].hash));
+                        if (ac) { ctx.lineWidth = 6; ctx.strokeStyle = ac; cardRoundRect(ctx, cx + 3, cy + 3, cellW - 6, cellH - 6, 16); ctx.stroke(); }
                     } catch (e) { ctx.fillStyle = '#222'; cardRoundRect(ctx, cx, cy, cellW, cellH, 18); ctx.fill(); }
                 }
                 y += rows * (cellH + gap) + 24;
@@ -7496,16 +7523,19 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             ctx.fillText(s.total === 1 ? 'capture' : 'captures', pad + bigW + 22, y + 62);
             ctx.font = `500 28px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.55)';
             ctx.fillText(`${s.photos.toLocaleString()} photos · ${s.videos.toLocaleString()} clips · ${s.games.length} game${s.games.length === 1 ? '' : 's'}`, pad + bigW + 22, y + 100);
-            y += 150;
+            y += 164;
             // top games (not spoilers)
             if (games.length) {
-                ctx.fillStyle = '#e60012'; ctx.font = `800 26px ${FONT}`; ctx.fillText('TOP GAMES', pad, y); y += 26;
-                const max = games[0][1];
-                games.forEach(([g, n]) => {
-                    ctx.fillStyle = '#fff'; cardFitText(ctx, g, W - pad * 2 - 130, 34, 700); ctx.fillText(g, pad, y + 40);
-                    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = `700 30px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText(String(n), W - pad, y + 40); ctx.textAlign = 'left';
+                ctx.fillStyle = topAccents[0] || '#e60012'; ctx.font = `800 26px ${FONT}`; ctx.fillText('TOP GAMES', pad, y); y += 26;
+                const max = games[0][1], tot = Math.max(1, s.total);
+                games.forEach(([g, n], gi) => {
+                    const ac = accentOfGame(g) || '#e60012';
+                    ctx.fillStyle = ac; ctx.beginPath(); ctx.arc(pad + 12, y + 28, 12, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#fff'; cardFitText(ctx, g, W - pad * 2 - 300, 34, 700); ctx.fillText(g, pad + 38, y + 40);
+                    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = `700 30px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText(`${n.toLocaleString()} · ${Math.round(n / tot * 100)}%`, W - pad, y + 40); ctx.textAlign = 'left';
                     ctx.fillStyle = 'rgba(255,255,255,0.1)'; cardRoundRect(ctx, pad, y + 54, W - pad * 2, 14, 7); ctx.fill();
-                    ctx.fillStyle = '#e60012'; cardRoundRect(ctx, pad, y + 54, Math.max(14, (W - pad * 2) * n / max), 14, 7); ctx.fill();
+                    ctx.save(); if (accentOfGame(g)) { ctx.shadowColor = ac; ctx.shadowBlur = 14; }
+                    ctx.fillStyle = ac; cardRoundRect(ctx, pad, y + 54, Math.max(14, (W - pad * 2) * n / max), 14, 7); ctx.fill(); ctx.restore();
                     y += 96;
                 });
                 y += 10;
@@ -7527,6 +7557,17 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 ctx.fillStyle = 'rgba(255,255,255,0.6)'; cardFitText(ctx, lbl, chipW - 28, 22, 600); ctx.fillText(lbl, cx + 18, y + 114);
             });
             y += chipH;
+            if (extras.length) {
+                y += gap; const ew = (W - pad * 2 - gap * (extras.length - 1)) / extras.length;
+                extras.forEach(([big, lbl], i) => {
+                    const cx = pad + i * (ew + gap);
+                    ctx.fillStyle = 'rgba(255,255,255,0.07)'; cardRoundRect(ctx, cx, y, ew, chipH, 20); ctx.fill();
+                    ctx.fillStyle = topAccents[0] || '#e60012'; ctx.fillRect(cx + 18, y + 16, 36, 5);
+                    ctx.fillStyle = '#fff'; cardFitText(ctx, big, ew - 28, 40, 800); ctx.fillText(big, cx + 18, y + 78);
+                    ctx.fillStyle = 'rgba(255,255,255,0.6)'; cardFitText(ctx, lbl, ew - 28, 22, 600); ctx.fillText(lbl, cx + 18, y + 118);
+                });
+                y += chipH;
+            }
             ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Made with Switch Hub', pad, H - 52);
             ctx.textAlign = 'right'; ctx.fillText(formatDay(Date.now()), W - pad, H - 52); ctx.textAlign = 'left';
             return { canvas: cv, used: y, items: items.length };
