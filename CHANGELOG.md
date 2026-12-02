@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.26.1] - 2026-12-02
+
+### Added
+- Two more games in the database: Spellbreak and Circle of Sumo: Online Rumble!
+
 ## [1.26.0] - 2026-12-02
 
 ### Changed
