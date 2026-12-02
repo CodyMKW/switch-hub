@@ -2,6 +2,13 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.27.0] - 2026-12-02
+
+### Added
+- **Practice covers Guess the date too.** The 🎯 Practice button now asks whether to practise Guess the game or Guess the date. Dates can be a mix, year only, month only or day only, with 10 rounds, a streak counter and a saved best score for each mode.
+- **On this day shows everything it finds.** When more than one capture is from today's date in earlier years, a picker opens with thumbnails grouped by year (newest first). Pick one to open it. A single match still opens straight away.
+- **Your avatar on the cards.** Your profile picture now sits in a ring at the top right of the Year in Review card and the Milestone card, picking up the card's accent colour.
+
 ## [1.26.1] - 2026-12-02
 
 ### Added
