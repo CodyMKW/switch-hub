@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.25.1] - 2026-12-01
+
+### Changed
+- **Game colours look better in the Dock layout.** The game header gets a tinted glass background, a glowing colour bar, a softly glowing title and a matching count pill, and that game's tiles get a coloured ring that brightens on hover. The colour dot is slightly smaller.
+
 ## [1.25.0] - 2026-12-01
 
 ### Added
