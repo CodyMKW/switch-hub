@@ -384,6 +384,16 @@
         .pz-tile:focus-visible { outline: 2px solid var(--switch-cyan); z-index: 2; }
         .pz-board.peek .pz-tile { opacity: 0; }
         .pz-peek { position: absolute; inset: 0; background-size: 100% 100%; display: none; } .pz-board.peek .pz-peek { display: block; }
+        .mm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0 auto; width: min(86vw, 520px); }
+        .mm-card { position: relative; aspect-ratio: 16 / 10; padding: 0; border: 1px solid rgba(77,77,77,0.6); border-radius: 0.5rem; background: linear-gradient(135deg, #2a2a35, #15151b); cursor: pointer; perspective: 600px; overflow: hidden; color: white; font-size: 1.2rem; }
+        .mm-card .back, .mm-card .front { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity 0.18s ease; }
+        .mm-card .front { opacity: 0; background-size: cover; background-position: center; }
+        .mm-card.up .front, .mm-card.done .front { opacity: 1; } .mm-card.up .back, .mm-card.done .back { opacity: 0; }
+        .mm-card.done { border-color: #5be3a1; box-shadow: 0 0 0 2px rgba(91,227,161,0.5); cursor: default; }
+        .mm-card:focus-visible { outline: 2px solid var(--switch-cyan); }
+        .pal-row { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
+        .pal-sw { width: 4.2rem; height: 4.2rem; border-radius: 0.6rem; border: 2px solid transparent; cursor: pointer; padding: 0; position: relative; }
+        .pal-sw.sel { border-color: white; box-shadow: 0 0 0 2px rgba(0,0,0,0.5); }
         .media-badge { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.125rem 0.375rem; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border-radius: 0.25rem; font-size: 10px; font-weight: 700; color: white; opacity: 0; transition: opacity 0.2s; pointer-events: none; letter-spacing: 0.05em; }
         .media-item:hover .media-badge { opacity: 1; }
         .thumbnail-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.1); transition: background 0.2s; pointer-events: none; }
@@ -1102,6 +1112,9 @@
             <button id="btn-achievements" class="tool-chip" title="Milestones you've hit">🏅 Milestones</button>
             <button id="btn-puzzle" class="tool-chip" title="Slide-puzzle made from one of your screenshots">🧩 Puzzle</button>
             <button id="btn-practice" class="tool-chip" title="Practise Guess the game or Guess the date on your own">🎯 Practice</button>
+            <button id="btn-playercard" class="tool-chip" title="A collectible trading card of you">🪪 Player card</button>
+            <button id="btn-palette" class="tool-chip" title="Colour palette of a game's screenshots">🎨 Palette</button>
+            <button id="btn-memory" class="tool-chip" title="Memory match with your screenshots">🃏 Memory</button>
             <button id="btn-quickjump" class="tool-chip" title="Jump to anything (Ctrl/Cmd + K)">⌨️ Quick jump</button>
             <button id="btn-install-app" class="tool-chip wide" style="display:none;">⬇️ Install as an app</button>
         </div>
@@ -8311,6 +8324,219 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         document.getElementById('btn-practice').addEventListener('click', showPractice);
 
+        // ============================================================
+        // PLAYER CARD (collectible), GAME PALETTE and MEMORY MATCH
+        // ============================================================
+        const PLAYER_RARITIES = [
+            { name: 'Common', stars: 1, frame: ['#9aa3ad', '#6b737c'], glow: '#9aa3ad' },
+            { name: 'Uncommon', stars: 2, frame: ['#6ee7a0', '#2a9d62'], glow: '#4ade80' },
+            { name: 'Rare', stars: 3, frame: ['#6cb8ff', '#2563eb'], glow: '#60a5fa' },
+            { name: 'Epic', stars: 4, frame: ['#d58cff', '#7c3aed'], glow: '#c084fc' },
+            { name: 'Legendary', stars: 5, frame: ['#ffe27a', '#f59e0b'], glow: '#fbbf24', holo: true },
+        ];
+        function playerRarity(done, total) { const f = total ? done / total : 0; return PLAYER_RARITIES[f >= 0.8 ? 4 : f >= 0.6 ? 3 : f >= 0.4 ? 2 : f >= 0.2 ? 1 : 0]; }
+        async function renderPlayerCard() {
+            const items = allMediaFiles, st = computeStats(items), ms = computeMilestones(), done = ms.filter(x => x.value >= x.goal).length, rar = playerRarity(done, ms.length);
+            const games = st.games.filter(([g]) => isRealGameName(g) && spoilerGamesMap[g] !== true), top = games[0];
+            const accent = top && /^#[0-9a-f]{6}$/i.test(gameAccents[top[0]] || '') ? gameAccents[top[0]] : rar.glow;
+            const extras = yearCardExtras(items), fav = extras.find(e => /weekday/.test(e[1]));
+            const av = await loadAvatarImage(myProfile.avatar);
+            const W = 900, H = 1260, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+            const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d'); ctx.textBaseline = 'alphabetic';
+            // frame
+            const fg = ctx.createLinearGradient(0, 0, W, H); fg.addColorStop(0, rar.frame[0]); fg.addColorStop(1, rar.frame[1]);
+            cardRoundRect(ctx, 0, 0, W, H, 48); ctx.fillStyle = fg; ctx.fill();
+            const inner = ctx.createLinearGradient(0, 0, 0, H); inner.addColorStop(0, '#16161f'); inner.addColorStop(1, '#0c0c12');
+            cardRoundRect(ctx, 22, 22, W - 44, H - 44, 34); ctx.fillStyle = inner; ctx.fill();
+            // header
+            const who = (myProfile.name || 'Player').replace(/[<>]/g, '');
+            ctx.fillStyle = '#fff'; const ns = cardFitText(ctx, who, W - 340, 58, 800); ctx.fillText(who, 62, 112);
+            ctx.textAlign = 'right'; ctx.fillStyle = rar.frame[0]; ctx.font = `800 40px ${FONT}`; ctx.fillText(`LV ${done}`, W - 62, 110); ctx.textAlign = 'left';
+            // art window
+            const ax = 62, ay = 140, aw = W - 124, ah = 520;
+            ctx.save(); cardRoundRect(ctx, ax, ay, aw, ah, 24); ctx.clip();
+            const ag = ctx.createRadialGradient(W / 2, ay + ah * 0.45, 40, W / 2, ay + ah * 0.45, aw * 0.75); ag.addColorStop(0, accent); ag.addColorStop(1, '#0b0b12'); ctx.fillStyle = ag; ctx.fillRect(ax, ay, aw, ah);
+            let seed = 11; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+            for (let i = 0; i < 40; i++) { ctx.globalAlpha = 0.1 + rnd() * 0.35; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ax + rnd() * aw, ay + rnd() * ah, 2 + rnd() * 4, 0, Math.PI * 2); ctx.fill(); }
+            ctx.globalAlpha = 1;
+            if (av) { const r = 190, cx = W / 2, cy = ay + ah / 2; ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip(); const sc = Math.max(2 * r / av.naturalWidth, 2 * r / av.naturalHeight); ctx.drawImage(av, cx - av.naturalWidth * sc / 2, cy - av.naturalHeight * sc / 2, av.naturalWidth * sc, av.naturalHeight * sc); ctx.restore(); ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2); ctx.stroke(); }
+            else { ctx.font = `200px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('🎮', W / 2, ay + ah / 2 + 70); ctx.textAlign = 'left'; }
+            ctx.restore();
+            // type bar
+            let y = ay + ah + 28;
+            cardRoundRect(ctx, 62, y, W - 124, 64, 32); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
+            ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(104, y + 32, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff'; const tl = top ? `Main game: ${top[0]}` : 'Main game: not picked yet'; cardFitText(ctx, tl, W - 124 - 90, 30, 700); ctx.fillText(tl, 136, y + 43);
+            y += 64 + 26;
+            const status = (myProfile.status || '').replace(/[<>]/g, '').trim();
+            if (status) { ctx.fillStyle = 'rgba(255,255,255,0.65)'; cardFitText(ctx, `“${status}”`, W - 124, 28, 500); ctx.fillText(`“${status}”`, 62, y + 22); y += 52; }
+            // stat boxes
+            const stats = [[st.total.toLocaleString(), 'CAPTURES'], [String(games.length), 'GAMES'], [`${st.longestStreak}d`, 'BEST STREAK'], [st.videos.toLocaleString(), 'CLIPS']];
+            const bw = (W - 124 - 3 * 14) / 4, bh = 120;
+            stats.forEach(([big, lbl], i) => {
+                const bx = 62 + i * (bw + 14); cardRoundRect(ctx, bx, y, bw, bh, 18); ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill();
+                ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; cardFitText(ctx, big, bw - 16, 44, 800); ctx.fillText(big, bx + bw / 2, y + 58);
+                ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = `700 17px ${FONT}`; ctx.fillText(lbl, bx + bw / 2, y + 94); ctx.textAlign = 'left';
+            });
+            y += bh + 26;
+            if (fav) { ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = `600 26px ${FONT}`; ctx.fillText(`📅 Favourite day: ${fav[0]}`, 62, y + 22); }
+            y += 62;
+            const rows = Math.max(0, Math.min(3, games.length, Math.floor((H - 120 - y) / 46)));
+            for (let i = 0; i < rows; i++) {
+                const [g, n] = games[i], col = /^#[0-9a-f]{6}$/i.test(gameAccents[g] || '') ? gameAccents[g] : rar.glow, ry = y + i * 46;
+                ctx.fillStyle = col; ctx.beginPath(); ctx.arc(74, ry + 14, 9, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff'; cardFitText(ctx, g, W - 124 - 200, 27, 600); ctx.fillText(g, 98, ry + 24);
+                ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.font = `700 25px ${FONT}`; ctx.fillText(n.toLocaleString(), W - 62, ry + 24); ctx.textAlign = 'left';
+            }
+            // footer
+            ctx.fillStyle = rar.frame[0]; ctx.font = `800 30px ${FONT}`; ctx.fillText('★'.repeat(rar.stars) + '☆'.repeat(5 - rar.stars) + '  ' + rar.name.toUpperCase(), 62, H - 70);
+            ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = `600 22px ${FONT}`; ctx.fillText(`${done}/${ms.length} milestones · Switch Hub`, W - 62, H - 70); ctx.textAlign = 'left';
+            // holo foil on top rarity
+            if (rar.holo) {
+                ctx.save(); cardRoundRect(ctx, 0, 0, W, H, 48); ctx.clip(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.45;
+                const hg = ctx.createLinearGradient(0, H, W, 0); ['#ff5f6d', '#ffc371', '#fff36d', '#6dffb0', '#6dd5ff', '#c46dff', '#ff5f6d'].forEach((c, i, a) => hg.addColorStop(i / (a.length - 1), c)); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, H); ctx.restore();
+            }
+            return { canvas: cv, rarity: rar, done, total: ms.length };
+        }
+        // Generic "show a rendered card with save + send buttons" modal.
+        async function showCardModal(id, title, hint, render, fileBase) {
+            const { card, close } = openToolModal(id, 'min(560px, 96vw)');
+            card.appendChild(el('div', 'tool-title', title)); if (hint) card.appendChild(el('div', 'tool-hint', hint));
+            const holder = el('div'); holder.style.cssText = 'display:flex;justify-content:center;'; card.appendChild(holder);
+            const bar = el('div', 'tool-bar'); card.appendChild(bar);
+            let blob = null;
+            const saveB = toolBtn('⬇ Save PNG', () => { if (blob) downloadBlob(blob, fileBase + '.png'); }, 'tool-btn primary');
+            const sendB = toolBtn('💬 Send to chat', () => { if (blob) { const f = new File([blob], fileBase + '.png', { type: 'image/png' }); close(); stageFileForFriend(f, title.replace(/^\S+\s/, '')); } });
+            bar.appendChild(saveB); bar.appendChild(sendB); bar.appendChild(toolBtn('Close', close));
+            saveB.disabled = sendB.disabled = true;
+            holder.appendChild(el('div', 'tool-hint', 'Drawing...'));
+            const draw = async () => {
+                const r = await render(); blob = await canvasToBlob(r.canvas, 'image/png');
+                const img = document.createElement('img'); img.src = URL.createObjectURL(blob); img.style.cssText = 'max-height:64vh;max-width:100%;border-radius:0.8rem;'; img.alt = title;
+                holder.innerHTML = ''; holder.appendChild(img); saveB.disabled = sendB.disabled = false; return r;
+            };
+            await draw(); return { card, close, bar, redraw: draw };
+        }
+        document.getElementById('btn-playercard').addEventListener('click', () => {
+            if (!allMediaFiles.length) { showToast('Load your SD card first so your card has some stats.', 'yellow'); return; }
+            showCardModal('playercard-modal', '🪪 Player card', 'Rarity goes up with your milestones. Only your name, picture, status and counts are on it.', renderPlayerCard, 'switch-hub-player-card');
+        });
+
+        // ---- Game palette ----
+        // Pure: RGBA pixel data in, up to k distinct vivid colours out (most common first).
+        function paletteFromPixels(data, k) {
+            const buckets = new Map();
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i + 3] < 200) continue;
+                const r = data[i], g = data[i + 1], b = data[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), lum = (r + g + b) / 3, sat = mx ? (mx - mn) / mx : 0;
+                if (lum < 22 || (lum < 45 && sat < 0.3) || (lum > 238 && sat < 0.15)) continue;
+                const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4), w = 1 + sat * 2.5;
+                const e = buckets.get(key) || { w: 0, r: 0, g: 0, b: 0, n: 0 }; e.w += w; e.r += r; e.g += g; e.b += b; e.n++; buckets.set(key, e);
+            }
+            const sorted = [...buckets.values()].sort((a, b) => b.w - a.w), out = [];
+            for (const e of sorted) {
+                const c = [Math.round(e.r / e.n), Math.round(e.g / e.n), Math.round(e.b / e.n)];
+                if (out.every(o => Math.hypot(o[0] - c[0], o[1] - c[1], o[2] - c[2]) > 70)) out.push(c);
+                if (out.length >= k) break;
+            }
+            return out.map(c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''));
+        }
+        async function gamePaletteFor(gameName, k) {
+            const imgs = allMediaFiles.filter(m => m.type === 'image' && m.file && gameKey(m.hash) === gameName);
+            if (!imgs.length) return { colors: [], shots: [] };
+            const step = Math.max(1, Math.floor(imgs.length / 14)), pick = imgs.filter((_, i) => i % step === 0).slice(0, 14);
+            const c = document.createElement('canvas'); c.width = 64; c.height = 36; const x = c.getContext('2d', { willReadFrequently: true });
+            let all = new Uint8ClampedArray(0); const parts = [];
+            for (const m of pick) { try { const b = await createImageBitmap(m.file); x.drawImage(b, 0, 0, 64, 36); try { b.close(); } catch (e) {} parts.push(x.getImageData(0, 0, 64, 36).data.slice()); } catch (e) {} }
+            all = new Uint8ClampedArray(parts.reduce((n, a) => n + a.length, 0)); let o = 0; parts.forEach(a => { all.set(a, o); o += a.length; });
+            return { colors: paletteFromPixels(all, k), shots: pick.slice(0, 3) };
+        }
+        async function renderPaletteCard(gameName, colors, shots, selected) {
+            const W = 1080, H = 1350, pad = 72, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+            const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d'); ctx.textBaseline = 'alphabetic';
+            const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#101015'); bg.addColorStop(1, colors[selected] ? colors[selected] + '55' : '#1c1c26'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+            const g = ctx.createLinearGradient(0, 0, W, 0); colors.forEach((c, i) => g.addColorStop(colors.length > 1 ? i / (colors.length - 1) : 0, c)); ctx.fillStyle = colors.length ? g : '#e60012'; ctx.fillRect(0, 0, W, 14);
+            ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = `700 30px ${FONT}`; ctx.fillText('SWITCH HUB · GAME PALETTE', pad, 92);
+            ctx.fillStyle = '#fff'; const ts = cardFitText(ctx, gameName, W - pad * 2, 72, 800); ctx.fillText(gameName, pad, 92 + 30 + ts);
+            let y = 92 + 30 + ts + 40;
+            const n = Math.max(1, colors.length), gap = 14, sw = (W - pad * 2 - gap * (n - 1)) / n, sh = 520;
+            colors.forEach((c, i) => {
+                const x = pad + i * (sw + gap); cardRoundRect(ctx, x, y, sw, sh, 26); ctx.fillStyle = c; ctx.fill();
+                if (i === selected) { ctx.lineWidth = 8; ctx.strokeStyle = '#fff'; cardRoundRect(ctx, x - 2, y - 2, sw + 4, sh + 4, 28); ctx.stroke(); }
+                const lum = (parseInt(c.slice(1, 3), 16) * 299 + parseInt(c.slice(3, 5), 16) * 587 + parseInt(c.slice(5, 7), 16) * 114) / 1000;
+                ctx.save(); ctx.translate(x + sw / 2 + 12, y + sh - 28); ctx.rotate(-Math.PI / 2); ctx.fillStyle = lum > 150 ? 'rgba(0,0,0,0.75)' : 'rgba(255,255,255,0.9)'; ctx.font = `800 ${Math.min(40, sw * 0.28)}px ${FONT}`; ctx.fillText(c.toUpperCase(), 0, 0); ctx.restore();
+            });
+            y += sh + 40;
+            const ids = shots.length;
+            if (ids) {
+                const cw = (W - pad * 2 - gap * (ids - 1)) / ids, ch = Math.min(280, cw * 9 / 16);
+                for (let i = 0; i < ids; i++) { try { const b = await createImageBitmap(shots[i].file); const x = pad + i * (cw + gap); ctx.save(); cardRoundRect(ctx, x, y, cw, ch, 18); ctx.clip(); const sc = Math.max(cw / b.width, ch / b.height); ctx.drawImage(b, x + (cw - b.width * sc) / 2, y + (ch - b.height * sc) / 2, b.width * sc, b.height * sc); ctx.restore(); try { b.close(); } catch (e) {} } catch (e) {} }
+            }
+            ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Made with Switch Hub', pad, H - 52);
+            return { canvas: cv };
+        }
+        document.getElementById('btn-palette').addEventListener('click', () => {
+            const st = computeStats(allMediaFiles.filter(m => m.type === 'image'));
+            const games = st.games.filter(([g]) => isRealGameName(g) && spoilerGamesMap[g] !== true).slice(0, 40);
+            if (!games.length) { showToast('You need screenshots from a game Hub can name (not a spoiler) first.', 'yellow'); return; }
+            const { card, close } = openToolModal('palette-picker', 'min(480px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '🎨 Game palette')); card.appendChild(el('div', 'tool-hint', 'Pick a game. Hub looks at its screenshots and pulls out its main colours.'));
+            const sel = document.createElement('select'); sel.style.cssText = 'width:100%;padding:0.6rem;border-radius:0.5rem;background:rgba(255,255,255,0.08);color:white;border:1px solid rgba(77,77,77,0.6);font-size:0.9rem;'; sel.setAttribute('aria-label', 'Game');
+            games.forEach(([g, n]) => { const o = document.createElement('option'); o.value = g; o.textContent = `${g} (${n})`; o.style.color = '#000'; sel.appendChild(o); }); card.appendChild(sel);
+            const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('Make palette', async () => { const g = sel.value; close(); await showPalette(g); }, 'tool-btn primary')); bar.appendChild(toolBtn('Cancel', close)); card.appendChild(bar);
+        });
+        async function showPalette(gameName) {
+            const { colors, shots } = await gamePaletteFor(gameName, 5);
+            if (!colors.length) { showToast("Couldn't find colours for that game.", 'yellow'); return; }
+            let selected = 0;
+            const m = await showCardModal('palette-modal', '🎨 ' + gameName, 'Tap a swatch to choose it, then use it as this game\'s colour in the gallery.', () => renderPaletteCard(gameName, colors, shots, selected), 'switch-hub-palette');
+            const row = el('div', 'pal-row'); row.style.margin = '0.5rem 0';
+            const useB = toolBtn('', () => { gameAccents[gameName] = colors[selected]; saveGameAccents(); renderView(); showToast(`${gameName} now uses ${colors[selected]} ✓`, 'purple'); }, 'tool-btn');
+            const label = () => { useB.textContent = `Use ${colors[selected]} as ${gameName}'s colour`; };
+            colors.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pal-sw' + (i === 0 ? ' sel' : ''); b.style.background = c; b.setAttribute('aria-label', 'Colour ' + c); b.addEventListener('click', async () => { selected = i; row.querySelectorAll('.pal-sw').forEach((x, j) => x.classList.toggle('sel', j === i)); label(); await m.redraw(); }); row.appendChild(b); });
+            label(); m.card.insertBefore(row, m.bar); m.card.insertBefore(useB, m.bar);
+        }
+
+        // ---- Memory match ----
+        function memoryDeck(pairs, ids) { const pick = shuffled(ids).slice(0, pairs); return shuffled([...pick, ...pick].map((id, i) => ({ id, uid: i }))); }
+        async function showMemory(pairs) {
+            const pool = allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash));
+            const need = pairs || 6;
+            if (pool.length < need) { showToast(`You need at least ${need} screenshots (not spoilers) for this size.`, 'yellow'); return; }
+            const chosen = shuffled(pool).slice(0, need), urls = {};
+            const { card, close } = openToolModal('memory-modal', 'min(580px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '🃏 Memory match')); const info = el('div', 'tool-hint', 'Loading pictures...'); card.appendChild(info);
+            for (const m of chosen) { urls[mediaKey(m)] = await createThumbnail(m.file); }
+            if (!document.getElementById('memory-modal')) return;
+            const okIds = chosen.filter(m => urls[mediaKey(m)]).map(mediaKey);
+            if (okIds.length < need) { close(); showToast("Couldn't read enough pictures.", 'yellow'); return; }
+            const deck = memoryDeck(need, okIds), grid = el('div', 'mm-grid'); card.appendChild(grid);
+            let first = null, lock = false, moves = 0, matched = 0, t0 = 0, timer = null;
+            const fmt = (ms) => { const sec = Math.floor(ms / 1000); return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; };
+            const best = () => { try { return (JSON.parse(localStorage.getItem('switch_hub_memory_best') || '{}') || {})[need]; } catch (e) { return null; } };
+            const paint = (won) => { const b = best(); info.textContent = won ? `Done in ${moves} moves, ${fmt(Date.now() - t0)}!` : `${moves} moves${t0 ? ' · ' + fmt(Date.now() - t0) : ''}${b ? ` · best ${b} moves` : ''} · find the ${need} matching pairs`; };
+            deck.forEach((c, i) => {
+                const b = document.createElement('button'); b.type = 'button'; b.className = 'mm-card'; b.setAttribute('aria-label', `Card ${i + 1}`); b.dataset.id = c.id;
+                const back = el('span', 'back', '🎮'), front = el('span', 'front'); front.style.backgroundImage = `url(${urls[c.id]})`; b.appendChild(back); b.appendChild(front);
+                b.addEventListener('click', () => {
+                    if (lock || b.classList.contains('up') || b.classList.contains('done')) return;
+                    if (!t0) { t0 = Date.now(); timer = setInterval(() => paint(false), 1000); }
+                    b.classList.add('up');
+                    if (!first) { first = b; return; }
+                    moves++; const a = first; first = null;
+                    if (a.dataset.id === b.dataset.id) { a.classList.remove('up'); b.classList.remove('up'); a.classList.add('done'); b.classList.add('done'); matched++; if (matched === need) { clearInterval(timer); const prev = best(); if (!prev || moves < prev) { try { const all = JSON.parse(localStorage.getItem('switch_hub_memory_best') || '{}') || {}; all[need] = moves; localStorage.setItem('switch_hub_memory_best', JSON.stringify(all)); } catch (e) {} showToast('New best! 🃏', 'purple'); } paint(true); return; } }
+                    else { lock = true; setTimeout(() => { a.classList.remove('up'); b.classList.remove('up'); lock = false; }, 800); }
+                    paint(false);
+                });
+                grid.appendChild(b);
+            });
+            const bar = el('div', 'tool-bar');
+            bar.appendChild(toolBtn('New game', () => { clearInterval(timer); close(); showMemory(need); }, 'tool-btn primary'));
+            bar.appendChild(toolBtn(need === 6 ? 'Harder (16 cards)' : 'Easier (12 cards)', () => { clearInterval(timer); close(); showMemory(need === 6 ? 8 : 6); }));
+            bar.appendChild(toolBtn('Close', () => { clearInterval(timer); close(); })); card.appendChild(bar); paint(false);
+        }
+        document.getElementById('btn-memory').addEventListener('click', () => showMemory(6));
+
         // ---- Quick jump (Ctrl/Cmd + K) ----
         function fuzzyScore(q, text) {
             q = q.toLowerCase(); text = text.toLowerCase(); if (!q) return 1;
@@ -8326,7 +8552,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 { label: 'All media', icon: '🖼️', kind: 'view', run: sort('all') }, { label: 'Sort by date', icon: '🗓️', kind: 'view', run: sort('date') }, { label: 'Sort by game', icon: '🎮', kind: 'view', run: sort('game') },
                 { label: 'Sort by year', icon: '📆', kind: 'view', run: sort('year') }, { label: 'Sort by month', icon: '🌙', kind: 'view', run: sort('month') }, { label: 'Sort by play time', icon: '⏱️', kind: 'view', run: sort('playtime') },
                 { label: 'Random screenshot', icon: '🎲', kind: 'action', run: click('btn-random') }, { label: 'On this day', icon: '📅', kind: 'action', run: click('btn-on-this-day') },
-                { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Milestone card (shareable picture)', icon: '🖼️', kind: 'action', run: showMilestoneCardModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Practice: guess the game or date', icon: '🎯', kind: 'action', run: showPractice },
+                { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Milestone card (shareable picture)', icon: '🖼️', kind: 'action', run: showMilestoneCardModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Memory match', icon: '🃏', kind: 'action', run: () => showMemory(6) }, { label: 'Player card', icon: '🪪', kind: 'action', run: click('btn-playercard') }, { label: 'Game palette', icon: '🎨', kind: 'action', run: click('btn-palette') }, { label: 'Practice: guess the game or date', icon: '🎯', kind: 'action', run: showPractice },
                 { label: 'Stats and Year in Review', icon: '📊', kind: 'action', run: click('btn-stats') }, { label: 'Play-time journal', icon: '📓', kind: 'action', run: click('btn-journal') }, { label: 'Highlight reel maker', icon: '🎬', kind: 'action', run: click('btn-reel') },
                 { label: 'Select mode', icon: '☑️', kind: 'action', run: click('btn-select-mode') }, { label: 'Find duplicates', icon: '🧹', kind: 'action', run: click('btn-find-dupes') }, { label: 'New album', icon: '➕', kind: 'action', run: click('btn-new-album') },
                 { label: 'Settings', icon: '⚙️', kind: 'action', run: click('btn-open-settings') }, { label: 'Copy my invite link', icon: '🔗', kind: 'action', run: click('btn-copy-invite-link') },
