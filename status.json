@@ -1,6 +1,6 @@
 {
   "_help": "Change \"mode\" to switch the notice page on. Modes: off | maintenance | shutdown | nintendo | legal. Everything else is optional and overrides the default wording. See the README section 'Notice page'.",
-  "mode": "off",
+  "mode": "nintendo",
   "title": "",
   "message": "",
   "details": "",
