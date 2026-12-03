@@ -1155,6 +1155,7 @@
                 <button id="btn-vote" class="peer-chip" title="Vote on the best shot">🗳️ Best shot vote</button>
                 <button id="btn-guess" class="peer-chip" title="Guess the game from a blurred crop">🎯 Guess the game</button>
                 <button id="btn-gdate" class="peer-chip" title="Guess when a capture was taken">📅 Guess the date</button>
+                <button id="btn-mmduel" class="peer-chip" title="Flip cards and match pairs, taking turns">🃏 Memory match</button>
             </div>
             <button id="btn-jump-peer-viewing" style="display:none; margin-top: 0.5rem; width: 100%; padding: 0.35rem 0.6rem; border: 1px solid #a855f7; color: #a855f7; background: rgba(168,85,247,0.08); border-radius: 0.25rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.03em; cursor: pointer;">▶ Jump to what they're viewing</button>
             <label style="display: flex; align-items: center; gap: 0.4rem; margin-top: 0.6rem; font-size: 0.7rem; color: var(--switch-muted); cursor: pointer;">
@@ -2436,6 +2437,7 @@
                 resetVoteState();
                 resetGuessState();
                 closeGdate();
+                closeMmDuel();
                 sessionPile = [];
                 updateSessionButton();
                 showToast(`${friend.name} went offline`);
@@ -2543,6 +2545,7 @@
             else if (typeof data.type === 'string' && data.type.startsWith('vote_')) { handleVoteMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('guess_')) { handleGuessMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('gdate_')) { handleGdateMessage(data, friend); }
+            else if (typeof data.type === 'string' && data.type.startsWith('mm_')) { handleMmMessage(data, friend); }
             else if (data.type === 'sess_add') {
                 const thumb = (typeof data.thumb === 'string' && data.thumb.startsWith('data:image/') && data.thumb.length < 200000) ? data.thumb : '';
                 const entry = {
@@ -6999,6 +7002,140 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             card.appendChild(actions);
         }
         document.getElementById('btn-gdate').addEventListener('click', startGdate);
+
+        // ============================================================
+        // MEMORY MATCH, TWO PLAYERS
+        // The host picks pictures from their own library and sends small copies plus the card order. After that
+        // both sides only exchange "I flipped card N" and work out matches, scores and turns the same way.
+        // ============================================================
+        let mmduel = null;
+        const MM_PAIRS = [4, 6, 8];
+        function mmFriendName() { const f = friends.find(x => x.id === connectedFriendId); return f ? f.name : 'Your friend'; }
+        function closeMmDuel() {
+            if (mmduel) { if (mmduel.timer) clearTimeout(mmduel.timer); if (mmduel.resolveTimer) clearTimeout(mmduel.resolveTimer); }
+            mmduel = null; const m = document.getElementById('mmduel-modal'); if (m) m.remove(); closePrompt('mm-invite');
+        }
+        // Pure: is this deck description safe and well formed? Every picture must appear exactly twice.
+        function mmValidDeck(pairs, thumbs, order, first) {
+            if (!MM_PAIRS.includes(pairs) || !Array.isArray(thumbs) || thumbs.length !== pairs || !Array.isArray(order) || order.length !== pairs * 2 || !['host', 'guest'].includes(first)) return false;
+            if (!thumbs.every(t => typeof t === 'string' && t.startsWith('data:image/') && t.length < 120000)) return false;
+            const count = new Array(pairs).fill(0);
+            for (const o of order) { if (!Number.isInteger(o) || o < 0 || o >= pairs) return false; count[o]++; }
+            return count.every(c => c === 2);
+        }
+        function startMmDuel() {
+            if (!(activeConnection && activeConnection.open)) { showToast('Connect to a friend first to play.', 'yellow'); return; }
+            if (mmduel) { renderMmDuel(); return; }
+            const pool = allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash));
+            if (pool.length < 4) { showToast('You need at least 4 screenshots (not spoilers) loaded to host a memory match.', 'yellow', 5500); return; }
+            const opts = MM_PAIRS.filter(n => pool.length >= n).map(n => ({ label: `${n} pairs (${n * 2} cards)${n === 4 ? ' · quick' : n === 8 ? ' · long' : ''}`, value: n }));
+            showChoiceModal('Memory match: how big?' + (rivalryText(connectedFriendId, 'memory') ? ` (series ${rivalryText(connectedFriendId, 'memory')})` : ''), opts, (pairs) => {
+                if (mmduel) return;
+                const id = uid();
+                mmduel = { id, pairs, initiator: true, phase: 'waiting', myScore: 0, theirScore: 0, cards: [], up: [], matched: [], turn: null, lock: false, pending: [], recorded: false };
+                sendToConn({ type: 'mm_invite', id, pairs });
+                mmduel.timer = setTimeout(() => { if (mmduel && mmduel.id === id && mmduel.phase === 'waiting') { sendToConn({ type: 'mm_cancel', id }); closeMmDuel(); showToast('No answer to your game invite.', 'yellow'); } }, 60000);
+                renderMmDuel();
+            });
+        }
+        async function mmHostStart() {
+            const g = mmduel; if (!g) return;
+            const pool = shuffled(allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash)));
+            const thumbs = [];
+            for (const m of pool) { if (thumbs.length >= g.pairs) break; const t = await createThumbnail(m.file); if (t && t.length < 120000) thumbs.push(t); }
+            if (!mmduel || mmduel !== g) return;
+            if (thumbs.length < g.pairs) { sendToConn({ type: 'mm_cancel', id: g.id, reason: 'pool' }); closeMmDuel(); showToast("Couldn't read enough pictures to start.", 'yellow'); return; }
+            const order = shuffled([...Array(g.pairs).keys(), ...Array(g.pairs).keys()]), first = Math.random() < 0.5 ? 'host' : 'guest';
+            sendToConn({ type: 'mm_start', id: g.id, pairs: g.pairs, thumbs, order, first });
+            mmBegin(g, thumbs, order, first === 'host');
+        }
+        function mmBegin(g, thumbs, order, iGoFirst) {
+            g.cards = order.map(o => ({ img: thumbs[o], pair: o })); g.phase = 'playing'; g.turn = iGoFirst ? 'me' : 'them'; g.up = []; g.matched = []; g.lock = false; g.pending = [];
+            renderMmDuel();
+        }
+        function mmApplyFlip(g, idx) {
+            if (g.lock) { g.pending.push(idx); return; }
+            if (idx < 0 || idx >= g.cards.length || g.up.includes(idx) || g.matched.includes(idx) || g.up.length >= 2) return;
+            g.up.push(idx);
+            if (g.up.length === 2) {
+                g.lock = true;
+                g.resolveTimer = setTimeout(() => {
+                    if (mmduel !== g) return;
+                    const [a, b] = g.up;
+                    if (g.cards[a].pair === g.cards[b].pair) { g.matched.push(a, b); if (g.turn === 'me') g.myScore++; else g.theirScore++; }
+                    else g.turn = g.turn === 'me' ? 'them' : 'me';
+                    g.up = []; g.lock = false;
+                    if (g.matched.length === g.cards.length) { g.phase = 'final'; recordRivalry('memory', g); }
+                    renderMmDuel();
+                    const next = g.pending.shift(); if (next !== undefined && g.phase === 'playing') mmApplyFlip(g, next);
+                }, 900);
+            }
+            renderMmDuel();
+        }
+        function renderMmDuel() {
+            let modal = document.getElementById('mmduel-modal');
+            if (!modal) { const o = openToolModal('mmduel-modal', 'min(580px, 96vw)'); modal = document.getElementById('mmduel-modal'); modal._card = o.card; }
+            const card = modal._card; if (!mmduel) return; const g = mmduel, name = mmFriendName();
+            card.innerHTML = '';
+            card.appendChild(el('div', 'tool-title', '🃏 Memory match'));
+            if (g.phase === 'waiting') card.appendChild(el('div', 'tool-hint', `Waiting for ${name} to join...`));
+            else if (g.phase === 'invited') card.appendChild(el('div', 'tool-hint', `Getting ready...`));
+            else {
+                card.appendChild(el('div', 'guess-score', `You ${g.myScore} – ${g.theirScore} ${name}`));
+                if (g.phase === 'final') {
+                    const draw = g.myScore === g.theirScore;
+                    card.appendChild(el('div', 'tool-title', draw ? "🤝 It's a draw!" : (g.myScore > g.theirScore ? '🏆 You win!' : `🏆 ${name} wins!`)));
+                    const sl = rivalryLine('memory', g, name); if (sl) card.appendChild(el('div', 'tool-hint', sl));
+                } else card.appendChild(el('div', 'tool-hint', g.turn === 'me' ? '👉 Your turn: flip two cards' : `${name} is picking...`));
+                const grid = el('div', 'mm-grid'); if (g.pairs === 4) grid.style.gridTemplateColumns = 'repeat(4, 1fr)';
+                g.cards.forEach((c, i) => {
+                    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Card ${i + 1}`);
+                    const done = g.matched.includes(i), up = g.up.includes(i);
+                    b.className = 'mm-card' + (done ? ' done' : up ? ' up' : '');
+                    const front = el('span', 'front'); front.style.backgroundImage = `url(${c.img})`; b.appendChild(el('span', 'back', '🎮')); b.appendChild(front);
+                    b.disabled = g.phase !== 'playing' || g.turn !== 'me' || g.lock || done || up;
+                    b.addEventListener('click', () => {
+                        if (g.phase !== 'playing' || g.turn !== 'me' || g.lock || g.matched.includes(i) || g.up.includes(i) || g.up.length >= 2) return;
+                        sendToConn({ type: 'mm_flip', id: g.id, idx: i }); mmApplyFlip(g, i);
+                    });
+                    grid.appendChild(b);
+                });
+                card.appendChild(grid);
+            }
+            const bar = el('div', 'tool-bar');
+            if (g.phase === 'final') bar.appendChild(toolBtn('Play again', () => { closeMmDuel(); startMmDuel(); }, 'tool-btn primary'));
+            bar.appendChild(toolBtn(g.phase === 'final' ? 'Close' : 'End game', () => { if (g.phase !== 'final') sendToConn({ type: 'mm_cancel', id: g.id }); closeMmDuel(); }, g.phase === 'final' ? 'tool-btn' : 'tool-btn danger'));
+            card.appendChild(bar);
+        }
+        function handleMmMessage(data, friend) {
+            const id = String(data.id || '');
+            if (data.type === 'mm_invite') {
+                const pairs = +data.pairs; if (!MM_PAIRS.includes(pairs)) return;
+                if (mmduel) { sendToConn({ type: 'mm_decline', id, busy: true }); return; }
+                mmduel = { id, pairs, initiator: false, phase: 'invited', myScore: 0, theirScore: 0, cards: [], up: [], matched: [], turn: null, lock: false, pending: [], recorded: false };
+                showPrompt('mm-invite', {
+                    title: `🃏 ${friend.name} wants to play Memory match`, text: `${pairs} pairs. You take turns flipping two cards; a match scores a point and lets you go again.`,
+                    acceptLabel: 'Play', declineLabel: 'Not now', timeoutMs: 60000,
+                    onAccept: () => { if (mmduel && mmduel.id === id) { sendToConn({ type: 'mm_accept', id }); renderMmDuel(); } },
+                    onDecline: () => { if (mmduel && mmduel.id === id) { sendToConn({ type: 'mm_decline', id }); mmduel = null; } },
+                    onExpire: () => { if (mmduel && mmduel.id === id && mmduel.phase === 'invited') { sendToConn({ type: 'mm_decline', id, expired: true }); mmduel = null; } }
+                });
+            } else if (data.type === 'mm_accept') {
+                if (mmduel && mmduel.id === id && mmduel.initiator && mmduel.phase === 'waiting') { clearTimeout(mmduel.timer); showToast(`${friend.name} joined 🃏`, 'purple'); mmduel.phase = 'starting'; mmHostStart(); }
+            } else if (data.type === 'mm_decline') {
+                if (mmduel && mmduel.id === id && mmduel.initiator) { closeMmDuel(); showToast(data.busy ? `${friend.name} is already in a game.` : data.expired ? `${friend.name} didn't answer.` : `${friend.name} isn't up for it right now.`, 'yellow'); }
+            } else if (data.type === 'mm_cancel') {
+                if (mmduel && mmduel.id === id) { const was = mmduel.phase === 'invited'; closeMmDuel(); showToast(was ? `${friend.name} cancelled the invite.` : data.reason === 'pool' ? `${friend.name} couldn't load enough pictures.` : `${friend.name} ended the game.`); }
+            } else if (data.type === 'mm_start') {
+                if (!mmduel || mmduel.id !== id || mmduel.initiator || mmduel.phase !== 'invited') return;
+                if (!mmValidDeck(mmduel.pairs, data.thumbs, data.order, data.first)) { sendToConn({ type: 'mm_cancel', id }); closeMmDuel(); showToast(`${friend.name} sent a game Hub couldn't read.`, 'yellow'); return; }
+                mmBegin(mmduel, data.thumbs, data.order, data.first === 'guest');
+            } else if (data.type === 'mm_flip') {
+                if (!mmduel || mmduel.id !== id || mmduel.phase !== 'playing' || mmduel.turn !== 'them' || !Number.isInteger(data.idx)) return;
+                mmApplyFlip(mmduel, data.idx);
+            }
+        }
+        document.getElementById('btn-mmduel').addEventListener('click', startMmDuel);
 
         // ============================================================
         // NOW PLAYING

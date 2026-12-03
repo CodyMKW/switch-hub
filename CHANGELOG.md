@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.29.0] - 2026-12-03
+
+### Added
+- **🃏 Memory match with a friend.** In Games, invite a connected friend to a two-player Memory match built from your screenshots (4, 6 or 8 pairs). You take turns flipping two cards; a match scores a point and keeps your turn. Both sides see the same deck, the winner is shown at the end, and the result counts toward your running series with that friend.
+
 ## [1.28.0] - 2026-12-03
 
 Three more things in Discover.
