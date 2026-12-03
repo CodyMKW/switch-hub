@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.31.0] - 2026-12-03
+
+### Added
+- **Notice Manager.** `notice-manager.html` is a small private-use page for setting up the notice screen: pick a screen, fill in the optional fields, watch a live preview, then copy the JSON (or download it) into `status.json`. It can also load the live `status.json` or pasted JSON so you can edit what's already there, and it warns before you switch a notice on. It only produces text; it never changes the live site.
+
+### Changed
+- The notice page code moved from `index.html` into its own `notice.js`, so Hub and the Notice Manager draw exactly the same screen. Nothing changes for visitors.
+
 ## [1.30.0] - 2026-12-03
 
 ### Added
