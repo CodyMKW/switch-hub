@@ -148,6 +148,24 @@ Then open `http://localhost:8000`. Use `localhost` or HTTPS, because folder acce
 | `branding/` | The Discord app icon and scripts that regenerate the artwork |
 | `CHANGELOG.md` | What changed in each version |
 
+## Notice page
+
+Hub has a built-in page for the day it needs to close, pause or explain itself. It is **off by default** and controlled by one file, `status.json`, in the root of the repo. Edit the file on GitHub, commit, and it takes effect for everyone after Pages redeploys (usually a minute or two; browsers may take up to about ten).
+
+```json
+{ "mode": "maintenance", "eta": "tomorrow evening", "updated": "2026-12-03" }
+```
+
+| `mode` | What visitors see |
+| --- | --- |
+| `off` | Nothing. Hub opens normally (the default). |
+| `maintenance` | "Getting a tune-up", with an optional expected-back time. |
+| `shutdown` | Closed by its maker, with a thank-you. |
+| `nintendo` | Offline after a request from Nintendo (and a not-affiliated line). |
+| `legal` | Unavailable for legal reasons. |
+
+Optional fields, all text unless noted: `title`, `message`, `details` (replace or add to the wording), `eta`, `link` (`{ "label", "url" }`, https only), `contact`, `updated`, and `dismissible` (`true` adds a "Continue anyway" button, handy for maintenance). Leave a field as `""` to use the default. While a non-dismissible notice is up, Hub also stops connecting to friends. If `status.json` is missing, broken or unreachable, Hub opens normally. To preview a version without changing anything, open the site with `?preview-notice=shutdown` (or any mode) on the end.
+
 ## Missing a game?
 
 Hub's game names come from `game_ids.json`, which started as a fork of the community list in [RenanGreca/Switch-Screenshots](https://github.com/RenanGreca/Switch-Screenshots). If a game shows up as a long ID, you can rename it yourself in Hub, and a pull request adding its title ID and name here is always welcome.

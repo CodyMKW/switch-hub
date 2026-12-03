@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.30.0] - 2026-12-03
+
+### Added
+- **Notice page (off by default).** A full-screen page that covers Hub in both layouts, switched on by one file, `status.json`, in the repo root. Four ready-made versions: **maintenance**, **shutdown**, **nintendo** (a takedown request) and **legal**. Optional fields override the wording and add an expected-back time, a button link, a contact line, an "updated" date and a "Continue anyway" button. While it is up, Hub stops connecting to friends. If the file is missing, broken or unreachable, Hub just opens normally. Add `?preview-notice=legal` (or another mode) to the address to preview a version without changing anything.
+
 ## [1.29.0] - 2026-12-03
 
 ### Added
