@@ -1,12 +1,15 @@
 {
   "_help": "Change \"mode\" to switch the notice page on. Modes: off | maintenance | shutdown | nintendo | legal. Everything else is optional and overrides the default wording. See the README section 'Notice page'.",
-  "mode": "maintenance",
-  "title": "Switch Hub having emergency maintenance!",
-  "message": "We are fixong an issue with a wrong takedown request page displaying on the site even tho it's not taken down. We are sorry for any inconvenience1",
-  "details": "Page says it has been taken offline by request of Nintendo this is falseand it's being worked on...",
-  "eta": "Couple of minutes and we should be back shortly",
-  "link": { "label": "", "url": "" },
+  "mode": "off",
+  "title": "",
+  "message": "",
+  "details": "",
+  "eta": "",
+  "link": {
+    "label": "",
+    "url": ""
+  },
   "contact": "",
   "dismissible": false,
-  "updated": ""
+  "updated": "Dec 3, 2026"
 }
