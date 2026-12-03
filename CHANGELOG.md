@@ -2,6 +2,16 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.28.0] - 2026-12-03
+
+Three more things in Discover.
+
+### Added
+- **🪪 Player card.** A collectible trading card of you: your picture, name, status, level (your milestone count), main game, stats and top games. Rarity goes from Common up to Legendary (with a holo foil finish) as you unlock milestones. Save it or send it to a friend.
+- **🎨 Game palette.** Pick a game and Hub pulls its main colours out of your screenshots for a shareable palette card. Tap a swatch and "Use as this game's colour" sets it as the game's gallery colour.
+- **🃏 Memory match.** A card-flipping game with your own screenshots, 12 or 16 cards, with moves, timer and a saved best.
+- All three are also in Quick jump (Ctrl/Cmd + K).
+
 ## [1.27.0] - 2026-12-02
 
 ### Added
