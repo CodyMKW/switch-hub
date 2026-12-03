@@ -166,6 +166,10 @@ Hub has a built-in page for the day it needs to close, pause or explain itself. 
 
 Optional fields, all text unless noted: `title`, `message`, `details` (replace or add to the wording), `eta`, `link` (`{ "label", "url" }`, https only), `contact`, `updated`, and `dismissible` (`true` adds a "Continue anyway" button, handy for maintenance). Leave a field as `""` to use the default. While a non-dismissible notice is up, Hub also stops connecting to friends. If `status.json` is missing, broken or unreachable, Hub opens normally. To preview a version without changing anything, open the site with `?preview-notice=shutdown` (or any mode) on the end.
 
+### Notice Manager
+
+Open `notice-manager.html` (on the live site it is at `/notice-manager.html`) to build the JSON without hand-editing: pick a screen, type in the fields, check the live preview, then **Copy JSON** and paste it over `status.json` on GitHub. Use **Off** to switch the notice back off. It only makes text, so visiting it changes nothing on the live site.
+
 ## Missing a game?
 
 Hub's game names come from `game_ids.json`, which started as a fork of the community list in [RenanGreca/Switch-Screenshots](https://github.com/RenanGreca/Switch-Screenshots). If a game shows up as a long ID, you can rename it yourself in Hub, and a pull request adding its title ID and name here is always welcome.

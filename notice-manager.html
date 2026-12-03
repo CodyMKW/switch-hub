@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Notice Manager · Switch Hub</title>
+<link rel="icon" href="favicon.svg">
+<style>
+  :root { --bg: #0b0d17; --panel: #151826; --line: rgba(255,255,255,.12); --text: #f4f6fb; --dim: #9aa3b8; --cyan: #00c3e3; --red: #ff4d6d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  header img { width: 34px; height: 34px; }
+  header h1 { font-size: 1.15rem; margin: 0; }
+  header span { color: var(--dim); font-size: .88rem; }
+  main { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 18px; padding: 18px 20px 40px; max-width: 1300px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 0 0 10px; }
+  .modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+  .mode { background: rgba(255,255,255,.05); border: 2px solid transparent; color: var(--text); border-radius: 10px; padding: 8px 2px; cursor: pointer; font: inherit; font-size: .78rem; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .mode b { font-size: 1.3rem; font-weight: 400; }
+  .mode.on { border-color: var(--c, var(--cyan)); background: rgba(255,255,255,.1); }
+  label { display: block; font-size: .82rem; color: var(--dim); margin: 12px 0 4px; }
+  label small { color: #6f7890; }
+  input[type=text], textarea { width: 100%; background: #0d1020; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit; }
+  input:focus, textarea:focus { outline: 2px solid var(--cyan); outline-offset: 0; }
+  textarea { resize: vertical; min-height: 64px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--text); font-size: .9rem; }
+  button.btn { background: var(--cyan); color: #04141a; border: 0; border-radius: 99px; padding: 9px 16px; font: inherit; font-weight: 700; cursor: pointer; }
+  button.btn.ghost { background: rgba(255,255,255,.1); color: var(--text); }
+  button.mini { background: rgba(255,255,255,.1); color: var(--text); border: 0; border-radius: 8px; padding: 0 12px; cursor: pointer; font: inherit; font-size: .82rem; flex: 0 0 auto; }
+  .stage { position: relative; height: 560px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+  .stage .off { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: var(--dim); }
+  pre#out { margin: 0; background: #0d1020; border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow: auto; max-height: 340px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .msg { font-size: .85rem; color: var(--dim); }
+  .warn { color: #ffb347; }
+  .steps { color: var(--dim); font-size: .88rem; margin: 12px 0 0; padding-left: 18px; }
+  details { margin-top: 14px; } summary { cursor: pointer; color: var(--dim); font-size: .85rem; }
+  .right { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+</style>
+</head>
+<body>
+<header>
+  <img src="favicon.svg" alt="">
+  <h1>Notice Manager</h1>
+  <span>Build the notice screen, copy the JSON into <code>status.json</code>. Nothing here changes the live site.</span>
+</header>
+<main>
+  <section class="panel" id="form">
+    <h2>1 · Pick a screen</h2>
+    <div class="modes" id="modes"></div>
+
+    <h2 style="margin-top:6px">2 · Fill it in <small style="text-transform:none;letter-spacing:0">(blank = default wording)</small></h2>
+    <label for="title">Title</label><input type="text" id="title" autocomplete="off">
+    <label for="message">Message</label><textarea id="message"></textarea>
+    <label for="details">Extra details <small>(shown under the message)</small></label><textarea id="details"></textarea>
+    <label for="eta">Expected back / time frame</label><input type="text" id="eta" placeholder="e.g. Tonight around 10 PM Eastern" autocomplete="off">
+    <div class="row">
+      <div><label for="linkLabel">Button text</label><input type="text" id="linkLabel" placeholder="Learn more" autocomplete="off"></div>
+      <div><label for="linkUrl">Button link <small>(https://)</small></label><input type="text" id="linkUrl" placeholder="https://" autocomplete="off"></div>
+    </div>
+    <label for="contact">Contact line</label><input type="text" id="contact" placeholder="e.g. Message CodyMKW on Discord." autocomplete="off">
+    <label for="updated">Updated on</label>
+    <div class="row"><input type="text" id="updated" placeholder="e.g. Dec 3, 2026" autocomplete="off"><button type="button" class="mini" id="today">Today</button></div>
+    <label class="check"><input type="checkbox" id="dismissible"> Show a "Continue anyway" button</label>
+
+    <details>
+      <summary>Edit something that's already there</summary>
+      <div class="bar"><button type="button" class="btn ghost" id="loadLive">Load the live status.json</button></div>
+      <label for="paste">…or paste JSON here</label>
+      <textarea id="paste" placeholder="{ &quot;mode&quot;: &quot;maintenance&quot;, ... }"></textarea>
+      <div class="bar"><button type="button" class="btn ghost" id="loadPaste">Load pasted JSON</button><span class="msg" id="loadMsg"></span></div>
+    </details>
+  </section>
+
+  <div class="right">
+    <section class="panel">
+      <h2>Preview</h2>
+      <div class="stage" id="stage"></div>
+    </section>
+    <section class="panel">
+      <h2>3 · Copy this into status.json</h2>
+      <pre id="out"></pre>
+      <div class="bar">
+        <button type="button" class="btn" id="copy">Copy JSON</button>
+        <button type="button" class="btn ghost" id="download">Download status.json</button>
+        <span class="msg" id="copyMsg"></span>
+      </div>
+      <ol class="steps">
+        <li>On GitHub, open <b>status.json</b> in the repo and click the pencil.</li>
+        <li>Select everything, paste, and commit.</li>
+        <li>Give Pages a minute or two to redeploy. To switch the notice off later, pick <b>Off</b> here and paste again.</li>
+      </ol>
+      <p class="msg" id="warn"></p>
+    </section>
+  </div>
+</main>
+<script>window.HUB_NOTICE_MANUAL = true;</script>
+<script src="notice.js"></script>
+<script>
+(function () {
+  var HELP = 'Change "mode" to switch the notice page on. Modes: off | maintenance | shutdown | nintendo | legal. Everything else is optional and overrides the default wording. See the README section \'Notice page\'.';
+  var MODES = [['off', '⏹️', 'Off', '#6f7890'], ['maintenance', '🛠️', 'Maintenance', '#f5a623'], ['shutdown', '👋', 'Shutdown', '#00c3e3'], ['nintendo', '📩', 'Nintendo', '#e60012'], ['legal', '⚖️', 'Legal', '#8b7bff']];
+  var $ = function (id) { return document.getElementById(id); };
+  var mode = 'off';
+  var fields = ['title', 'message', 'details', 'eta', 'linkLabel', 'linkUrl', 'contact', 'updated'];
+  var box = $('modes');
+  MODES.forEach(function (m) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'mode'; b.dataset.mode = m[0]; b.style.setProperty('--c', m[3]);
+    var i = document.createElement('b'); i.textContent = m[1]; b.appendChild(i); b.appendChild(document.createTextNode(m[2]));
+    b.addEventListener('click', function () { mode = m[0]; refresh(); });
+    box.appendChild(b);
+  });
+  function cfg() {
+    return { _help: HELP, mode: mode, title: $('title').value.trim(), message: $('message').value.trim(), details: $('details').value.trim(), eta: $('eta').value.trim(),
+      link: { label: $('linkLabel').value.trim(), url: $('linkUrl').value.trim() }, contact: $('contact').value.trim(), dismissible: $('dismissible').checked, updated: $('updated').value.trim() };
+  }
+  function refresh() {
+    [].forEach.call(box.children, function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
+    var c = cfg(), v = window.HubNotice.VARIANTS[mode];
+    ['title', 'message'].forEach(function (k) { $(k).placeholder = v ? v[k] : ''; });
+    var st = $('stage'); st.textContent = '';
+    if (v) window.HubNotice.show(c, st);
+    else { var o = document.createElement('div'); o.className = 'off'; o.textContent = 'Off: Hub opens normally and no notice is shown.'; st.appendChild(o); }
+    $('out').textContent = JSON.stringify(c, null, 2) + '\n';
+    var w = [];
+    if (mode === 'off') w.push('Mode is Off, so pasting this turns the notice off.');
+    else w.push('Pasting this will switch the notice ON for everyone' + (c.dismissible ? ' (visitors can click Continue anyway).' : ', and Hub will stop connecting to friends.'));
+    if (c.link.url && !/^https?:\/\//i.test(c.link.url)) w.push('The button link must start with https:// or it will not show.');
+    if (c.link.url && !c.link.label) w.push('No button text, so it will say "Learn more".');
+    $('warn').textContent = w.join(' '); $('warn').className = 'msg' + (mode !== 'off' || w.length > 1 ? ' warn' : '');
+    try { localStorage.setItem('notice_manager_draft', JSON.stringify(c)); } catch (e) {}
+  }
+  function load(o) {
+    if (!o || typeof o !== 'object') throw new Error('not an object');
+    mode = ['off', 'maintenance', 'shutdown', 'nintendo', 'legal'].indexOf(o.mode) >= 0 ? o.mode : 'off';
+    ['title', 'message', 'details', 'eta', 'contact', 'updated'].forEach(function (k) { $(k).value = typeof o[k] === 'string' ? o[k] : ''; });
+    $('linkLabel').value = o.link && typeof o.link.label === 'string' ? o.link.label : ''; $('linkUrl').value = o.link && typeof o.link.url === 'string' ? o.link.url : '';
+    $('dismissible').checked = o.dismissible === true; refresh();
+  }
+  fields.forEach(function (k) { $(k).addEventListener('input', refresh); }); $('dismissible').addEventListener('change', refresh);
+  $('today').addEventListener('click', function () { $('updated').value = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); refresh(); });
+  function say(t) { $('loadMsg').textContent = t; }
+  $('loadPaste').addEventListener('click', function () { try { load(JSON.parse($('paste').value)); say('Loaded.'); } catch (e) { say("That doesn't look like valid JSON."); } });
+  $('loadLive').addEventListener('click', function () {
+    fetch('status.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (o) { load(o); say('Loaded the live file.'); }).catch(function () { say("Couldn't load status.json (this works when the page is hosted next to it)."); });
+  });
+  function flash(t) { $('copyMsg').textContent = t; setTimeout(function () { $('copyMsg').textContent = ''; }, 2500); }
+  $('copy').addEventListener('click', function () {
+    var t = $('out').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { flash('Copied ✓'); }).catch(function () {
+      var r = document.createRange(); r.selectNodeContents($('out')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); flash('Selected: press Ctrl+C');
+    });
+  });
+  $('download').addEventListener('click', function () {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([$('out').textContent], { type: 'application/json' })); a.download = 'status.json'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  var draft = null; try { draft = JSON.parse(localStorage.getItem('notice_manager_draft') || 'null'); } catch (e) {}
+  if (draft) { try { load(draft); } catch (e) { refresh(); } } else refresh();
+})();
+</script>
+</body>
+</html>
