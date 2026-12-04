@@ -6175,8 +6175,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const preSkip = head[10] | (head[11] << 8);
             return packets.length ? { channels, rate: 48000, preSkip, head, packets } : null;
         }
-        async function pickVideoEncoderConfig(w, h, fps) {
-            const bitrate = Math.min(7000000, Math.max(3000000, Math.round(w * h * 3))); // game footage looks fine here, and long reels stay a sensible size
+        async function pickVideoEncoderConfig(w, h, fps, bitrateOverride) {
+            const bitrate = bitrateOverride || Math.min(7000000, Math.max(3000000, Math.round(w * h * 3))); // game footage looks fine here, and long reels stay a sensible size
             for (const [codec, id] of [['vp09.00.40.08', 'V_VP9'], ['vp8', 'V_VP8']]) {
                 const cfg = { codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality' };
                 let ok = false; try { ok = (await VideoEncoder.isConfigSupported(cfg)).supported; } catch (e) {}
@@ -6392,6 +6392,177 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             }
             opts.onProgress && opts.onProgress(0.97);
             return writeWebm({ codec: enc.id, width: W, height: H, frames }, audio, total * 1000);
+        }
+
+        // ---- Year in Review: the cinematic cut ----
+        // Its own renderer, not the highlight reel's. Every frame is drawn fresh (slow drifting zoom, dissolves between shots, month chapters,
+        // animated captions, dust and light, a title sequence and a stats finale), so it renders slower than a plain reel by design.
+        async function renderYearVideo(picks, o) {
+            if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
+            const H = o.height === 1080 ? 1080 : 720, W = Math.round(H * 16 / 9), fps = 30;
+            const n = picks.length, SHOT = YIRV_SECONDS, XF = 1.0, INTRO = 5.5, OUTRO = 8;
+            const sStart = (i) => INTRO - XF + i * (SHOT - XF);
+            const outroStart = sStart(n - 1) + SHOT - XF, total = outroStart + OUTRO, frameTotal = Math.round(total * fps);
+            const enc = await pickVideoEncoderConfig(W, H, fps, Math.min(8000000, Math.round(W * H * 3.6)));
+            if (!enc) throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
+            const clamp01 = (x) => Math.max(0, Math.min(1, x));
+            const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3), easeIO = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+            const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+            let logoImg = null; try { logoImg = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = 'logo.png'; setTimeout(() => rej(new Error('timeout')), 4000); }); } catch (e) { logoImg = null; }
+            const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+            const ctx = cv.getContext('2d', { alpha: false });
+
+            // ---- small things made once ----
+            const thumbs = [];
+            for (const m of picks.slice(0, 12)) { try { const b = await createImageBitmap(m.file); const c = document.createElement('canvas'); c.width = 320; c.height = 180; const k = Math.max(320 / b.width, 180 / b.height); const g = c.getContext('2d'); g.drawImage(b, (320 - b.width * k) / 2, (180 - b.height * k) / 2, b.width * k, b.height * k); b.close(); thumbs.push(c); } catch (e) {} }
+            const vig = document.createElement('canvas'); vig.width = W; vig.height = H;
+            { const g = vig.getContext('2d'), r = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,0.62)'); g.fillStyle = r; g.fillRect(0, 0, W, H); }
+            const floor = document.createElement('canvas'); floor.width = W; floor.height = Math.round(H * 0.34);
+            { const g = floor.getContext('2d'), l = g.createLinearGradient(0, 0, 0, floor.height); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(1, 'rgba(0,0,0,0.72)'); g.fillStyle = l; g.fillRect(0, 0, W, floor.height); }
+            const dust = Array.from({ length: 46 }, (_, i) => { const s = (k) => { const x = Math.sin((i + 1) * 97.13 * k) * 43758.5453; return x - Math.floor(x); }; return { x: s(1) * W, y: s(2) * H, vx: (s(3) - 0.5) * 14 * (H / 720), vy: -(6 + s(4) * 16) * (H / 720), r: (0.8 + s(5) * 2.2) * (H / 720), ph: s(6) * 6.28 }; });
+            const mod = (a, m) => ((a % m) + m) % m;
+            const spaced = (text, x, y, gap, align, t) => { // letter-spaced text, optionally revealed letter by letter
+                const ws = [...text].map(ch => ctx.measureText(ch).width); const tw = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
+                let cx = align === 'center' ? x - tw / 2 : x;
+                [...text].forEach((ch, i) => { const a = t === undefined ? 1 : easeOut((t - i * 0.045) / 0.5); if (a > 0) { ctx.save(); ctx.globalAlpha *= a; ctx.fillText(ch, cx, y + (1 - a) * H * 0.02); ctx.restore(); } cx += ws[i] + gap; });
+                return tw;
+            };
+
+            // ---- pieces ----
+            const drawDust = (T, alpha) => {
+                ctx.save(); ctx.globalCompositeOperation = 'lighter';
+                for (const d of dust) { const x = mod(d.x + d.vx * T, W), y = mod(d.y + d.vy * T, H), a = (0.14 + 0.12 * Math.sin(T * 1.3 + d.ph)) * alpha; ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, d.r, 0, 6.283); ctx.fill(); }
+                ctx.restore();
+            };
+            const drawMosaic = (T, dim) => {
+                ctx.fillStyle = '#0b0b12'; ctx.fillRect(0, 0, W, H);
+                if (thumbs.length) {
+                    const cols = 4, rows = 3, cw = (W * 1.25) / cols, ch = cw * 9 / 16, ox = -W * 0.125 - (T * W * 0.012), oy = (H - rows * ch) / 2 + Math.sin(T * 0.3) * H * 0.01;
+                    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const t = thumbs[(r * cols + c) % thumbs.length]; ctx.drawImage(t, ox + c * cw, oy + r * ch, cw + 1, ch + 1); }
+                }
+                ctx.fillStyle = `rgba(8,8,16,${dim})`; ctx.fillRect(0, 0, W, H);
+                const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(230,0,18,0.16)'); g.addColorStop(0.5, 'rgba(230,0,18,0)'); g.addColorStop(1, 'rgba(70,40,200,0.18)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+                ctx.drawImage(vig, 0, 0);
+            };
+            const drawIntro = (T) => {
+                drawMosaic(T, 0.74); drawDust(T, 1);
+                const cx = W / 2;
+                // logo + wordmark
+                const la = easeOut((T - 0.2) / 0.8);
+                if (la > 0) { ctx.save(); ctx.globalAlpha = la; const ls = H * 0.085, y = H * 0.2 + (1 - la) * H * 0.02; ctx.font = `800 ${Math.round(ls * 0.5)}px ${FONT}`; ctx.textBaseline = 'middle';
+                    const tw = ctx.measureText('SWITCH HUB').width + (logoImg ? ls * 1.2 : 0); let x = cx - tw / 2;
+                    if (logoImg) { ctx.drawImage(logoImg, x, y - ls / 2, ls, ls); x += ls * 1.2; } ctx.fillStyle = '#fff'; ctx.fillText('SWITCH HUB', x, y); ctx.restore(); }
+                // red rule growing from the middle
+                const rw = W * 0.34 * easeOut((T - 0.6) / 1.0); ctx.fillStyle = '#e60012'; ctx.fillRect(cx - rw / 2, H * 0.335, rw, Math.max(2, H * 0.006));
+                // the year, digit by digit, with a gold shimmer passing through
+                const year = String(o.year), fs = Math.round(H * 0.34); ctx.textBaseline = 'alphabetic'; ctx.font = `900 ${fs}px ${FONT}`;
+                const tw = ctx.measureText(year).width, x0 = cx - tw / 2, baseY = H * 0.64;
+                const band = -0.3 + 1.6 * clamp01((T - 2.1) / 1.4);
+                const grad = ctx.createLinearGradient(x0, 0, x0 + tw, 0); grad.addColorStop(0, '#fff'); grad.addColorStop(clamp01(band - 0.14), '#fff'); grad.addColorStop(clamp01(band), '#ffd76a'); grad.addColorStop(clamp01(band + 0.14), '#fff'); grad.addColorStop(1, '#fff');
+                let dx = x0; [...year].forEach((ch, i) => { const a = easeOut((T - 0.9 - i * 0.13) / 0.8); if (a > 0) { ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(230,0,18,0.55)'; ctx.shadowBlur = H * 0.05; ctx.fillStyle = grad; ctx.fillText(ch, dx, baseY + (1 - a) * H * 0.07); ctx.restore(); } dx += ctx.measureText(ch).width; });
+                // YEAR IN REVIEW, spaced out
+                ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(H * 0.052)}px ${FONT}`; ctx.save(); ctx.globalAlpha = 0.92; spaced('YEAR IN REVIEW', cx, H * 0.74, H * 0.016, 'center', T - 2.0); ctx.restore();
+                const sa = easeOut((T - 3.3) / 0.9); if (sa > 0 && o.sub) { ctx.save(); ctx.globalAlpha = sa * 0.78; ctx.fillStyle = '#fff'; ctx.font = `500 ${Math.round(H * 0.036)}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(o.sub, cx, H * 0.815 + (1 - sa) * H * 0.012); ctx.restore(); }
+            };
+            const drawOutro = (T) => { // T = seconds into the outro
+                drawMosaic(T + 20, 0.8); drawDust(T + 20, 1);
+                const cx = W / 2; ctx.textAlign = 'center';
+                const ta = easeOut(T / 0.9); ctx.save(); ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.font = `900 ${Math.round(H * 0.13)}px ${FONT}`; ctx.shadowColor = 'rgba(230,0,18,0.5)'; ctx.shadowBlur = H * 0.04;
+                ctx.fillText(`That was ${o.year}`, cx, H * 0.3 + (1 - ta) * H * 0.04); ctx.restore();
+                const rw = W * 0.2 * easeOut((T - 0.4) / 0.9); ctx.fillStyle = '#e60012'; ctx.fillRect(cx - rw / 2, H * 0.34, rw, Math.max(2, H * 0.006));
+                const st = o.stats || {}, blocks = [[st.total || 0, 'captures'], [st.activeDays || 0, st.activeDays === 1 ? 'day playing' : 'days playing'], [st.games || 0, st.games === 1 ? 'game' : 'games']];
+                blocks.forEach(([val, label], i) => {
+                    const t0 = 1.0 + i * 0.5, a = easeOut((T - t0) / 0.8); if (a <= 0) return;
+                    const x = W * (0.2 + 0.3 * i), shown = Math.round(val * easeOut((T - t0) / 1.8));
+                    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(H * 0.15)}px ${FONT}`; ctx.fillText(shown.toLocaleString(), x, H * 0.62 + (1 - a) * H * 0.03);
+                    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = `600 ${Math.round(H * 0.04)}px ${FONT}`; ctx.fillText(label.toUpperCase(), x, H * 0.69 + (1 - a) * H * 0.03); ctx.restore();
+                });
+                if (o.topGame) { const a = easeOut((T - 3.4) / 0.9); if (a > 0) { ctx.save(); ctx.globalAlpha = a * 0.9; ctx.fillStyle = '#fff'; ctx.font = `600 ${Math.round(H * 0.043)}px ${FONT}`; ctx.fillText(`Most played: ${o.topGame}`, cx, H * 0.8); ctx.restore(); } }
+                const fa = easeOut((T - 4.6) / 0.9); if (fa > 0) { ctx.save(); ctx.globalAlpha = fa; const ls = H * 0.07; ctx.font = `800 ${Math.round(ls * 0.46)}px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+                    const tw = ctx.measureText('SWITCH HUB').width + (logoImg ? ls * 1.2 : 0); let x = cx - tw / 2; const y = H * 0.9; if (logoImg) { ctx.drawImage(logoImg, x, y - ls / 2, ls, ls); x += ls * 1.2; } ctx.fillStyle = '#fff'; ctx.fillText('SWITCH HUB', x, y); ctx.restore(); }
+                ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+            };
+            const monthOf = (m) => +m.dateStr.slice(5, 7);
+            const gameOf = (m) => { const g = String(gameKey(m.hash) || ''); return (!g || /^(unsorted|unknown)?$/i.test(g) || /^[A-F0-9]{16,32}$/i.test(g)) ? '' : g; };
+            const bitmaps = new Map(), pending = new Map();
+            const load = (i) => { if (!pending.has(i)) pending.set(i, createImageBitmap(picks[i].file).then(b => { bitmaps.set(i, b); return b; })); return pending.get(i); };
+            const release = (i) => { const b = bitmaps.get(i); if (b) { try { b.close(); } catch (e) {} bitmaps.delete(i); } };
+            const drawShot = (i, t, alpha) => {
+                const b = bitmaps.get(i); if (!b || alpha <= 0) return;
+                const p = clamp01(t / SHOT), e = easeIO(p), dir = i % 4, zin = i % 2 === 0;
+                const z = zin ? 1.03 + 0.075 * e : 1.105 - 0.075 * e;
+                const px = [-1, 1, 0, 0][dir] * (e - 0.5) * W * 0.016, py = [0, 0, -1, 1][dir] * (e - 0.5) * H * 0.016;
+                ctx.save(); ctx.globalAlpha = alpha;
+                const k = Math.min(W / b.width, H / b.height);
+                if (Math.abs(b.width / b.height - W / H) > 0.01) { // not 16:9: a soft, dark copy of the picture fills the sides
+                    const kc = Math.max(W / b.width, H / b.height); ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.translate(W / 2, H / 2); ctx.scale(1.08, 1.08); ctx.drawImage(b, -b.width * kc / 2, -b.height * kc / 2, b.width * kc, b.height * kc); ctx.restore();
+                    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H);
+                }
+                ctx.translate(W / 2 + px, H / 2 + py); ctx.scale(z, z); ctx.drawImage(b, -b.width * k / 2, -b.height * k / 2, b.width * k, b.height * k);
+                ctx.restore();
+            };
+            const drawHud = (i, t, T, sp) => { // vignette, light, captions, chapter, counter, progress
+                const m = picks[i];
+                ctx.save(); ctx.globalAlpha = sp; ctx.drawImage(vig, 0, 0); ctx.restore();
+                ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.07 * sp; const lx = (mod(T * 0.045, 1.6) - 0.3) * W, lg = ctx.createRadialGradient(lx, H * 0.3, 0, lx, H * 0.3, H * 0.9); lg.addColorStop(0, 'rgba(255,190,120,1)'); lg.addColorStop(1, 'rgba(255,190,120,0)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H); ctx.restore();
+                drawDust(T, 0.8 * sp);
+                const inA = easeOut((t - 0.9) / 0.6), outA = 1 - easeOut((t - (SHOT - XF - 0.7)) / 0.5), ca = Math.min(inA, outA) * sp;
+                if (o.captions && ca > 0) {
+                    ctx.save(); ctx.globalAlpha = ca * 0.9; ctx.drawImage(floor, 0, H - floor.height); ctx.restore();
+                    const game = gameOf(m), when = describeCaptured(m) || m.dateStr, x = H * 0.07, slide = (1 - easeOut((t - 0.9) / 0.7)) * H * 0.05, fsG = Math.round(H * 0.052), fsD = Math.round(H * 0.032);
+                    ctx.save(); ctx.globalAlpha = ca; ctx.translate(-slide, 0); ctx.textBaseline = 'alphabetic';
+                    const by = H - H * 0.085; ctx.fillStyle = '#e60012'; ctx.fillRect(x, by - (game ? fsG + fsD * 1.5 : fsD * 1.2), Math.max(3, H * 0.006) , (game ? fsG + fsD * 1.5 : fsD * 1.2) + fsD * 0.4);
+                    ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = H * 0.012; ctx.fillStyle = '#fff';
+                    if (game) { ctx.font = `800 ${fsG}px ${FONT}`; ctx.fillText(game, x + H * 0.022, by - fsD * 1.1); ctx.font = `500 ${fsD}px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(when, x + H * 0.022, by + fsD * 0.2); }
+                    else { ctx.font = `700 ${Math.round(fsD * 1.25)}px ${FONT}`; ctx.fillText(when, x + H * 0.022, by); }
+                    ctx.restore();
+                }
+                // month chapter marker the first time a new month shows up
+                if (i === 0 || monthOf(picks[i - 1]) !== monthOf(m)) {
+                    const a = Math.min(easeOut((t - 0.7) / 0.7), 1 - easeOut((t - 3.4) / 0.6)) * sp;
+                    if (a > 0) { const name = new Date(2000, monthOf(m) - 1, 1).toLocaleString(undefined, { month: 'long' }).toUpperCase();
+                        ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = H * 0.015; ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(H * 0.05)}px ${FONT}`; ctx.textBaseline = 'alphabetic';
+                        const tw = spaced(name, H * 0.07, H * 0.115, H * 0.012, 'left'); ctx.fillStyle = '#e60012'; ctx.fillRect(H * 0.07, H * 0.13, tw * easeOut((t - 0.8) / 0.9), Math.max(2, H * 0.005)); ctx.restore(); }
+                }
+                ctx.save(); ctx.globalAlpha = 0.75 * sp; ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(H * 0.028)}px ${FONT}`; ctx.textAlign = 'right'; ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = H * 0.01;
+                ctx.fillText(`${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`, W - H * 0.06, H * 0.1); ctx.restore();
+            };
+
+            // ---- encode ----
+            const frames = []; let encError = null, lastKey = -999;
+            const venc = new VideoEncoder({ output: (chunk) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); frames.push({ t: chunk.timestamp / 1000, data: d, key: chunk.type === 'key' }); }, error: (e) => { encError = e; } });
+            venc.configure(enc.cfg);
+            const pushFrame = async (T, f) => {
+                const vf = new VideoFrame(cv, { timestamp: Math.round(T * 1e6) }); const key = T - lastKey >= 2; if (key) lastKey = T;
+                venc.encode(vf, { keyFrame: key }); vf.close();
+                let guard = 0; while (venc.encodeQueueSize > 4 && guard++ < 400) await new Promise(r => { const done = () => { venc.removeEventListener('dequeue', done); r(); }; venc.addEventListener('dequeue', done); setTimeout(done, 40); });
+                if (encError) throw encError;
+                if (f % 15 === 0) await new Promise(r => setTimeout(r, 0));
+            };
+            try {
+                for (let f = 0; f < frameTotal; f++) {
+                    if (o.isCancelled()) { try { venc.close(); } catch (e) {} return null; }
+                    const T = f / fps;
+                    // which pictures are on screen now (and the next one, loaded ahead of time)
+                    const active = []; for (let i = 0; i < n; i++) { if (T >= sStart(i) - 2 && T <= sStart(i) + SHOT) { if (T >= sStart(i)) active.push(i); await load(i); } else if (T > sStart(i) + SHOT) release(i); }
+                    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+                    if (T < INTRO) drawIntro(T);
+                    const firstA = easeOut((T - sStart(0)) / XF), outA = T >= outroStart ? easeOut((T - outroStart) / XF) : 0;
+                    for (const i of active) { const a = i === 0 ? firstA : easeOut((T - sStart(i)) / XF); drawShot(i, T - sStart(i), Math.min(1, a)); }
+                    const sp = Math.min(firstA, 1 - outA);
+                    if (active.length && sp > 0) { const cur = active[active.length - 1]; drawHud(cur, T - sStart(cur), T, sp); }
+                    if (T >= outroStart) { ctx.save(); ctx.globalAlpha = outA; drawOutro(T - outroStart); ctx.restore(); }
+                    // thin progress line along the bottom, then fades from and to black at the very ends
+                    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(0, H - Math.max(3, H * 0.006), W, Math.max(3, H * 0.006)); ctx.fillStyle = '#e60012'; ctx.fillRect(0, H - Math.max(3, H * 0.006), W * (T / total), Math.max(3, H * 0.006));
+                    const black = Math.max(0, 1 - T / 0.8, 1 - (total - T) / 1.0); if (black > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, black); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+                    await pushFrame(T, f);
+                    if (f % 10 === 0) o.onProgress && o.onProgress(Math.min(0.97, (f / frameTotal) * 0.97));
+                }
+            } finally { for (const i of [...bitmaps.keys()]) release(i); }
+            await venc.flush(); try { venc.close(); } catch (e) {}
+            if (encError) throw encError;
+            o.onProgress && o.onProgress(0.98);
+            return writeWebm({ codec: enc.id, width: W, height: H, frames }, null, total * 1000);
         }
 
         async function openReelMaker(media) {
@@ -7692,7 +7863,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // Change the dates here. Add ?preview-yirv=2026 to the address to try it any time of year.
         // ============================================================
         const YIRV_START = { month: 12, day: 26 }, YIRV_END = { month: 1, day: 2 };
-        const YIRV_MIN = 6, YIRV_PICKS = 20, YIRV_SECONDS = 5; // screenshots only: no clips
+        const YIRV_MIN = 6, YIRV_PICKS = 20, YIRV_SECONDS = 7; // screenshots only: no clips. Each one holds for this long (the last second dissolves into the next)
         // Pure. Is the window open at `now`? Returns { year, ends (Date), daysLeft } or null. `force` is a year for previewing.
         function yirvEvent(now, force) {
             now = now || new Date();
@@ -7820,7 +7991,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const paint = () => {
                 strip.innerHTML = '';
                 picks.forEach(m => { const im = document.createElement('img'); im.alt = ''; im.style.cssText = 'width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:#000;'; strip.appendChild(im); createThumbnail(m.file).then(t => { if (t) im.src = t; }).catch(() => {}); });
-                sumLine.textContent = `${picks.length} moments from your ${ev.year}, about ${Math.round(picks.length * YIRV_SECONDS + 2.5 + 4)} seconds.`;
+                sumLine.textContent = `${picks.length} moments from your ${ev.year}, about ${Math.round(4.5 + picks.length * (YIRV_SECONDS - 1) + 8)} seconds long. It is a full cinematic cut, so rendering takes a few minutes: keep this tab open.`;
             };
             paint();
             const opt = el('div', 'tool-bar');
@@ -7844,10 +8015,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 prog.style.display = 'block'; progFill.style.width = '0%'; status.textContent = 'Rendering...';
                 try {
                     const st = computeStats(yearItems);
-                    const endSub = `${st.total} captures · ${st.activeDays} day${st.activeDays === 1 ? '' : 's'} · ${st.games.length} game${st.games.length === 1 ? '' : 's'}`;
-                    const items = picks.map(m => ({ kind: 'image', media: m, duration: YIRV_SECONDS }));
-                    items.push({ kind: 'card', duration: 4, title: `That was ${ev.year}`, sub: endSub });
-                    const blob = await renderHighlightReel(items, { title: `${ev.year} Year in Review`, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, captions: capChk.checked, fade: true, stills: true, fps: 24, height: +resSel.value, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
+                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, height: +resSel.value, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }

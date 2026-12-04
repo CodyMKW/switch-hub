@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.0] - 2026-12-04
+
+### Changed
+- **Year in Review video:** a much fancier cut. It opens with a title sequence (your screenshots drifting behind a big shimmering year), then each screenshot holds for 7 seconds (it was 5) with a slow drifting zoom and a soft dissolve into the next. Month chapter titles appear as the year goes on, captions slide in with the game and date, and there is a gentle vignette, warm light and floating dust, a shot counter and a thin progress line along the bottom. It closes on a "That was 2026" finale where your captures, days played and games count up, plus your most played game. The video is about 2 minutes 10 seconds, so rendering takes a few minutes (a bit slower than before on purpose): keep the tab open. The file is bigger too, since every frame now moves.
+
 ## [1.34.4] - 2026-12-04
 
 ### Fixed
