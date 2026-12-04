@@ -5638,8 +5638,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
                 if (activeConnection && activeConnection.open) syncGallery(activeConnection);
             } catch (error) {
-                console.error(error);
-                if (error.name !== 'AbortError') showToast('Could not read that folder: ' + error.message, 'yellow');
+                if (error.name === 'AbortError') { /* you closed the folder picker: nothing went wrong */ }
+                else { console.error(error); showToast('Could not read that folder: ' + error.message, 'yellow'); }
                 loadingState.classList.add('hidden');
             }
         });
@@ -6198,7 +6198,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // items: [{ kind, media, duration?, start?, len? }]; opts: { title, captions, fade, height, onProgress(0..1), isCancelled() }
         async function renderHighlightReel(items, opts) {
             if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
-            const H = opts.height === 1080 ? 1080 : 720, W = Math.round(H * 16 / 9), fps = 30, FADE = opts.fade ? 0.4 : 0;
+            const H = opts.height === 1080 ? 1080 : 720, W = Math.round(H * 16 / 9), fps = opts.fps || 30, FADE = opts.fade ? 0.4 : 0;
             const segs = []; let total = 0;
             if (opts.title) { segs.push({ kind: 'title', d: 2.5, start: 0 }); total += 2.5; }
             items.forEach(it => { const d = it.kind === 'video' ? it.len : it.duration; segs.push({ ...it, d, start: total }); total += d; });
@@ -7627,7 +7627,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // Change the dates here. Add ?preview-yirv=2026 to the address to try it any time of year.
         // ============================================================
         const YIRV_START = { month: 12, day: 26 }, YIRV_END = { month: 1, day: 2 };
-        const YIRV_MIN = 6, YIRV_PICKS = 12, YIRV_SECONDS = 3;
+        const YIRV_MIN = 6, YIRV_PICKS = 20, YIRV_SECONDS = 5; // screenshots only: no clips
         // Pure. Is the window open at `now`? Returns { year, ends (Date), daysLeft } or null. `force` is a year for previewing.
         function yirvEvent(now, force) {
             now = now || new Date();
@@ -7707,7 +7707,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                     const endSub = `${st.total} captures · ${st.activeDays} day${st.activeDays === 1 ? '' : 's'} · ${st.games.length} game${st.games.length === 1 ? '' : 's'}`;
                     const items = picks.map(m => ({ kind: 'image', media: m, duration: YIRV_SECONDS }));
                     items.push({ kind: 'card', duration: 4, title: `That was ${ev.year}`, sub: endSub });
-                    const blob = await renderHighlightReel(items, { title: `${ev.year} Year in Review`, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, captions: capChk.checked, fade: true, height: +resSel.value, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
+                    const blob = await renderHighlightReel(items, { title: `${ev.year} Year in Review`, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, captions: capChk.checked, fade: true, fps: 24, height: +resSel.value, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }
