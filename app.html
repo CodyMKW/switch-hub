@@ -6324,6 +6324,9 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                                     const mt = meta.mediaTime, rel = mt - seg.vstart;
                                     if (opts.isCancelled() || rel >= seg.d - 0.0005 || v.ended) { cleanup(); resolve('done'); return; }
                                     if (mt !== last && rel >= -0.001) {
+                                        // Playing in real time drops frames whenever encoding can't keep up (the clip just carries on without waiting).
+                                        // One missed frame means this machine is too slow for that, so hand over to the frame by frame method, which misses none.
+                                        if (last >= 0 && mt - last > 1.6 / fps) { cleanup(); resolve('stalled'); return; }
                                         last = mt;
                                         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
                                         fitContain(ctx, v, v.videoWidth, v.videoHeight, W, H, 1);
@@ -6339,7 +6342,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                         });
                         if (outcome === 'stalled' && !opts.isCancelled()) {
                             seekOnly = true; v.pause();
-                            opts.onNote && opts.onNote('Rendering this clip frame by frame (a little slower, but it will finish).');
+                            opts.onNote && opts.onNote('Rendering clips frame by frame so none are skipped (slower, but smooth).');
                             const dur = v.duration || (seg.vstart + seg.d);
                             for (let tt = Math.max(0, lastRel + 1 / fps); tt < seg.d - 0.5 / fps; tt += 1 / fps) {
                                 if (opts.isCancelled()) break;
