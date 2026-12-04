@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.32.1] - 2026-12-03
+
+### Changed
+- **Year in Review video:** now features up to 20 screenshots (it only ever uses screenshots, never clips), and each one stays on screen for 5 seconds instead of 3. It also renders a bit faster, since stills are encoded at 24 frames a second.
+
+### Fixed
+- Closing the "Load SD Card" folder picker without choosing anything no longer logs an error in the browser console. Nothing was wrong; it was just noisy.
+
 ## [1.32.0] - 2026-12-03
 
 ### Added
