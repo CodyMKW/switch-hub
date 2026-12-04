@@ -2,6 +2,12 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.34.1] - 2026-12-04
+
+### Fixed
+- **Home page:** the Year in Review and player card pictures next to "Your year, beautifully wrapped." were squashed; they now keep their proper shape.
+- **Home page:** the card pictures now use real game names and a made-up player, Mario, instead of placeholder game names and a real name.
+
 ## [1.34.0] - 2026-12-04
 
 ### Added
