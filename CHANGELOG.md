@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.33.1] - 2026-12-04
+
+### Fixed
+- **Year in Review video: "Make my video" now works before your SD card is loaded.** If nothing is loaded yet, the reveal, banner, welcome card and sidebar buttons say "Load SD card" instead, open the folder picker, and then open the video maker automatically once your captures are in. Closing the picker without choosing does nothing.
+
 ## [1.33.0] - 2026-12-04
 
 ### Added

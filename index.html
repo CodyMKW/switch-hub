@@ -5665,9 +5665,12 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 renderFriendList();
                 switchView('gallery');
                 relinkChatAttachments();
+                try { yirvRefreshButtons(); } catch (e) {}
+                if (yirvAfterLoad) { yirvAfterLoad = false; setTimeout(openYirv, 400); }
 
                 if (activeConnection && activeConnection.open) syncGallery(activeConnection);
             } catch (error) {
+                yirvAfterLoad = false;
                 if (error.name === 'AbortError') { /* you closed the folder picker: nothing went wrong */ }
                 else { console.error(error); showToast('Could not read that folder: ' + error.message, 'yellow'); }
                 loadingState.classList.add('hidden');
@@ -7694,11 +7697,19 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             }
             return out.sort((a, b) => mediaSortTime(a) - mediaSortTime(b));
         }
+        // Every "make my video" button comes through here: no SD card yet means pick the folder first, then open the maker on its own.
+        let yirvAfterLoad = false;
+        function yirvStart() {
+            if (yirvEvent() && !allMediaFiles.length) { yirvAfterLoad = true; btnSelectFolder.click(); return; }
+            openYirv();
+        }
+        const yirvGoLabel = (short) => allMediaFiles.length ? (short ? 'Make it' : 'Make my video') : (short ? 'Load SD card' : '📁 Load SD card & make my video');
         function yirvLeftText(ev) { return ev.preview ? 'Preview mode' : ev.daysLeft <= 1 ? 'Last day!' : `${ev.daysLeft} days left`; }
         const yirvTodayKey = () => 'switch_hub_yirv_banner_x_' + new Date().toISOString().slice(0, 10);
         function yirvRefreshButtons() {
             const ev = yirvEvent(), on = !!ev;
             ['btn-yirv', 'btn-welcome-yirv'].forEach(id => { const b = document.getElementById(id); if (b) { b.classList.toggle('hidden', !on); b.classList.toggle('yirv-glow', on); } });
+            const wb = document.getElementById('btn-welcome-yirv'); if (wb) wb.textContent = allMediaFiles.length ? '🎆 Year in Review video' : '🎆 Load SD card for your Year video';
             if (!document.title.startsWith('🎆') && on) document.title = '🎆 ' + document.title; else if (!on && document.title.startsWith('🎆 ')) document.title = document.title.slice(3);
             // big card on the welcome screen
             const wc = document.getElementById('wl-yirv');
@@ -7707,7 +7718,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (on) {
                     wc.appendChild(el('div', 'yc-big', '🎆'));
                     const t = el('div', 'yc-txt'); t.appendChild(el('b', '', `Your ${ev.year} Year in Review video is ready`)); t.appendChild(el('span', '', `A video of your year, made from your screenshots. ${yirvLeftText(ev)}.`)); wc.appendChild(t);
-                    const b = el('button', '', 'Make my video'); b.type = 'button'; b.addEventListener('click', openYirv); wc.appendChild(b);
+                    const b = el('button', '', allMediaFiles.length ? 'Make my video' : '📁 Load SD card & make it'); b.type = 'button'; b.addEventListener('click', yirvStart); wc.appendChild(b);
                 }
             }
             // floating banner across the whole app
@@ -7718,12 +7729,13 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 bn = el('div', 'yirv-banner'); bn.id = 'yirv-banner'; bn.setAttribute('role', 'button'); bn.tabIndex = 0;
                 bn.appendChild(el('span', 'yb-spark', '🎆'));
                 const t = el('div', 'yb-text'); t.appendChild(el('b', '', '')); t.appendChild(el('span', '', '')); bn.appendChild(t);
-                const go = el('button', 'yb-go', 'Make it'); go.type = 'button'; bn.appendChild(go);
+                const go = el('button', 'yb-go', ''); go.type = 'button'; bn.appendChild(go);
                 const x = el('button', 'yb-x', '✕'); x.type = 'button'; x.title = 'Hide for today'; x.setAttribute('aria-label', 'Hide for today'); bn.appendChild(x);
-                bn.addEventListener('click', (e) => { if (e.target === x) { try { sessionStorage.setItem(yirvTodayKey(), '1'); } catch (er) {} bn.remove(); return; } openYirv(); });
-                bn.addEventListener('keydown', (e) => { if (e.key === 'Enter') openYirv(); });
+                bn.addEventListener('click', (e) => { if (e.target === x) { try { sessionStorage.setItem(yirvTodayKey(), '1'); } catch (er) {} bn.remove(); return; } yirvStart(); });
+                bn.addEventListener('keydown', (e) => { if (e.key === 'Enter') yirvStart(); });
                 document.body.appendChild(bn);
             }
+            bn.querySelector('.yb-go').textContent = yirvGoLabel(true);
             bn.querySelector('b').textContent = `Your ${ev.year} Year in Review video is ready!`;
             bn.querySelector('.yb-text span').textContent = `Limited time · ${yirvLeftText(ev)}`;
         }
@@ -7737,14 +7749,14 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             box.appendChild(el('p', '', `A video of your ${ev.year}, made right here from your own screenshots. Nothing is uploaded, and it is only around for a few days.`));
             box.appendChild(el('div', 'yr-left', '⏳ ' + yirvLeftText(ev) + (ev.preview ? '' : ` · until ${ev.ends.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}`)));
             box.appendChild(document.createElement('br'));
-            const go = el('button', 'yr-go yirv-glow', '🎞️ Make my video'), later = el('button', 'yr-later', 'Maybe later');
+            const go = el('button', 'yr-go yirv-glow', allMediaFiles.length ? '🎞️ Make my video' : '📁 Load SD card & make my video'), later = el('button', 'yr-later', 'Maybe later');
             go.type = 'button'; later.type = 'button'; box.appendChild(go); box.appendChild(later); root.appendChild(box); document.body.appendChild(root);
             let raf = 0, stopped = false;
             const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
             const close = () => { stopped = true; cancelAnimationFrame(raf); root.remove(); document.removeEventListener('keydown', onKey); };
             const onKey = (e) => { if (e.key === 'Escape') close(); };
             document.addEventListener('keydown', onKey);
-            go.addEventListener('click', () => { close(); openYirv(); }); later.addEventListener('click', close);
+            go.addEventListener('click', () => { close(); yirvStart(); }); later.addEventListener('click', close);
             go.focus();
             if (reduce) return;
             const ctx = cv.getContext('2d'); let W = 0, H = 0;
@@ -7774,7 +7786,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             let picks = yirvPick(allMediaFiles, ev.year, YIRV_PICKS);
             if (picks.length < YIRV_MIN) {
                 card.appendChild(el('div', 'tool-hint', `Load your SD card first. Hub needs at least ${YIRV_MIN} screenshots from ${ev.year} (not spoiler-marked) to make this video, and found ${picks.length}.`));
-                const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar); return;
+                const bar = el('div', 'tool-bar'); if (!allMediaFiles.length) bar.appendChild(toolBtn('📁 Load SD card', () => { close(); yirvStart(); }, 'tool-btn primary')); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar); return;
             }
             const sumLine = el('div', 'tool-hint'); card.appendChild(sumLine);
             const strip = el('div', ''); strip.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin:0.4rem 0;';
@@ -7821,7 +7833,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const cancelBtn = toolBtn('Close', () => { if (busy) { cancelled = true; return; } if (preview.src) URL.revokeObjectURL(preview.src); close(); });
             actions.appendChild(renderBtn); actions.appendChild(saveBtn); actions.appendChild(sendBtn); actions.appendChild(cancelBtn);
         }
-        ['btn-yirv', 'btn-welcome-yirv'].forEach(id => { const b = document.getElementById(id); if (b) b.addEventListener('click', openYirv); });
+        ['btn-yirv', 'btn-welcome-yirv'].forEach(id => { const b = document.getElementById(id); if (b) b.addEventListener('click', yirvStart); });
         setTimeout(() => {
             try {
                 yirvRefreshButtons(); const ev = yirvEvent();
@@ -8909,7 +8921,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 { label: 'Sort by year', icon: '📆', kind: 'view', run: sort('year') }, { label: 'Sort by month', icon: '🌙', kind: 'view', run: sort('month') }, { label: 'Sort by play time', icon: '⏱️', kind: 'view', run: sort('playtime') },
                 { label: 'Random screenshot', icon: '🎲', kind: 'action', run: click('btn-random') }, { label: 'On this day', icon: '📅', kind: 'action', run: click('btn-on-this-day') },
                 { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Milestone card (shareable picture)', icon: '🖼️', kind: 'action', run: showMilestoneCardModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Memory match', icon: '🃏', kind: 'action', run: () => showMemory(6) }, { label: 'Player card', icon: '🪪', kind: 'action', run: click('btn-playercard') }, { label: 'Game palette', icon: '🎨', kind: 'action', run: click('btn-palette') }, { label: 'Practice: guess the game or date', icon: '🎯', kind: 'action', run: showPractice },
-                { label: 'Stats and Year in Review', icon: '📊', kind: 'action', run: click('btn-stats') }, ...(yirvEvent() ? [{ label: 'Year in Review video (limited time)', icon: '🎆', kind: 'action', run: openYirv }] : []), { label: 'Play-time journal', icon: '📓', kind: 'action', run: click('btn-journal') }, { label: 'Highlight reel maker', icon: '🎬', kind: 'action', run: click('btn-reel') },
+                { label: 'Stats and Year in Review', icon: '📊', kind: 'action', run: click('btn-stats') }, ...(yirvEvent() ? [{ label: 'Year in Review video (limited time)', icon: '🎆', kind: 'action', run: yirvStart }] : []), { label: 'Play-time journal', icon: '📓', kind: 'action', run: click('btn-journal') }, { label: 'Highlight reel maker', icon: '🎬', kind: 'action', run: click('btn-reel') },
                 { label: 'Select mode', icon: '☑️', kind: 'action', run: click('btn-select-mode') }, { label: 'Find duplicates', icon: '🧹', kind: 'action', run: click('btn-find-dupes') }, { label: 'New album', icon: '➕', kind: 'action', run: click('btn-new-album') },
                 { label: 'Settings', icon: '⚙️', kind: 'action', run: click('btn-open-settings') }, { label: 'Copy my invite link', icon: '🔗', kind: 'action', run: click('btn-copy-invite-link') },
                 { label: 'Load SD card folder', icon: '📁', kind: 'action', run: click('btn-select-folder') },
