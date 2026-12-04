@@ -6232,8 +6232,9 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (!FADE) return 0;
                 return Math.max(0, 1 - t / FADE, 1 - (d - t) / FADE);
             };
+            const capEnd = (seg) => opts.stills ? Math.max(0.8, seg.d - 0.4) : 3.2; // stills keep their caption up until the picture fades
             const finishFrame = (seg, t) => {
-                if (opts.captions && seg.kind !== 'title' && seg.media) drawLowerThird(ctx, W, H, reelItemLabel(seg.media), Math.min(1, t / 0.4, (3.2 - t) / 0.4));
+                if (opts.captions && seg.kind !== 'title' && seg.media) drawLowerThird(ctx, W, H, reelItemLabel(seg.media), Math.min(1, t / 0.4, (capEnd(seg) - t) / 0.4));
                 const a = fadeAlpha(t, seg.d);
                 if (a > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
             };
@@ -6250,10 +6251,15 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 } else if (seg.kind === 'image') {
                     const bmp = await createImageBitmap(seg.media.file);
                     try {
+                        // opts.stills: no slow push-in, and frames are only made while something moves (fades, caption).
+                        // The picture between is held by a single frame, which is how long stills render in a fraction of the time.
+                        const animated = (t) => { const ce = capEnd(seg); return t < FADE + 0.05 || t > seg.d - FADE - 0.05 || (opts.captions && (t < 0.45 || (t > ce - 0.45 && t < ce + 0.05))); };
+                        let heldOnce = false;
                         for (let f = 0; f < Math.round(seg.d * fps); f++) {
                             const t = f / fps;
+                            if (opts.stills) { if (animated(t)) heldOnce = false; else { if (heldOnce) continue; heldOnce = true; } }
                             ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-                            fitContain(ctx, bmp, bmp.width, bmp.height, W, H, 1 + 0.05 * (t / seg.d)); // slow push-in so stills feel alive
+                            fitContain(ctx, bmp, bmp.width, bmp.height, W, H, opts.stills ? 1 : 1 + 0.05 * (t / seg.d)); // slow push-in so stills feel alive
                             finishFrame(seg, t); await pushFrame(seg.start + t);
                             if (f % 10 === 0) report(seg.start + t);
                             if (opts.isCancelled()) return null;
@@ -7707,7 +7713,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                     const endSub = `${st.total} captures · ${st.activeDays} day${st.activeDays === 1 ? '' : 's'} · ${st.games.length} game${st.games.length === 1 ? '' : 's'}`;
                     const items = picks.map(m => ({ kind: 'image', media: m, duration: YIRV_SECONDS }));
                     items.push({ kind: 'card', duration: 4, title: `That was ${ev.year}`, sub: endSub });
-                    const blob = await renderHighlightReel(items, { title: `${ev.year} Year in Review`, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, captions: capChk.checked, fade: true, fps: 24, height: +resSel.value, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
+                    const blob = await renderHighlightReel(items, { title: `${ev.year} Year in Review`, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, captions: capChk.checked, fade: true, stills: true, fps: 24, height: +resSel.value, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }

@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.32.2] - 2026-12-03
+
+### Changed
+- **Year in Review video renders about 3 times faster.** A still picture only needs new frames while something moves (the fade in, the caption, the fade out), so Hub now makes just those and holds the picture in between. The slow zoom on the screenshots is gone to make that possible, and the caption now stays up for the whole time the picture is on screen. The video is the same length.
+
 ## [1.32.1] - 2026-12-03
 
 ### Changed
