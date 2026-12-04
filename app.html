@@ -6250,7 +6250,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 error: (e) => { encError = e; }
             });
             venc.configure(enc.cfg);
-            let frameCount = 0, lastKey = -999;
+            let frameCount = 0, lastKey = -999, seekOnly = false; // seekOnly: after one clip stalls, the rest go straight to frame-by-frame
             const pushFrame = async (tSec) => {
                 const vf = new VideoFrame(cv, { timestamp: Math.round(tSec * 1e6) });
                 const key = tSec - lastKey >= 2; if (key) lastKey = tSec;
@@ -6301,35 +6301,58 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 } else {
                     const v = await openWorkVideo(seg.media.url, true); let lastRel = -1 / fps;
                     try {
-                        if (typeof v.requestVideoFrameCallback !== 'function') throw new Error("This browser can't read clip frames (try a recent Chrome or Edge).");
                         v.currentTime = seg.vstart; await waitForEvent(v, 'seeked', 8000, 'Could not jump into a clip.');
-                        await new Promise((resolve, reject) => {
-                            let last = -1, finished = false, lastCb = performance.now();
-                            const onEnded = () => stop(); v.addEventListener('ended', onEnded, { once: true }); // a clip played to its very end sends no more frame callbacks
+                        // Fast path: let the clip play and copy each frame as the browser shows it. Some browsers and machines stop sending those
+                        // frame callbacks (or never had them), so when that happens the clip carries on frame by frame by seeking instead.
+                        let outcome = 'stalled';
+                        if (!seekOnly && typeof v.requestVideoFrameCallback === 'function') outcome = await new Promise((resolve, reject) => {
+                            let last = -1, finished = false, lastCb = performance.now(), working = false;
+                            const cleanup = () => { finished = true; clearInterval(watchdog); document.removeEventListener('visibilitychange', onVis); v.removeEventListener('ended', onEnded); };
+                            const onEnded = () => { cleanup(); resolve('done'); }; v.addEventListener('ended', onEnded, { once: true }); // a clip played to its very end sends no more frame callbacks
                             const onVis = () => { if (!document.hidden && !finished && v.paused && !v.ended) { lastCb = performance.now(); opts.onNote && opts.onNote(''); v.play().catch(() => {}); } };
                             document.addEventListener('visibilitychange', onVis);
-                            const watchdog = setInterval(() => { if (!finished && v.ended) { stop(); return; }
-                                if (!finished && document.hidden) { // browsers freeze frames in background tabs: wait for the person to come back instead of failing
+                            const watchdog = setInterval(() => { if (finished || working) return;
+                                if (v.ended) { cleanup(); resolve('done'); return; }
+                                if (document.hidden) { // browsers freeze frames in background tabs: wait for the person to come back instead of failing
                                     lastCb = performance.now(); if (!v.paused) v.pause(); opts.onNote && opts.onNote('Paused. This tab went to the background, so come back to it and rendering will continue.'); return;
-                                } if (!finished && performance.now() - lastCb > 5000) { finished = true; clearInterval(watchdog); document.removeEventListener('visibilitychange', onVis); reject(new Error('Rendering stalled. Keep this tab in front while a clip is being rendered.')); } }, 1000);
-                            const stop = () => { finished = true; clearInterval(watchdog); document.removeEventListener('visibilitychange', onVis); v.removeEventListener('ended', onEnded); resolve(); };
+                                }
+                                if (performance.now() - lastCb > 3000) { cleanup(); resolve('stalled'); } }, 500);
                             const onFrame = async (_n, meta) => {
                                 if (finished) return;
-                                lastCb = performance.now();
-                                const mt = meta.mediaTime, rel = mt - seg.vstart;
-                                if (opts.isCancelled() || rel >= seg.d - 0.0005 || v.ended) { stop(); return; }
-                                if (mt !== last && rel >= -0.001) {
-                                    last = mt;
-                                    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-                                    fitContain(ctx, v, v.videoWidth, v.videoHeight, W, H, 1);
-                                    finishFrame(seg, Math.max(0, rel)); await pushFrame(seg.start + Math.max(0, rel)); lastRel = Math.max(0, rel);
-                                    report(seg.start + rel);
-                                }
-                                v.requestVideoFrameCallback(onFrame);
+                                working = true;
+                                try {
+                                    const mt = meta.mediaTime, rel = mt - seg.vstart;
+                                    if (opts.isCancelled() || rel >= seg.d - 0.0005 || v.ended) { cleanup(); resolve('done'); return; }
+                                    if (mt !== last && rel >= -0.001) {
+                                        last = mt;
+                                        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+                                        fitContain(ctx, v, v.videoWidth, v.videoHeight, W, H, 1);
+                                        finishFrame(seg, Math.max(0, rel)); await pushFrame(seg.start + Math.max(0, rel)); lastRel = Math.max(0, rel);
+                                        report(seg.start + rel);
+                                    }
+                                } catch (e) { cleanup(); reject(e); return; }
+                                lastCb = performance.now(); working = false;
+                                if (!finished) v.requestVideoFrameCallback(onFrame);
                             };
                             v.requestVideoFrameCallback(onFrame);
-                            v.play().catch((e) => { finished = true; clearInterval(watchdog); document.removeEventListener('visibilitychange', onVis); reject(e); });
+                            v.play().catch((e) => { cleanup(); reject(e); });
                         });
+                        if (outcome === 'stalled' && !opts.isCancelled()) {
+                            seekOnly = true; v.pause();
+                            opts.onNote && opts.onNote('Rendering this clip frame by frame (a little slower, but it will finish).');
+                            const dur = v.duration || (seg.vstart + seg.d);
+                            for (let tt = Math.max(0, lastRel + 1 / fps); tt < seg.d - 0.5 / fps; tt += 1 / fps) {
+                                if (opts.isCancelled()) break;
+                                const target = seg.vstart + tt + 0.5 / fps;
+                                if (target >= dur) break; // ran out of clip: the last frame is held below
+                                v.currentTime = target; await waitForEvent(v, 'seeked', 8000, 'Could not step through a clip.');
+                                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+                                fitContain(ctx, v, v.videoWidth, v.videoHeight, W, H, 1);
+                                finishFrame(seg, tt); await pushFrame(seg.start + tt); lastRel = tt;
+                                report(seg.start + tt);
+                            }
+                            opts.onNote && opts.onNote('');
+                        }
                         v.pause();
                         // If the clip ran out a little early, hold its last frame so the rest of the reel (and the sound) stays in step.
                         if (!opts.isCancelled()) for (let tt = lastRel + 1 / fps; tt < seg.d - 0.5 / fps; tt += 1 / fps) { finishFrame(seg, tt); await pushFrame(seg.start + tt); }
