@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Switch Hub: your Nintendo Switch captures, together. Gallery, chat, games and Year in Review, straight between browsers.">
+<title>Switch Hub · Plans & Pricing</title>
+<link rel="icon" href="favicon.svg">
+<style>
+  :root {
+    --bg: #080a14; --bg2: #0d1020; --panel: rgba(255,255,255,.045); --line: rgba(255,255,255,.1);
+    --text: #f2f4fb; --dim: #a3abc2; --faint: #6f7893;
+    --cyan: #00c3e3; --red: #ff4057; --amber: #ffb703; --violet: #8b7bff;
+    --grad: linear-gradient(100deg, var(--cyan), #6aa8ff 45%, var(--red));
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; overflow-x: hidden; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(900px 500px at 12% -5%, rgba(0,195,227,.16), transparent 60%), radial-gradient(800px 520px at 100% 8%, rgba(255,64,87,.14), transparent 60%), radial-gradient(700px 500px at 50% 100%, rgba(139,123,255,.1), transparent 60%); }
+  a { color: inherit; }
+  img { max-width: 100%; display: block; }
+  .wrap { width: min(1160px, 100% - 32px); margin: 0 auto; }
+  .eyebrow { display: inline-block; font-size: .76rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); margin-bottom: .6rem; }
+  h1, h2, h3 { line-height: 1.12; margin: 0; letter-spacing: -.02em; }
+  h2 { font-size: clamp(1.8rem, 4.2vw, 2.7rem); }
+  .lead { color: var(--dim); font-size: 1.1rem; max-width: 640px; }
+  .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  section { padding: 84px 0; }
+  .center { text-align: center; } .center .lead { margin-inline: auto; }
+
+  /* confidentiality strip + nav */
+  .strip { background: #14070c; border-bottom: 1px solid rgba(255,64,87,.35); color: #ffb3bd; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; text-align: center; padding: 6px 12px; }
+  .strip b { color: #fff; }
+  nav { position: sticky; top: 0; z-index: 50; backdrop-filter: blur(14px); background: rgba(8,10,20,.72); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 18px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; text-decoration: none; letter-spacing: -.01em; }
+  .brand img { width: 30px; height: 30px; }
+  nav .links { display: flex; gap: 22px; margin-left: auto; font-size: .92rem; color: var(--dim); }
+  nav .links a { text-decoration: none; } nav .links a:hover { color: #fff; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; font: inherit; font-weight: 700; font-size: .95rem; padding: .7rem 1.3rem; border-radius: 999px; border: 1px solid transparent; text-decoration: none; cursor: pointer; transition: transform .15s, box-shadow .2s, background .2s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.primary { background: var(--grad); color: #04101a; box-shadow: 0 8px 30px rgba(0,195,227,.28); }
+  .btn.primary:hover { box-shadow: 0 10px 36px rgba(0,195,227,.42); }
+  .btn.ghost { background: rgba(255,255,255,.06); border-color: var(--line); color: var(--text); }
+  .btn.ghost:hover { background: rgba(255,255,255,.1); }
+  .btn.small { padding: .5rem 1rem; font-size: .86rem; }
+  @media (max-width: 760px) { nav .links { display: none; } nav .btn { margin-left: auto; } }
+
+  /* hero */
+  .hero { padding: 70px 0 30px; text-align: center; }
+  .pill { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .9rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: .84rem; color: var(--dim); margin-bottom: 22px; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .hero h1 { font-size: clamp(2.5rem, 7.2vw, 5rem); max-width: 900px; margin: 0 auto 20px; }
+  .hero .lead { margin: 0 auto 30px; font-size: 1.2rem; }
+  .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .frame { position: relative; border-radius: 16px; border: 1px solid var(--line); background: #0b0e1b; box-shadow: 0 40px 100px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.03) inset; overflow: hidden; }
+  .frame .bar { display: flex; align-items: center; gap: 7px; padding: 10px 14px; background: rgba(255,255,255,.04); border-bottom: 1px solid var(--line); }
+  .frame .bar i { width: 11px; height: 11px; border-radius: 50%; background: #3a4058; }
+  .frame .bar span { margin-left: 10px; font-size: .74rem; color: var(--faint); background: rgba(0,0,0,.3); padding: 3px 12px; border-radius: 99px; }
+  .frame img { width: 100%; height: auto; }
+  .hero-shot { margin: 54px auto 0; width: min(1040px, 100%); position: relative; }
+  .hero-shot::before { content: ""; position: absolute; inset: -40px -20px auto; height: 70%; background: radial-gradient(closest-side, rgba(0,195,227,.28), transparent); filter: blur(30px); z-index: -1; }
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 60px auto 0; max-width: 940px; }
+  .metric { text-align: center; padding: 18px 8px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+  .metric b { display: block; font-size: 1.9rem; letter-spacing: -.03em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .metric span { font-size: .82rem; color: var(--dim); }
+  @media (max-width: 700px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+
+  /* spotlights */
+  .spot { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: center; padding: 46px 0; }
+  .spot.flip { grid-template-columns: 1.15fr 1fr; } .spot.flip .copy { order: 2; }
+  .spot h3 { font-size: clamp(1.5rem, 3vw, 2.1rem); margin-bottom: 14px; }
+  .spot p { color: var(--dim); margin: 0 0 16px; }
+  .ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .ticks li { position: relative; padding-left: 28px; color: #d8dcea; font-size: .96rem; }
+  .ticks li::before { content: ""; position: absolute; left: 0; top: .42em; width: 16px; height: 16px; border-radius: 50%; background: var(--cyan) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.4l2.3 2.3 4.7-5' fill='none' stroke='%23041016' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
+  .pair { display: flex; gap: 18px; justify-content: center; align-items: flex-start; }
+  .pair img { border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.55); width: 46%; }
+  .pair img:nth-child(2) { margin-top: 36px; }
+  @media (max-width: 880px) { .spot, .spot.flip { grid-template-columns: 1fr; gap: 28px; } .spot.flip .copy { order: 0; } }
+
+  /* feature grid */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 46px; }
+  .card { padding: 24px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); transition: transform .2s, border-color .2s, background .2s; }
+  .card:hover { transform: translateY(-3px); border-color: rgba(0,195,227,.5); background: rgba(255,255,255,.07); }
+  .card .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 1.4rem; background: linear-gradient(135deg, rgba(0,195,227,.22), rgba(255,64,87,.22)); margin-bottom: 14px; }
+  .card h3 { font-size: 1.08rem; margin-bottom: 6px; letter-spacing: -.01em; }
+  .card p { margin: 0; color: var(--dim); font-size: .93rem; }
+
+  /* how it works */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 46px; counter-reset: s; }
+  .step { position: relative; padding: 28px 24px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); counter-increment: s; }
+  .step::before { content: counter(s); position: absolute; top: -16px; left: 22px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #04101a; background: var(--grad); }
+  .step h3 { margin: 6px 0 8px; font-size: 1.15rem; } .step p { margin: 0; color: var(--dim); font-size: .95rem; }
+  @media (max-width: 860px) { .steps { grid-template-columns: 1fr; gap: 28px; } }
+  .tech { margin-top: 36px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .tech > div { padding: 22px 24px; border-radius: var(--radius); background: rgba(255,255,255,.03); border: 1px dashed var(--line); }
+  .tech h4 { margin: 0 0 6px; font-size: 1rem; } .tech p { margin: 0; color: var(--dim); font-size: .92rem; }
+  @media (max-width: 760px) { .tech { grid-template-columns: 1fr; } }
+
+  /* tour */
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 34px 0 22px; }
+  .tab { font: inherit; font-size: .9rem; font-weight: 600; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: .5rem 1.05rem; cursor: pointer; }
+  .tab[aria-selected="true"] { color: #04101a; background: var(--grad); border-color: transparent; }
+  .tour { width: min(1000px, 100%); margin: 0 auto; }
+  .tour .cap { text-align: center; color: var(--dim); margin-top: 16px; min-height: 3em; }
+  .tour .cards { display: flex; justify-content: center; gap: 22px; padding: 34px 20px; background: radial-gradient(closest-side, rgba(139,123,255,.22), transparent); }
+  .tour .cards img { height: min(520px, 62vw); width: auto; border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.55); border: 1px solid var(--line); }
+
+  /* pricing */
+  .toggle { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); margin-top: 26px; }
+  .toggle button { font: inherit; font-weight: 600; font-size: .9rem; color: var(--dim); background: none; border: 0; padding: .5rem 1.2rem; border-radius: 999px; cursor: pointer; }
+  .toggle button[aria-pressed="true"] { background: rgba(255,255,255,.12); color: #fff; }
+  .toggle em { font-style: normal; font-size: .72rem; margin-left: .4rem; padding: 2px 7px; border-radius: 99px; background: rgba(0,195,227,.2); color: var(--cyan); }
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; align-items: stretch; }
+  @media (max-width: 1020px) { .plans { grid-template-columns: repeat(2, 1fr); } } @media (max-width: 660px) { .plans { grid-template-columns: 1fr; } }
+  .plan { position: relative; display: flex; flex-direction: column; padding: 28px 26px; border-radius: 22px; background: var(--panel); border: 1px solid var(--line); }
+  .plan.hot { background: linear-gradient(180deg, rgba(0,195,227,.12), rgba(255,255,255,.04)); border-color: rgba(0,195,227,.6); box-shadow: 0 20px 70px rgba(0,195,227,.18); }
+  .plan.black { background: linear-gradient(160deg, #15121d, #0a0a10); border-color: rgba(255,183,3,.55); box-shadow: 0 20px 80px rgba(255,183,3,.12); }
+  .plan.founder { border-color: rgba(139,123,255,.6); background: linear-gradient(180deg, rgba(139,123,255,.14), rgba(255,255,255,.04)); }
+  .badge { position: absolute; top: -12px; right: 22px; padding: 4px 12px; border-radius: 99px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #04101a; background: var(--cyan); }
+  .plan.black .badge { background: var(--amber); } .plan.founder .badge { background: var(--violet); color: #fff; }
+  .plan h3 { font-size: 1.25rem; } .plan .tag { color: var(--dim); font-size: .9rem; margin: 4px 0 18px; min-height: 2.7em; }
+  .price { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .price b { font-size: clamp(2rem, 4vw, 2.6rem); letter-spacing: -.04em; line-height: 1; } .price span { color: var(--dim); font-size: .9rem; }
+  .price-note { color: var(--faint); font-size: .8rem; min-height: 1.3em; margin-bottom: 20px; }
+  .plan ul { list-style: none; padding: 0; margin: 0 0 26px; display: grid; gap: 10px; flex: 1; }
+  .plan li { position: relative; padding-left: 26px; font-size: .92rem; color: #d8dcea; }
+  .plan li::before { content: ""; position: absolute; left: 0; top: .38em; width: 15px; height: 15px; border-radius: 50%; background: var(--cyan) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.4l2.3 2.3 4.7-5' fill='none' stroke='%23041016' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/15px no-repeat; }
+  .plan.black li::before { background-color: var(--amber); } .plan.founder li::before { background-color: var(--violet); }
+  .plan li.head { padding-left: 0; font-weight: 700; color: #fff; } .plan li.head::before { display: none; }
+  .plan .btn { width: 100%; }
+  .fine { text-align: center; color: var(--faint); font-size: .84rem; margin-top: 26px; }
+
+  .tablewrap { margin-top: 70px; overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; min-width: 760px; font-size: .92rem; }
+  th, td { padding: 14px 16px; text-align: center; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; color: #d8dcea; } th { font-size: .82rem; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; background: rgba(255,255,255,.03); }
+  tr:last-child td { border-bottom: 0; } td.y { color: var(--cyan); font-weight: 800; } td.n { color: var(--faint); }
+
+  /* faq */
+  .faq { max-width: 780px; margin: 44px auto 0; display: grid; gap: 10px; }
+  details { border-radius: 14px; background: var(--panel); border: 1px solid var(--line); padding: 0 20px; }
+  summary { cursor: pointer; padding: 18px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 14px; }
+  summary::-webkit-details-marker { display: none; } summary::after { content: "+"; color: var(--cyan); font-size: 1.4rem; line-height: 1; transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { margin: 0 0 18px; color: var(--dim); font-size: .95rem; }
+
+  .final { text-align: center; padding: 70px 24px; border-radius: 28px; border: 1px solid var(--line); background: radial-gradient(500px 240px at 20% 0, rgba(0,195,227,.2), transparent), radial-gradient(500px 240px at 90% 100%, rgba(255,64,87,.2), transparent), var(--panel); }
+  .final h2 { margin-bottom: 14px; }
+  footer { padding: 44px 0 60px; color: var(--faint); font-size: .82rem; border-top: 1px solid var(--line); margin-top: 40px; }
+  footer .wrap { display: grid; gap: 14px; } footer .row { display: flex; gap: 20px; flex-wrap: wrap; color: var(--dim); } footer a { text-decoration: none; } footer a:hover { color: #fff; }
+
+  /* reservation dialog (collects nothing) */
+  dialog { border: 1px solid var(--line); border-radius: 22px; background: #10132a; color: var(--text); padding: 34px 30px; max-width: 460px; width: calc(100% - 32px); text-align: center; box-shadow: 0 40px 120px rgba(0,0,0,.7); }
+  dialog::backdrop { background: rgba(4,6,14,.72); backdrop-filter: blur(6px); }
+  dialog h3 { font-size: 1.5rem; margin: 8px 0 10px; } dialog p { color: var(--dim); margin: 0 0 22px; }
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; } .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } .btn, .card { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="strip"><b>Internal preview</b> · Build 2.0.0-rc4 · Confidential, do not distribute</div>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="logo.png" alt="">Switch Hub</a>
+    <div class="links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#tour">Tour</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
+    <button class="btn primary small" data-reserve>Reserve your spot</button>
+  </div>
+</nav>
+
+<main id="top">
+<!-- HERO -->
+<header class="hero">
+  <div class="wrap">
+    <span class="pill"><i></i> Now taking reservations for the Founding Cohort</span>
+    <h1>Your Switch captures, <span class="grad">together.</span></h1>
+    <p class="lead">One beautiful home for every screenshot and clip you've ever taken. Browse, search and relive them, then share the moments with friends in a private, peer-to-peer space. No uploads. No accounts.</p>
+    <div class="cta-row">
+      <button class="btn primary" data-reserve>Reserve your spot</button>
+      <a class="btn ghost" href="#plans">Compare plans</a>
+    </div>
+    <div class="hero-shot reveal"><div class="frame"><div class="bar"><i></i><i></i><i></i><span>switchhub.app</span></div><img src="leak/gallery.jpg" width="1440" height="900" alt="The Switch Hub gallery with screenshots and clips from several games"></div></div>
+    <div class="metrics reveal">
+      <div class="metric"><b>0</b><span>files uploaded to a server</span></div>
+      <div class="metric"><b>12</b><span>friends per group chat</span></div>
+      <div class="metric"><b>3</b><span>games to play together</span></div>
+      <div class="metric"><b>1</b><span>page. That's the whole app.</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- SPOTLIGHTS -->
+<section id="spotlights" style="padding-top:60px">
+  <div class="wrap">
+    <div class="spot reveal">
+      <div class="copy">
+        <span class="eyebrow">Gallery</span>
+        <h3>Every capture, instantly at your fingertips.</h3>
+        <p>Point Switch Hub at your SD card folder (or a USB export) and your whole library appears, sorted newest first, with the right game name on every shot.</p>
+        <ul class="ticks">
+          <li>Sort by date, game, year, month or play time</li>
+          <li>Search by game, month or date</li>
+          <li>Albums, favourites, and a duplicate finder that frees up space</li>
+          <li>Spoiler protection that hides the games you're still playing</li>
+        </ul>
+      </div>
+      <div class="frame"><div class="bar"><i></i><i></i><i></i><span>Sorted by game</span></div><img src="leak/by-game.jpg" width="1440" height="900" loading="lazy" alt="The gallery grouped by game"></div>
+    </div>
+
+    <div class="spot flip reveal">
+      <div class="copy">
+        <span class="eyebrow">Together</span>
+        <h3>Share a night out, not just a screenshot.</h3>
+        <p>Connect to a friend with a single link and your browsers talk directly to each other. Browse their gallery, chat about the good ones, or hop on a voice call.</p>
+        <ul class="ticks">
+          <li>Chat with replies, reactions, pins, edits and read receipts</li>
+          <li>Group chats for up to 12 people</li>
+          <li>Watch together, with the whole room looking at the same shot</li>
+          <li>See what your friends are playing right now</li>
+        </ul>
+      </div>
+      <div class="frame"><div class="bar"><i></i><i></i><i></i><span>Chat</span></div><img src="leak/chat.jpg" width="1440" height="900" loading="lazy" alt="A chat between two friends with read receipts"></div>
+    </div>
+
+    <div class="spot reveal">
+      <div class="copy">
+        <span class="eyebrow">Play</span>
+        <h3>Your screenshots, turned into games.</h3>
+        <p>Challenge a friend to name the game from a blurred clue, guess the month a clip was captured, or flip cards in a head-to-head Memory match built from your own shots. Every result feeds a running series between you.</p>
+        <ul class="ticks">
+          <li>Guess the game, Guess the date and two-player Memory match</li>
+          <li>Solo practice modes so you can train alone</li>
+          <li>Game night series that keep score over time</li>
+        </ul>
+      </div>
+      <div class="frame"><div class="bar"><i></i><i></i><i></i><span>Games</span></div><img src="leak/games.jpg" width="1440" height="900" loading="lazy" alt="The Games menu showing best shot vote, Guess the game, Guess the date and Memory match"></div>
+    </div>
+
+    <div class="spot flip reveal">
+      <div class="copy">
+        <span class="eyebrow">Look back</span>
+        <h3>Your year, beautifully wrapped.</h3>
+        <p>Every December, Switch Hub turns your captures into a shareable Year in Review card and, for a few days only, a short video of your year made from your favourite shots. Milestones and a collectible player card are always there to show off.</p>
+        <ul class="ticks">
+          <li>Year in Review cards with your top games and busiest days</li>
+          <li>A limited-time Year in Review video, rendered on your device</li>
+          <li>25 milestones, a player card and a milestone card to share</li>
+        </ul>
+      </div>
+      <div class="pair"><img src="leak/year-card.jpg" width="800" height="1000" loading="lazy" alt="A Year in Review card with top games and statistics"><img src="leak/player-card.jpg" width="700" height="980" loading="lazy" alt="A collectible player card"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="wrap center">
+    <span class="eyebrow">Everything included</span>
+    <h2>One app. A lot more than a gallery.</h2>
+    <p class="lead">Every feature below ships in the app itself. There is nothing to install, and nothing to configure.</p>
+    <div class="grid" style="text-align:left">
+      <div class="card reveal"><div class="ico">🖼️</div><h3>Smart gallery</h3><p>Fast, searchable and sorted by when you actually captured each shot, read straight from the file name.</p></div>
+      <div class="card reveal"><div class="ico">💬</div><h3>Chat that keeps up</h3><p>Replies, reactions, pinned messages, edits, link previews and screenshots or clips sent right in the conversation.</p></div>
+      <div class="card reveal"><div class="ico">👥</div><h3>Groups up to 12</h3><p>Everyone connects directly to everyone else, so the chat keeps working even if the person who made it leaves.</p></div>
+      <div class="card reveal"><div class="ico">🎙️</div><h3>Voice calls</h3><p>Talk while you browse. Calls run peer to peer, with no relay in the middle.</p></div>
+      <div class="card reveal"><div class="ico">📺</div><h3>Watch together</h3><p>Walk through a gallery as a pair: when one of you opens a shot, the other sees the same one.</p></div>
+      <div class="card reveal"><div class="ico">🟢</div><h3>Now playing</h3><p>See which game your friends are in right now, and what you were playing last.</p></div>
+      <div class="card reveal"><div class="ico">🗳️</div><h3>Best shot vote</h3><p>Both pick a favourite from your shared session album. Split decision? A fair coin flip settles it.</p></div>
+      <div class="card reveal"><div class="ico">🎞️</div><h3>Highlight reels</h3><p>Pick shots and clips, add captions and a title card, and export a polished video, all in your browser.</p></div>
+      <div class="card reveal"><div class="ico">🧩</div><h3>Collage and mosaic</h3><p>Turn a handful of captures into a shareable grid, or build a mosaic from your whole library.</p></div>
+      <div class="card reveal"><div class="ico">✏️</div><h3>Editor</h3><p>Annotate with movable text, blur or redact anything private, and trim clips or export them as a GIF.</p></div>
+      <div class="card reveal"><div class="ico">🎨</div><h3>Game colours</h3><p>Give each game its own accent colour, or let Hub pull a palette from your screenshots automatically.</p></div>
+      <div class="card reveal"><div class="ico">📓</div><h3>Play-time journal</h3><p>Your sessions laid out day by day, using the play time your Switch itself recorded.</p></div>
+      <div class="card reveal"><div class="ico">🏅</div><h3>Milestones</h3><p>Twenty-five of them, from your first hundred captures to long streaks and night-owl sessions.</p></div>
+      <div class="card reveal"><div class="ico">📅</div><h3>On this day</h3><p>Rediscover what you were playing on today's date in years past, and quiz yourself on the details.</p></div>
+      <div class="card reveal"><div class="ico">🛡️</div><h3>Spoiler protection</h3><p>Mark a game as a spoiler and its shots stay hidden from Guess games, reels, cards and videos.</p></div>
+      <div class="card reveal"><div class="ico">📱</div><h3>Installs like an app</h3><p>Add it to your home screen or desktop. Two layouts, Classic and Dock, with a bottom bar designed for phones.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="wrap center">
+    <span class="eyebrow">How it works</span>
+    <h2>Up and running in about a minute.</h2>
+    <p class="lead">No sign-up, no waiting for an upload, and no cloud to trust with your captures.</p>
+    <div class="steps" style="text-align:left">
+      <div class="step reveal"><h3>Load your SD card</h3><p>Choose your Album folder from your SD card or a USB export. Switch Hub reads the file names, works out the game and the date, and builds your gallery on the spot. Your files never leave the folder.</p></div>
+      <div class="step reveal"><h3>Share your link</h3><p>Copy your personal invite link and send it to a friend. When they open it, your browsers shake hands and connect directly to each other.</p></div>
+      <div class="step reveal"><h3>Hang out</h3><p>Browse each other's galleries, chat, call, vote on the best shot or start a game. Close the tab and the connection closes with it.</p></div>
+    </div>
+    <div class="tech" style="text-align:left">
+      <div class="reveal"><h4>Peer to peer by design</h4><p>Switch Hub uses direct browser-to-browser connections. A small introduction service helps two browsers find each other, then steps aside. Screenshots, clips and messages travel between you and your friend only.</p></div>
+      <div class="reveal"><h4>Your files stay yours</h4><p>The gallery reads from the folder you choose and holds files in memory while the page is open. Settings, friends and preferences are stored in your own browser.</p></div>
+      <div class="reveal"><h4>Works with what you already have</h4><p>Standard Switch captures, including clips, with the game database recognising hundreds of titles by their built-in ID. Missing one? Add it in a single line.</p></div>
+      <div class="reveal"><h4>Runs in a modern browser</h4><p>Chrome and Edge give you the full experience, including loading folders directly. Friends on other browsers can still join in and chat.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- TOUR -->
+<section id="tour" style="padding-top:30px">
+  <div class="wrap center">
+    <span class="eyebrow">Take a look</span>
+    <h2>See it in action.</h2>
+    <div class="tabs" role="tablist" aria-label="Screenshots">
+      <button class="tab" role="tab" aria-selected="true" data-i="0">Gallery</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="1">Viewer</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="2">Chat</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="3">Games</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="4">Year in Review</button>
+      <button class="tab" role="tab" aria-selected="false" data-i="5">Milestones</button>
+    </div>
+    <div class="tour">
+      <div class="frame" id="tour-frame"><div class="bar"><i></i><i></i><i></i><span id="tour-url">switchhub.app</span></div><img id="tour-img" src="leak/gallery.jpg" width="1440" height="900" alt=""></div>
+      <div class="cards" id="tour-cards" hidden></div>
+      <p class="cap" id="tour-cap"></p>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="plans">
+  <div class="wrap center">
+    <span class="eyebrow">Plans</span>
+    <h2>Pick the plan that fits your library.</h2>
+    <p class="lead">Start free and upgrade whenever your collection (or your ambitions) outgrow it. Every plan includes the full gallery and peer-to-peer privacy.</p>
+    <div class="toggle" role="group" aria-label="Billing period">
+      <button type="button" id="bill-m" aria-pressed="true">Monthly</button>
+      <button type="button" id="bill-y" aria-pressed="false">Yearly <em>Save 20%</em></button>
+    </div>
+
+    <div class="plans" style="text-align:left">
+      <article class="plan reveal">
+        <h3>Starter</h3><p class="tag">Everything you need to browse and share.</p>
+        <div class="price"><b>$0</b><span>forever</span></div><div class="price-note">No card required</div>
+        <ul>
+          <li>Full gallery, search and sorting</li><li>Up to 3 friends</li><li>Text chat and screenshot sharing</li><li>Guess the game</li><li>Year in Review card</li><li>Classic layout</li>
+        </ul>
+        <button class="btn ghost" data-reserve>Reserve a spot</button>
+      </article>
+
+      <article class="plan reveal">
+        <h3>Player</h3><p class="tag">For people who play with people.</p>
+        <div class="price"><b data-m="7.99" data-y="6.39">$7.99</b><span>/ month</span></div><div class="price-note" data-note></div>
+        <ul>
+          <li class="head">Everything in Starter, plus</li><li>Unlimited friends</li><li>Groups of up to 6</li><li>Voice calls and watch together</li><li>All three games with series tracking</li><li>Milestones and player card</li><li>Dock layout</li>
+        </ul>
+        <button class="btn ghost" data-reserve>Reserve a spot</button>
+      </article>
+
+      <article class="plan hot reveal">
+        <span class="badge">Most popular</span>
+        <h3>Pro</h3><p class="tag">The full Switch Hub experience.</p>
+        <div class="price"><b data-m="24.99" data-y="19.99">$24.99</b><span>/ month</span></div><div class="price-note" data-note></div>
+        <ul>
+          <li class="head">Everything in Player, plus</li><li>Groups of up to 12</li><li>Highlight reels in 1080p</li><li>Year in Review video in 1080p</li><li>Collage, mosaic and the full editor</li><li>Custom game colours and palettes</li><li>Fast-lane friend connections</li><li>Early access to new features</li>
+        </ul>
+        <button class="btn primary" data-reserve>Reserve a spot</button>
+      </article>
+
+      <article class="plan reveal">
+        <h3>Elite</h3><p class="tag">For collectors who treat every capture like a keepsake.</p>
+        <div class="price"><b data-m="299" data-y="239">$299</b><span>/ month</span></div><div class="price-note" data-note></div>
+        <ul>
+          <li class="head">Everything in Pro, plus</li><li>A personal onboarding call with a Hub specialist</li><li>Hand-tuned Year in Review intro for your library</li><li>Seasonal theme packs, delivered first</li><li>A private channel straight to the developer</li><li>Your name in the app's credits</li><li>A vote on every roadmap decision</li>
+        </ul>
+        <button class="btn ghost" data-reserve>Reserve a spot</button>
+      </article>
+
+      <article class="plan founder reveal">
+        <span class="badge">Limited to 500</span>
+        <h3>Founder's Lifetime</h3><p class="tag">Pay once. Never think about it again.</p>
+        <div class="price"><b>$9,999</b><span>one time</span></div><div class="price-note">Includes every future plan upgrade</div>
+        <ul>
+          <li class="head">Everything in Elite, for life</li><li>Numbered Founder badge on your profile and player card</li><li>A permanent place on the Founders' Wall</li><li>An annual 1:1 with the developer to shape what's next</li><li>You choose which games join the database each quarter</li><li>A handwritten thank-you note</li>
+        </ul>
+        <button class="btn ghost" data-reserve>Request an invitation</button>
+      </article>
+
+      <article class="plan black reveal">
+        <span class="badge">By invitation</span>
+        <h3>Obsidian</h3><p class="tag">An entirely private Switch Hub, built around you.</p>
+        <div class="price"><b>$2,499,999</b><span>/ year</span></div><div class="price-note">Billed annually · Subject to availability</div>
+        <ul>
+          <li class="head">Everything in Founder's Lifetime, plus</li><li>A dedicated screenshot archivist who curates your library</li><li>Your own private instance, named in your honour</li><li>A bespoke, orchestral-scored Year in Review film</li><li>Quarterly library reviews, in person, anywhere in the world</li><li>A custom game added to the database every month</li><li>Black-tie launch event for each new feature</li>
+        </ul>
+        <button class="btn ghost" data-reserve>Enquire about Obsidian</button>
+      </article>
+    </div>
+    <p class="fine">Prices in US dollars. Yearly billing applies to Player, Pro and Elite. Features and pricing are subject to change before launch.</p>
+
+    <div class="tablewrap reveal">
+      <table>
+        <thead><tr><th>Compare</th><th>Starter</th><th>Player</th><th>Pro</th><th>Elite</th><th>Founder's</th><th>Obsidian</th></tr></thead>
+        <tbody>
+          <tr><td>Gallery, search and albums</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+          <tr><td>Friends</td><td>3</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td><td>Unlimited</td></tr>
+          <tr><td>Group chat size</td><td class="n">–</td><td>6</td><td>12</td><td>12</td><td>12</td><td>12</td></tr>
+          <tr><td>Voice calls and watch together</td><td class="n">–</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+          <tr><td>Games and series tracking</td><td>1 game</td><td>All 3</td><td>All 3</td><td>All 3</td><td>All 3</td><td>All 3</td></tr>
+          <tr><td>Highlight reels</td><td class="n">–</td><td class="n">–</td><td>1080p</td><td>1080p</td><td>1080p</td><td>Cinema</td></tr>
+          <tr><td>Year in Review video</td><td class="n">–</td><td>720p</td><td>1080p</td><td>Custom intro</td><td>Custom intro</td><td>Full film</td></tr>
+          <tr><td>Custom game colours</td><td class="n">–</td><td class="n">–</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+          <tr><td>Direct line to the developer</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+          <tr><td>Your name in the credits</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+          <tr><td>Founders' Wall</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="y">✓</td><td class="y">✓</td></tr>
+          <tr><td>Personal screenshot archivist</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="y">✓</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="wrap center">
+    <span class="eyebrow">Questions</span>
+    <h2>Good questions, honest answers.</h2>
+    <div class="faq" style="text-align:left">
+      <details><summary>Are my screenshots uploaded anywhere?</summary><p>No. Switch Hub reads the folder you choose and keeps files in your browser's memory while the page is open. When you share something, it goes directly from your browser to your friend's.</p></details>
+      <details><summary>Do I need an account?</summary><p>No. Your name, avatar and friends list live in your own browser. Share your invite link and you're connected.</p></details>
+      <details><summary>Which browsers and devices work?</summary><p>Chrome and Edge on desktop support loading a folder directly. Friends on other browsers and phones can still connect, chat and browse what you share, and Switch Hub installs to your home screen like an app.</p></details>
+      <details><summary>How does the Year in Review video work?</summary><p>For a few days at the end of every year, Switch Hub offers to build a short video of your year from your own screenshots, with captions and a closing summary. It's rendered on your device, so nothing is uploaded.</p></details>
+      <details><summary>What happens if I change plans?</summary><p>You can move up or down at any time. Upgrades apply immediately, and downgrades take effect at the end of your billing period.</p></details>
+      <details><summary>What does Founder's Lifetime include?</summary><p>Every feature of Elite for as long as Switch Hub exists, every future plan upgrade at no extra cost, and a permanent place on the Founders' Wall. It's limited to 500 members.</p></details>
+      <details><summary>How do I get an Obsidian invitation?</summary><p>Obsidian is arranged personally. Use the enquiry button and a member of the team will be in touch if a place is available.</p></details>
+      <details><summary>Is Switch Hub affiliated with Nintendo?</summary><p>No. Switch Hub is an independent project. It works with screenshots and clips you've captured yourself on your own console.</p></details>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:20px">
+  <div class="wrap">
+    <div class="final reveal">
+      <h2>Ready to see your <span class="grad">best moments</span> in one place?</h2>
+      <p class="lead" style="margin-bottom:26px">Reserve your spot in the Founding Cohort and be first through the door.</p>
+      <button class="btn primary" data-reserve>Reserve your spot</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="row"><a href="#features">Features</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
+    <div>© 2026 Switch Hub. All rights reserved. Screenshots in this preview use made-up players. Features, plans and pricing are subject to change.</div>
+    <div>Switch Hub is an independent project and is not affiliated with, endorsed by or sponsored by Nintendo. Nintendo Switch is a trademark of Nintendo. Game titles and screenshots belong to their respective owners.</div>
+  </div>
+</footer>
+
+<dialog id="reserve">
+  <div style="font-size:2.6rem">🎟️</div>
+  <h3>You're on the list</h3>
+  <p>Reservations for the Founding Cohort are opening in waves. When your wave is ready, your invitation will find its way to you.</p>
+  <button class="btn primary" id="reserve-close">Got it</button>
+</dialog>
+
+<script>
+(function () {
+  // reservation dialog: collects nothing
+  var dlg = document.getElementById('reserve');
+  document.querySelectorAll('[data-reserve]').forEach(function (b) { b.addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }); });
+  document.getElementById('reserve-close').addEventListener('click', function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+  // billing toggle
+  var yearly = false, bm = document.getElementById('bill-m'), by = document.getElementById('bill-y');
+  function money(n) { return '$' + (n % 1 ? n.toFixed(2) : n.toLocaleString('en-US')); }
+  function paint() {
+    bm.setAttribute('aria-pressed', String(!yearly)); by.setAttribute('aria-pressed', String(yearly));
+    document.querySelectorAll('.price b[data-m]').forEach(function (b) {
+      var m = +b.dataset.m, y = +b.dataset.y; b.textContent = money(yearly ? y : m);
+      var note = b.closest('.plan').querySelector('[data-note]'); if (note) note.textContent = yearly ? 'Billed yearly at ' + money(Math.round(y * 12 * 100) / 100) : 'Billed monthly, cancel any time';
+    });
+  }
+  bm.addEventListener('click', function () { yearly = false; paint(); }); by.addEventListener('click', function () { yearly = true; paint(); }); paint();
+
+  // screenshot tour
+  var TOUR = [
+    { img: 'leak/gallery.jpg', url: 'switchhub.app', cap: 'Your whole library at a glance, with clips marked and games recognised automatically.' },
+    { img: 'leak/viewer.jpg', url: 'switchhub.app', cap: 'A distraction-free viewer with reactions, captions and one-tap sharing to your friends.' },
+    { img: 'leak/chat.jpg', url: 'switchhub.app', cap: 'Chat with replies, reactions and read receipts, right next to the gallery.' },
+    { img: 'leak/games.jpg', url: 'switchhub.app', cap: 'Best shot vote, Guess the game, Guess the date and Memory match, all one tap away.' },
+    { cards: ['leak/year-card.jpg', 'leak/player-card.jpg'], cap: 'Shareable cards for your year and your profile, drawn from your own captures.' },
+    { cards: ['leak/milestones.jpg'], cap: 'Twenty-five milestones, and a card to show every one you have unlocked.' }
+  ];
+  var tabs = [].slice.call(document.querySelectorAll('.tab')), frame = document.getElementById('tour-frame'), img = document.getElementById('tour-img'), cards = document.getElementById('tour-cards'), cap = document.getElementById('tour-cap');
+  function show(i) {
+    var t = TOUR[i]; tabs.forEach(function (b, k) { b.setAttribute('aria-selected', String(k === i)); });
+    if (t.cards) { frame.hidden = true; cards.hidden = false; cards.innerHTML = ''; t.cards.forEach(function (s) { var im = document.createElement('img'); im.src = s; im.alt = ''; cards.appendChild(im); }); }
+    else { cards.hidden = true; frame.hidden = false; img.src = t.img; }
+    cap.textContent = t.cap;
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { show(+b.dataset.i); }); }); show(0);
+
+  // gentle reveal on scroll
+  var els = [].slice.call(document.querySelectorAll('.reveal'));
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(function (e) { io.observe(e); });
+  } else els.forEach(function (e) { e.classList.add('in'); });
+})();
+</script>
+</body>
+</html>
