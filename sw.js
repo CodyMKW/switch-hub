@@ -3,8 +3,8 @@
 // still browse a locally loaded SD card without a connection). Strategy is
 // network-first with a cache fallback, so you always get the newest version
 // when online and never get stuck on a stale copy.
-const CACHE = 'switch-hub-v6';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'favicon.svg', 'game_ids.json'].concat(['mario', 'luigi', 'peach', 'yoshi', 'bowser', 'l', 'light', 'monica', 'amelia', 'jinshi', 'maomao', 'myne', 'tanya', 'ganon', 'kirby', 'link'].map((id) => 'Avatars/' + id + '.webp'));
+const CACHE = 'switch-hub-v7';
+const SHELL = ['./', 'index.html', 'app.html', 'notice.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'favicon.svg', 'game_ids.json'].concat(['mario', 'luigi', 'peach', 'yoshi', 'bowser', 'l', 'light', 'monica', 'amelia', 'jinshi', 'maomao', 'myne', 'tanya', 'ganon', 'kirby', 'link'].map((id) => 'Avatars/' + id + '.webp'));
 // The one cross-origin script the app needs to start (PeerJS).
 const CDN_ALLOW = ['https://unpkg.com/peerjs@'];
 
@@ -41,6 +41,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())))
+      .catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('app.html') : Response.error())))
   );
 });

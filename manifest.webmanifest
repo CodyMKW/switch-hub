@@ -2,7 +2,7 @@
   "name": "Switch Hub",
   "short_name": "Switch Hub",
   "description": "Browse your Nintendo Switch screenshots and clips, and share them with friends peer-to-peer.",
-  "start_url": "./",
+  "start_url": "app.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#18181c",

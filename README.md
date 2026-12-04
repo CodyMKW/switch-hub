@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://codymkw.github.io/switch-hub/"><b>Open Switch Hub</b></a> ·
+  <a href="https://codymkw.github.io/switch-hub/"><b>Home page</b></a> ·
+  <a href="https://codymkw.github.io/switch-hub/app.html"><b>Open the app</b></a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="https://github.com/CodyMKW/switch-hub/issues">Report a bug</a>
 </p>
@@ -59,7 +60,7 @@ It started life as two separate little tools (a gallery and a chat app) and got 
 
 ## Try it
 
-Open **[codymkw.github.io/switch-hub](https://codymkw.github.io/switch-hub/)**. There's nothing to install.
+Open **[codymkw.github.io/switch-hub](https://codymkw.github.io/switch-hub/)** for the home page, or go straight to the app at **[codymkw.github.io/switch-hub/app.html](https://codymkw.github.io/switch-hub/app.html)**. There's nothing to install. Older invite links that point at the home page still work: they are passed on to the app automatically.
 
 To load your own captures you need **Chrome, Edge or Opera on a desktop computer**, because reading a folder from your SD card relies on the File System Access API. Other browsers can still open the page, but the Load button stays disabled there.
 
@@ -129,7 +130,7 @@ First time here? A short tour walks you through the sidebar. You can replay it a
 
 ## Run it yourself
 
-Hub is plain HTML, CSS and JavaScript in a single `index.html`, with no build step and nothing to install. Serve the folder with any static server:
+Hub is plain HTML, CSS and JavaScript in a single `app.html` (the home page is `index.html`), with no build step and nothing to install. Serve the folder with any static server:
 
 ```bash
 git clone https://github.com/CodyMKW/switch-hub.git
@@ -141,7 +142,8 @@ Then open `http://localhost:8000`. Use `localhost` or HTTPS, because folder acce
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole app |
+| `index.html` | The home page |
+| `app.html` | The whole app |
 | `game_ids.json` | Title ID to game name list |
 | `sw.js`, `manifest.webmanifest` | Offline shell and install support |
 | `logo.png`, `favicon.svg`, `icon-*.png`, `og-image.png` | Logo, icons and the link-preview image |
