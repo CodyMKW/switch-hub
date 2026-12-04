@@ -62,6 +62,35 @@
         }
 
         .hidden { display: none !important; }
+        /* ---- Year in Review video promo (only exists while the limited-time window is open) ---- */
+        @keyframes yirvPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,159,28,0.55), 0 0 14px rgba(230,0,18,0.45); } 50% { box-shadow: 0 0 0 7px rgba(255,159,28,0), 0 0 22px rgba(255,159,28,0.7); } }
+        @keyframes yirvShine { to { background-position: 200% 0; } }
+        @keyframes yirvDrop { from { transform: translate(-50%, -140%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+        @keyframes yirvRise { from { transform: translateY(14px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+        .yirv-glow { animation: yirvPulse 2s ease-in-out infinite; background: linear-gradient(100deg,#e60012,#ff9f1c,#ffd23f,#ff9f1c,#e60012) !important; background-size: 200% 100% !important; color: #fff !important; border-color: transparent !important; font-weight: 800; }
+        .yirv-glow:not(.btn-save) { animation: yirvPulse 2s ease-in-out infinite, yirvShine 3.5s linear infinite; }
+        .yirv-banner { position: fixed; top: 10px; left: 50%; z-index: 900; width: min(600px, 94vw); display: flex; align-items: center; gap: .7rem; padding: .55rem .6rem .55rem .9rem; border-radius: 9999px; color: #fff; background: linear-gradient(100deg,#c4000f,#ff7a00,#ffb703,#ff7a00,#c4000f); background-size: 220% 100%; animation: yirvDrop .6s cubic-bezier(.2,1.1,.3,1) both, yirvShine 6s linear infinite; box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.35) inset; cursor: pointer; font-size: .86rem; }
+        .yirv-banner .yb-spark { font-size: 1.3rem; flex: 0 0 auto; }
+        .yirv-banner .yb-text { flex: 1 1 auto; min-width: 0; line-height: 1.25; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+        .yirv-banner .yb-text b { display: block; font-size: .92rem; }
+        .yirv-banner .yb-text span { opacity: .95; font-size: .78rem; }
+        .yirv-banner .yb-go { flex: 0 0 auto; background: #fff; color: #b00012; border: 0; border-radius: 9999px; padding: .4rem .9rem; font: inherit; font-weight: 800; cursor: pointer; }
+        .yirv-banner .yb-x { flex: 0 0 auto; background: rgba(0,0,0,.25); color: #fff; border: 0; border-radius: 50%; width: 1.7rem; height: 1.7rem; cursor: pointer; font-size: .8rem; }
+        .yirv-card { position: relative; overflow: hidden; margin: .4rem auto 1rem; width: min(560px, 100%); padding: 1rem 1.2rem; border-radius: 1rem; text-align: left; color: #fff; background: linear-gradient(110deg,#a8000e,#ff7a00 55%,#ffb703); box-shadow: 0 12px 34px rgba(230,0,18,.35), 0 0 0 1px rgba(255,255,255,.3) inset; animation: yirvRise .7s .15s both; display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+        .yirv-card .yc-big { font-size: 2.2rem; line-height: 1; }
+        .yirv-card .yc-txt { flex: 1 1 200px; } .yirv-card .yc-txt b { display: block; font-size: 1.05rem; } .yirv-card .yc-txt span { font-size: .85rem; opacity: .95; }
+        .yirv-card button { background: #fff; color: #b00012; border: 0; border-radius: 9999px; padding: .55rem 1.1rem; font: inherit; font-weight: 800; cursor: pointer; animation: yirvPulse 2s ease-in-out infinite; }
+        .yirv-reveal { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 16px; background: radial-gradient(circle at 50% 40%, #2a0a1e, #090a14 70%); animation: yirvRise .5s both; }
+        .yirv-reveal canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .yirv-reveal .yr-box { position: relative; z-index: 1; max-width: 520px; text-align: center; color: #fff; animation: yirvRise .9s .3s both; }
+        .yirv-reveal .yr-year { font-size: clamp(3.4rem, 15vw, 6.5rem); font-weight: 900; line-height: 1; letter-spacing: -.02em; background: linear-gradient(90deg,#ff3b4e,#ff9f1c,#ffd23f,#ff9f1c,#ff3b4e); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: yirvShine 4s linear infinite; }
+        .yirv-reveal h2 { margin: .3rem 0 .6rem; font-size: 1.5rem; }
+        .yirv-reveal p { margin: 0 0 1.2rem; color: #d6d9e6; line-height: 1.5; }
+        .yirv-reveal .yr-left { display: inline-block; margin-bottom: 1.1rem; padding: .25rem .8rem; border-radius: 9999px; background: rgba(255,255,255,.12); font-weight: 700; font-size: .85rem; }
+        .yirv-reveal button { font: inherit; border: 0; border-radius: 9999px; cursor: pointer; padding: .7rem 1.5rem; margin: .25rem; font-weight: 800; }
+        .yirv-reveal .yr-go { color: #fff; } .yirv-reveal .yr-later { background: rgba(255,255,255,.14); color: #fff; }
+        @media (prefers-reduced-motion: reduce) { .yirv-glow, .yirv-banner, .yirv-card, .yirv-card button, .yirv-reveal, .yirv-reveal .yr-box, .yirv-reveal .yr-year { animation: none !important; } }
+
         .flex { display: flex !important; }
         .flex-col { display: flex !important; flex-direction: column !important; }
         .opacity-0 { opacity: 0 !important; }
@@ -1217,6 +1246,7 @@
                 <svg class="wl-logo" viewBox="0 0 120 80" aria-hidden="true"><defs><filter id="wlglow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#wlglow)"><rect x="14" y="10" width="40" height="60" rx="16" fill="none" stroke="#00c3e3" stroke-width="5"/><rect x="66" y="10" width="40" height="60" rx="16" fill="none" stroke="#ff4554" stroke-width="5"/></g><circle cx="34" cy="28" r="6" fill="#00c3e3"/><circle cx="86" cy="52" r="6" fill="#ff4554"/><circle cx="34" cy="52" r="3" fill="#00c3e3" opacity=".6"/><circle cx="86" cy="28" r="3" fill="#ff4554" opacity=".6"/></svg>
                 <div class="wl-hello" id="wl-hello">Welcome to Switch Hub</div>
                 <p class="wl-sub" id="wl-sub">Load your SD card to browse your captures, or pick up a chat with a friend.</p>
+                <div id="wl-yirv" class="yirv-card hidden"></div>
                 <div class="wl-chips" id="wl-chips" style="display:none;"></div>
                 <div class="welcome-actions">
                     <button id="btn-welcome-load" class="btn-save" style="padding: 0.6rem 1.25rem;">📁 Load SD Card</button>
@@ -7664,9 +7694,75 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             }
             return out.sort((a, b) => mediaSortTime(a) - mediaSortTime(b));
         }
+        function yirvLeftText(ev) { return ev.preview ? 'Preview mode' : ev.daysLeft <= 1 ? 'Last day!' : `${ev.daysLeft} days left`; }
+        const yirvTodayKey = () => 'switch_hub_yirv_banner_x_' + new Date().toISOString().slice(0, 10);
         function yirvRefreshButtons() {
-            const on = !!yirvEvent();
-            ['btn-yirv', 'btn-welcome-yirv'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.toggle('hidden', !on); });
+            const ev = yirvEvent(), on = !!ev;
+            ['btn-yirv', 'btn-welcome-yirv'].forEach(id => { const b = document.getElementById(id); if (b) { b.classList.toggle('hidden', !on); b.classList.toggle('yirv-glow', on); } });
+            if (!document.title.startsWith('🎆') && on) document.title = '🎆 ' + document.title; else if (!on && document.title.startsWith('🎆 ')) document.title = document.title.slice(3);
+            // big card on the welcome screen
+            const wc = document.getElementById('wl-yirv');
+            if (wc) {
+                wc.classList.toggle('hidden', !on); wc.textContent = '';
+                if (on) {
+                    wc.appendChild(el('div', 'yc-big', '🎆'));
+                    const t = el('div', 'yc-txt'); t.appendChild(el('b', '', `Your ${ev.year} Year in Review video is ready`)); t.appendChild(el('span', '', `A video of your year, made from your screenshots. ${yirvLeftText(ev)}.`)); wc.appendChild(t);
+                    const b = el('button', '', 'Make my video'); b.type = 'button'; b.addEventListener('click', openYirv); wc.appendChild(b);
+                }
+            }
+            // floating banner across the whole app
+            let bn = document.getElementById('yirv-banner');
+            let dismissed = false; try { dismissed = sessionStorage.getItem(yirvTodayKey()) === '1'; } catch (e) {}
+            if (!on || dismissed) { if (bn) bn.remove(); return; }
+            if (!bn) {
+                bn = el('div', 'yirv-banner'); bn.id = 'yirv-banner'; bn.setAttribute('role', 'button'); bn.tabIndex = 0;
+                bn.appendChild(el('span', 'yb-spark', '🎆'));
+                const t = el('div', 'yb-text'); t.appendChild(el('b', '', '')); t.appendChild(el('span', '', '')); bn.appendChild(t);
+                const go = el('button', 'yb-go', 'Make it'); go.type = 'button'; bn.appendChild(go);
+                const x = el('button', 'yb-x', '✕'); x.type = 'button'; x.title = 'Hide for today'; x.setAttribute('aria-label', 'Hide for today'); bn.appendChild(x);
+                bn.addEventListener('click', (e) => { if (e.target === x) { try { sessionStorage.setItem(yirvTodayKey(), '1'); } catch (er) {} bn.remove(); return; } openYirv(); });
+                bn.addEventListener('keydown', (e) => { if (e.key === 'Enter') openYirv(); });
+                document.body.appendChild(bn);
+            }
+            bn.querySelector('b').textContent = `Your ${ev.year} Year in Review video is ready!`;
+            bn.querySelector('.yb-text span').textContent = `Limited time · ${yirvLeftText(ev)}`;
+        }
+        // The first time the window is open for a year: a full-screen reveal with fireworks.
+        function yirvReveal(ev) {
+            if (document.getElementById('yirv-reveal')) return;
+            const root = el('div', 'yirv-reveal'); root.id = 'yirv-reveal'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Your Year in Review video is ready');
+            const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); root.appendChild(cv);
+            const box = el('div', 'yr-box');
+            box.appendChild(el('div', 'yr-year', String(ev.year))); box.appendChild(el('h2', '', 'Your Year in Review is ready 🎆'));
+            box.appendChild(el('p', '', `A video of your ${ev.year}, made right here from your own screenshots. Nothing is uploaded, and it is only around for a few days.`));
+            box.appendChild(el('div', 'yr-left', '⏳ ' + yirvLeftText(ev) + (ev.preview ? '' : ` · until ${ev.ends.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}`)));
+            box.appendChild(document.createElement('br'));
+            const go = el('button', 'yr-go yirv-glow', '🎞️ Make my video'), later = el('button', 'yr-later', 'Maybe later');
+            go.type = 'button'; later.type = 'button'; box.appendChild(go); box.appendChild(later); root.appendChild(box); document.body.appendChild(root);
+            let raf = 0, stopped = false;
+            const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const close = () => { stopped = true; cancelAnimationFrame(raf); root.remove(); document.removeEventListener('keydown', onKey); };
+            const onKey = (e) => { if (e.key === 'Escape') close(); };
+            document.addEventListener('keydown', onKey);
+            go.addEventListener('click', () => { close(); openYirv(); }); later.addEventListener('click', close);
+            go.focus();
+            if (reduce) return;
+            const ctx = cv.getContext('2d'); let W = 0, H = 0;
+            const fit = () => { W = cv.width = root.clientWidth; H = cv.height = root.clientHeight; }; fit(); window.addEventListener('resize', fit);
+            const parts = [], COLORS = ['#ff3b4e', '#ff9f1c', '#ffd23f', '#00c3e3', '#8b7bff', '#ffffff'];
+            const burst = () => { const x = W * (0.15 + Math.random() * 0.7), y = H * (0.12 + Math.random() * 0.4), c = COLORS[Math.floor(Math.random() * COLORS.length)], n = 56;
+                for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, v = 1.5 + Math.random() * 3.2; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c }); } };
+            let last = performance.now(), next = 0; burst();
+            const tick = (now) => {
+                if (stopped) return; const dt = Math.min(0.05, (now - last) / 1000); last = now;
+                if (!document.getElementById('yirv-reveal')) { window.removeEventListener('resize', fit); return; }
+                next -= dt; if (next <= 0) { burst(); next = 0.55 + Math.random() * 0.7; }
+                ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
+                for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.vy += 2.2 * dt; p.vx *= 0.992; p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.life -= dt * 0.55;
+                    if (p.life <= 0) { parts.splice(i, 1); continue; } ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 6.283); ctx.fill(); }
+                ctx.globalAlpha = 1; raf = requestAnimationFrame(tick);
+            };
+            raf = requestAnimationFrame(tick);
         }
         function openYirv() {
             const ev = yirvEvent(); if (!ev) { showToast('The Year in Review video is only available for a few days at the end of each year.', 'yellow', 5000); yirvRefreshButtons(); return; }
@@ -7729,7 +7825,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         setTimeout(() => {
             try {
                 yirvRefreshButtons(); const ev = yirvEvent();
-                if (ev && !ev.preview) { const k = 'switch_hub_yirv_seen_' + ev.year; if (localStorage.getItem(k) !== '1') { localStorage.setItem(k, '1'); showToast(`🎆 Your ${ev.year} Year in Review video is ready for a few days. Tap "Year video".`, 'purple', 9000); } }
+                if (ev) { const k = 'switch_hub_yirv_seen_' + ev.year; if (ev.preview || localStorage.getItem(k) !== '1') { if (!ev.preview) localStorage.setItem(k, '1'); yirvReveal(ev); } }
             } catch (e) {}
         }, 2500);
         setInterval(() => { try { yirvRefreshButtons(); } catch (e) {} }, 600000);

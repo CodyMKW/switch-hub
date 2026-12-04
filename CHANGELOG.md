@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.33.0] - 2026-12-04
+
+### Added
+- **The Year in Review video is now announced properly while it's available.** All of this appears only during the limited-time window and disappears when it closes:
+  - A full-screen reveal with fireworks the first time you open Hub in the window ("Your Year in Review is ready"), with a days-left badge, **Make my video** and **Maybe later** (Escape also closes it). It plays once per year.
+  - A glowing, animated banner across the top of every screen with a **Make it** button and a countdown ("3 days left", "Last day!"). The ✕ hides it for the rest of the day.
+  - A big card on the welcome screen, glowing "Year video" buttons in the sidebar and welcome screen, and a 🎆 in the browser tab title.
+  - Works in both layouts. With reduced motion turned on, the fireworks and glow are switched off.
+
 ## [1.32.2] - 2026-12-03
 
 ### Changed
