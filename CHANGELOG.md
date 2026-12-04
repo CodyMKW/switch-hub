@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.34.4] - 2026-12-04
+
+### Fixed
+- **Highlight Reel:** clips could come out choppy (a few frames a second) on computers that encode slowly, because the clip kept playing in real time while frames were being made and the ones in between were lost. The maker now notices the first skipped frame and switches to going through the clip one frame at a time, so every frame is kept and the video stays smooth. Rendering is slower on those computers, but the result isn't laggy.
+
 ## [1.34.3] - 2026-12-04
 
 ### Fixed
