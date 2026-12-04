@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.34.0] - 2026-12-04
+
+### Added
+- **A proper home page.** The front door of the site (`index.html`) is now a home page that explains Switch Hub: what it does, how it works, screenshots of the gallery, chat, games and cards, how to get started, a "What's new" section that reads the latest entries from this changelog, and an FAQ. Its **Open Switch Hub** buttons lead to the app. It follows the same notice page as the app, so a maintenance or shutdown notice covers it too.
+
+### Changed
+- **The app moved to `app.html`.** Everything works exactly as before; only the address changed. Your friends, chats and settings are untouched. Invite links you make now point at `app.html`, and old invite links (which point at the home address) are passed straight on to the app. Discord sign-in now returns to `/app` (the address registered in the Discord developer portal). The installed app now opens `app.html` directly.
+
 ## [1.33.1] - 2026-12-04
 
 ### Fixed

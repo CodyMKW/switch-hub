@@ -1,4 +1,4 @@
-/* Switch Hub notice page. Used by index.html (reads status.json) and by notice-manager.html (live preview).
+/* Switch Hub notice page. Used by index.html (the home page) and app.html (both read status.json) and by notice-manager.html (live preview).
    status.json "mode": off (default, does nothing) | maintenance | shutdown | nintendo | legal. */
 (function () {
   var VARIANTS = {
