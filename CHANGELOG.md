@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.34.2] - 2026-12-04
+
+### Fixed
+- **Home page tour:** after opening the Year in Review or Milestones tab, the card pictures stayed on screen under the Gallery, Viewer, Chat and Games tabs. They now disappear when you switch back.
+
 ## [1.34.1] - 2026-12-04
 
 ### Fixed
