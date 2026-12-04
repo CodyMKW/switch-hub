@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.32.0] - 2026-12-03
+
+### Added
+- **🎆 Year in Review video (limited time).** From 26 December until the end of 2 January, Hub offers a short video of your year: a title card, up to 12 of your screenshots from that year (spread across the months, favouring your Best-of shots, never spoiler-marked games) with game and date captions, and a closing "That was 2026" card with your totals. It is made in your browser from your own screenshots, so nothing is uploaded, and you can save it or send it to a friend. A "Year video" button (in the sidebar, on the welcome screen and in the Ctrl+K search) and a one-time toast appear when the window opens, show how many days are left, and disappear when it closes. The next one opens at the end of the next year.
+- To try it any time, add `?preview-yirv=2026` to the address. The dates are two constants at the top of that section of the code.
+
+### Changed
+- The highlight reel renderer can now draw a plain text card as one of its items (used for the closing card).
+
 ## [1.31.0] - 2026-12-03
 
 ### Added
