@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.34.3] - 2026-12-04
+
+### Fixed
+- **Highlight Reel:** a clip could stop the render with "Rendering stalled" even though the tab was in front. If the browser stops sending frames while a clip plays, the maker now carries on by stepping through that clip frame by frame instead of giving up. It is a little slower but it finishes, and the rest of the reel uses that method too. A frame that simply takes a while to encode no longer counts as a stall either.
+
 ## [1.34.2] - 2026-12-04
 
 ### Fixed
