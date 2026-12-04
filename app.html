@@ -10052,9 +10052,9 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
 
         // ---- OAuth -----------------------------------------------------------------
-        // Discord sends you back to the site's front door (the home page), which hands the login on to this page. The address must stay exactly
-        // what is registered with Discord, so it is the folder, never app.html.
-        function dcRedirectUri() { return location.origin + location.pathname.replace(/[^/]*$/, ''); }
+        // Discord sends you back to <folder>/app (GitHub Pages serves that as app.html). It must match, character for character, the
+        // redirect address registered in the Discord developer portal, so it is built the same way wherever this page was opened from.
+        function dcRedirectUri() { return location.origin + location.pathname.replace(/[^/]*$/, '') + 'app'; }
         function dcStartAuth() {
             if (!dcConfigured()) { showToast('Set DISCORD_APP_ID and DISCORD_WORKER_URL near the top of the Discord section first.', 'yellow', 6000); return; }
             const state = 'dc_' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
