@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.9] - 2026-12-05
+
+### Fixed
+- **Video rendering on slow computers:** rendering a Year in Review video or a highlight reel was much slower while the tab was in front than when you switched away. The blurred glass effects and animations on the page behind the render window were using up the processor. They now switch off while a video renders (and back on afterwards), and the progress bar repaints less often. In a test, the same render took about 20 seconds instead of 34.
+
 ## [1.35.8] - 2026-12-05
 
 ### Added
