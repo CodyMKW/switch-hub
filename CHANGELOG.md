@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.3] - 2026-12-05
+
+### Added
+- One more game in the database: Road 96.
+
 ## [1.35.2] - 2026-12-04
 
 ### Changed
