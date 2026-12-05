@@ -165,6 +165,9 @@
   .news { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 38px; text-align: left; } @media (max-width: 900px) { .news { grid-template-columns: 1fr; } }
   .news-card { padding: 22px 24px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
   .news-h { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 14px; align-items: baseline; } .news-h b { font-size: 1.05rem; } .news-h span { color: var(--faint); font-size: .8rem; }
+  .news-list li { font-size: .9rem; line-height: 1.5; } .news-list li b { display: block; color: #fff; margin-bottom: 3px; } .news-list li span.nb { display: block; color: var(--dim); }
+  .news-tag { display: inline-block; font-style: normal; font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cyan); border: 1px solid rgba(0,195,227,.4); border-radius: 6px; padding: 1px 6px; margin-right: 7px; vertical-align: 2px; }
+  .news-more { margin: 12px 0 0; color: var(--faint); font-size: .8rem; }
   .final { text-align: center; padding: 70px 24px; border-radius: 28px; border: 1px solid var(--line); background: radial-gradient(500px 240px at 20% 0, rgba(0,195,227,.2), transparent), radial-gradient(500px 240px at 90% 100%, rgba(255,64,87,.2), transparent), var(--panel); }
   .final h2 { margin-bottom: 14px; }
   footer { padding: 44px 0 60px; color: var(--faint); font-size: .82rem; border-top: 1px solid var(--line); margin-top: 40px; }
@@ -427,18 +430,32 @@
   tabs.forEach(function (b) { b.addEventListener('click', function () { show(+b.dataset.i); }); }); show(0);
 
 
-  // "What's new": the three newest changelog entries
+  // "What's new": the three newest changelog entries, with each item's headline and explanation
   fetch('CHANGELOG.md', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (md) {
     var parts = md.split(/^## \[/m).slice(1, 4); if (!parts.length) return;
     var box = document.getElementById('news'), first = true;
     var clean = function (t) { return t.replace(/\*\*/g, '').replace(/`/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim(); };
     parts.forEach(function (p) {
       var m = p.match(/^([^\]]+)\]\s*-\s*([^\n]+)/); if (!m) return;
-      var items = [], re = /^- (.+)$/gm, mm;
-      while ((mm = re.exec(p)) && items.length < 4) { var line = mm[1], b = line.match(/^\*\*(.+?)\*\*/); var t = clean(b ? b[1] : line.split(/(?<=[.!?])\s/)[0]); t = t.replace(/[.:]$/, ''); if (t.length > 110) t = t.slice(0, 107) + '…'; if (t) items.push(t); }
+      // each bullet keeps its bold headline and the explanation after it, with the section it sits under (Added, Fixed, ...)
+      var items = [], total = 0, tag = '', re = /^(?:### (.+)|- (.+))$/gm, mm;
+      var cut = function (t, max) { if (t.length <= max) return t; var c = t.slice(0, max), i = Math.max(c.lastIndexOf('. '), c.lastIndexOf('! '), c.lastIndexOf('? ')); return i > max * 0.55 ? c.slice(0, i + 1) : c.replace(/\s+\S*$/, '') + '…'; };
+      while ((mm = re.exec(p))) {
+        if (mm[1]) { tag = mm[1].trim(); continue; }
+        total++; if (items.length >= 4) continue;
+        var line = mm[2], b = line.match(/^\*\*(.+?)\*\*\s*(.*)$/), head = '', body = '';
+        if (b) { head = clean(b[1]).replace(/[:.]$/, ''); body = clean(b[2]); } else body = clean(line);
+        body = cut(body, 190); items.push({ tag: tag, head: head, body: body.charAt(0).toUpperCase() + body.slice(1) });
+      }
       var card = document.createElement('div'); card.className = 'news-card';
       var h = document.createElement('div'); h.className = 'news-h'; var v = document.createElement('b'); v.textContent = 'Version ' + m[1]; var d = document.createElement('span'); d.textContent = m[2].trim(); h.appendChild(v); h.appendChild(d); card.appendChild(h);
-      var ul = document.createElement('ul'); ul.className = 'ticks'; items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }); card.appendChild(ul); box.appendChild(card);
+      var ul = document.createElement('ul'); ul.className = 'ticks news-list';
+      items.forEach(function (it) { var li = document.createElement('li');
+        var hb = document.createElement('b'); if (it.tag) { var tg = document.createElement('em'); tg.className = 'news-tag'; tg.textContent = it.tag; hb.appendChild(tg); } hb.appendChild(document.createTextNode(it.head || it.body)); li.appendChild(hb);
+        if (it.head && it.body) { var sp = document.createElement('span'); sp.className = 'nb'; sp.textContent = it.body; li.appendChild(sp); } ul.appendChild(li); });
+      card.appendChild(ul);
+      if (total > items.length) { var more = document.createElement('p'); more.className = 'news-more'; more.textContent = '+ ' + (total - items.length) + ' more in the changelog'; card.appendChild(more); }
+      box.appendChild(card);
       if (first) { first = false; var ver = document.getElementById('ver'); if (ver) ver.textContent = '· v' + m[1]; }
     });
     if (box.children.length) document.getElementById('new').hidden = false;
