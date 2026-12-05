@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.1] - 2026-12-04
+
+### Added
+- **Year in Review video:** a file size choice. It now defaults to "Under 20 MB (fits Discord)", which holds the whole video to about 18 MB so it can be uploaded to Discord for free. The screenshots still look sharp since they barely move. "Best quality (large file)" keeps the old, much bigger version (about 60 MB).
+
 ## [1.35.0] - 2026-12-04
 
 ### Changed
