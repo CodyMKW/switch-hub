@@ -3567,6 +3567,40 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
         // video: { codec: 'V_VP8'|'V_VP9', width, height, frames: [{ t (ms), data, key }] }
         // audio: null or { channels, rate, preSkip, head (OpusHead bytes), packets: [{ t (ms), data }] }
+        // A small MP4 writer for H.264 video (no audio), with the index at the front so it plays and sends anywhere.
+        function writeMp4(video, durationMs) {
+            const enc = new TextEncoder();
+            const cat = (...parts) => { const list = parts.flat(); let n = 0; for (const x of list) n += x.length; const out = new Uint8Array(n); let o = 0; for (const x of list) { out.set(x, o); o += x.length; } return out; };
+            const u32 = (n) => Uint8Array.of((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255), u16 = (n) => Uint8Array.of((n >>> 8) & 255, n & 255), zero = (n) => new Uint8Array(n);
+            const box = (type, ...kids) => { const body = cat(...kids); return cat(u32(8 + body.length), enc.encode(type), body); };
+            const full = (type, flags, ...kids) => box(type, u32(flags), ...kids);
+            const TS = 90000, frames = video.frames, n = frames.length;
+            const deltas = frames.map((f, i) => Math.max(1, Math.round(((i + 1 < n ? frames[i + 1].t : f.t + (frames[i - 1] ? f.t - frames[i - 1].t : 40)) - f.t) * TS / 1000)));
+            const dur = deltas.reduce((a, b) => a + b, 0);
+            const runs = []; deltas.forEach((d) => { const l = runs[runs.length - 1]; if (l && l[1] === d) l[0]++; else runs.push([1, d]); });
+            const matrix = cat(u32(0x10000), zero(12), u32(0x10000), zero(12), u32(0x40000000));
+            const buildMoov = (dataOffset) => box('moov',
+                full('mvhd', 0, zero(8), u32(TS), u32(dur), u32(0x10000), u16(0x100), zero(10), matrix, zero(24), u32(2)),
+                box('trak',
+                    full('tkhd', 3, zero(8), u32(1), zero(4), u32(dur), zero(8), zero(4), zero(4), matrix, u32(video.width << 16), u32(video.height << 16)),
+                    box('mdia',
+                        full('mdhd', 0, zero(8), u32(TS), u32(dur), u16(0x55C4), u16(0)),
+                        full('hdlr', 0, zero(4), enc.encode('vide'), zero(12), enc.encode('VideoHandler\0')),
+                        box('minf',
+                            full('vmhd', 1, zero(8)),
+                            box('dinf', full('dref', 0, u32(1), full('url ', 1))),
+                            box('stbl',
+                                full('stsd', 0, u32(1), box('avc1', zero(6), u16(1), zero(16), u16(video.width), u16(video.height), u32(0x480000), u32(0x480000), zero(4), u16(1), zero(32), u16(0x18), u16(0xFFFF), box('avcC', video.description))),
+                                full('stts', 0, u32(runs.length), ...runs.map(r => cat(u32(r[0]), u32(r[1])))),
+                                full('stss', 0, u32(frames.filter(f => f.key).length), ...frames.map((f, i) => f.key ? u32(i + 1) : new Uint8Array(0))),
+                                full('stsc', 0, u32(1), u32(1), u32(n), u32(1)),
+                                full('stsz', 0, u32(0), u32(n), ...frames.map(f => u32(f.data.length))),
+                                full('stco', 0, u32(1), u32(dataOffset)))))));
+            const ftyp = box('ftyp', enc.encode('isom'), u32(512), enc.encode('isomiso2avc1mp41'));
+            const moovLen = buildMoov(0).length, dataOffset = ftyp.length + moovLen + 8;
+            return new Blob([ftyp, buildMoov(dataOffset), u32(8 + frames.reduce((a, f) => a + f.data.length, 0)), enc.encode('mdat'), ...frames.map(f => f.data)], { type: 'video/mp4' });
+        }
+
         function writeWebm(video, audio, durationMs) {
             const info = ebmlEl([0x15, 0x49, 0xA9, 0x66], ebmlCat([
                 ebmlUint([0x2A, 0xD7, 0xB1], 1000000),
@@ -6537,10 +6571,47 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             // ---- encode ----
             // Several encoders work at the same time, each on its own stretch of the video, and the pieces are joined at the end. Encoding is
             // what takes the time, so this uses more of the computer's cores. The picture is the same as with one encoder.
-            const K = enc.hw ? 1 : Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2))); // one hardware encoder is already fast, and they only allow a few at a time
+            // On a slow computer (a Chromebook, say) VP9 can take ages. So time a few frames with it first, and if it is slow and H.264 (which
+            // many computers do in hardware) is much quicker, make an MP4 with H.264 instead. Fast computers keep VP9, which looks a little better.
+            let kind = 'vp9', useCfg = enc.cfg, h264Desc = null;
+            if (hardware && typeof VideoEncoder !== 'undefined') {
+                try {
+                    o.onStatus && o.onStatus('Checking how fast this computer can encode...');
+                    const bitrate = enc.cfg.bitrate; let h264 = null;
+                    for (const accel of ['prefer-hardware', 'prefer-software']) { // the computer's video chip if it has one, else the browser's own H.264
+                        for (const codec of ['avc1.640028', 'avc1.4D0028', 'avc1.42001F']) {
+                            const cfg = { codec, width: W, height: H, bitrate, framerate: fps, latencyMode: 'quality', hardwareAcceleration: accel, bitrateMode: 'constant', avc: { format: 'avc' } };
+                            let ok = false; try { ok = (await VideoEncoder.isConfigSupported(cfg)).supported; } catch (e) {}
+                            if (ok) { h264 = cfg; break; }
+                        }
+                        if (h264) break;
+                    }
+                    if (h264) {
+                        const warm = 4, count = 20, test = [];
+                        for (let k = 0; k < warm + count; k++) { drawIntro(0.8 + k * 0.1); test.push(new VideoFrame(cv, { timestamp: Math.round(k * 1e6 / fps) })); }
+                        const probe = async (cfg) => {
+                            let err = null; const e = new VideoEncoder({ output: () => {}, error: (er) => { err = er; } });
+                            try {
+                                e.configure(cfg);
+                                for (let k = 0; k < warm; k++) { const c = test[k].clone(); e.encode(c, { keyFrame: k === 0 }); c.close(); }
+                                await e.flush(); const t0 = performance.now();
+                                for (let k = warm; k < warm + count; k++) { const c = test[k].clone(); e.encode(c, { keyFrame: false }); c.close(); while (e.encodeQueueSize > 3) await new Promise(r => setTimeout(r, 2)); }
+                                await e.flush(); if (err) return Infinity; return (performance.now() - t0) / count;
+                            } catch (er) { return Infinity; } finally { try { e.close(); } catch (er) {} }
+                        };
+                        const vp9ms = await probe(enc.cfg);
+                        let h264ms = Infinity; if (vp9ms > 30) h264ms = await probe(h264); // a quick computer never needs the other one
+                        console.info(`Year video encoder test: VP9 ${vp9ms.toFixed(1)} ms/frame, H.264 ${h264ms.toFixed(1)} ms/frame`);
+                        test.forEach(f => f.close());
+                        if (vp9ms > 30 && h264ms * 1.8 < vp9ms) { kind = 'h264'; useCfg = h264; }
+                    }
+                } catch (e) { console.warn('Encoder test failed, using the standard one:', e); }
+            }
+            o.onStatus && o.onStatus(kind === 'h264' ? "Rendering with this computer's fast video encoder (saves as MP4)..." : 'Rendering...');
+            const K = (enc.hw || kind === 'h264') ? 1 : Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2))); // one hardware encoder is already fast, and they only allow a few at a time
             const blockLen = Math.ceil(frameTotal / K), pieces = Array.from({ length: K }, () => []), lastKey = new Array(K).fill(-999);
             let encError = null;
-            const encs = Array.from({ length: K }, (_, b) => { const e = new VideoEncoder({ output: (chunk) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); pieces[b].push({ t: chunk.timestamp / 1000, data: d, key: chunk.type === 'key' }); }, error: (er) => { encError = er; } }); e.configure(enc.cfg); return e; });
+            const encs = Array.from({ length: K }, (_, b) => { const e = new VideoEncoder({ output: (chunk, meta) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); if (meta && meta.decoderConfig && meta.decoderConfig.description && !h264Desc) h264Desc = new Uint8Array(meta.decoderConfig.description instanceof ArrayBuffer ? meta.decoderConfig.description : meta.decoderConfig.description.buffer.slice(meta.decoderConfig.description.byteOffset, meta.decoderConfig.description.byteOffset + meta.decoderConfig.description.byteLength)); pieces[b].push({ t: chunk.timestamp / 1000, data: d, key: chunk.type === 'key' }); }, error: (er) => { encError = er; } }); e.configure(useCfg); return e; });
             const closeAll = () => { for (const e of encs) { try { e.close(); } catch (er) {} } };
             const pushFrame = async (b, T, f) => {
                 const venc = encs[b], vf = new VideoFrame(cv, { timestamp: Math.round(T * 1e6) }); const key = T - lastKey[b] >= 2; if (key) lastKey[b] = T;
@@ -6582,6 +6653,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (encError) throw encError;
             o.onProgress && o.onProgress(0.98);
             const frames = [].concat(...pieces);
+            if (kind === 'h264' && h264Desc) return writeMp4({ width: W, height: H, frames, description: h264Desc }, total * 1000);
             return writeWebm({ codec: enc.id, width: W, height: H, frames }, null, total * 1000);
         }
 
@@ -8028,7 +8100,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const preview = document.createElement('video'); preview.controls = true; preview.style.cssText = 'width:100%;max-height:40vh;background:#000;border-radius:0.5rem;display:none;'; card.appendChild(preview);
             const actions = el('div', 'tool-bar'); card.appendChild(actions);
             let busy = false, cancelled = false, outBlob = null;
-            const fname = () => `year-in-review-${ev.year}.webm`;
+            const fname = () => `year-in-review-${ev.year}.${outBlob && outBlob.type === 'video/mp4' ? 'mp4' : 'webm'}`;
             const renderBtn = toolBtn('🎞️ Make my video', async () => {
                 if (busy) return;
                 if (!yirvEvent()) { showToast('The Year in Review video window has just closed.', 'yellow'); close(); yirvRefreshButtons(); return; }
@@ -8037,14 +8109,14 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 prog.style.display = 'block'; progFill.style.width = '0%'; status.textContent = 'Rendering...';
                 try {
                     const st = computeStats(yearItems);
-                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, height: +resSel.value, maxMB: +sizeSel.value, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
+                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, height: +resSel.value, maxMB: +sizeSel.value, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }
                 window.removeEventListener('beforeunload', leaveGuard); busy = false; renderBtn.disabled = false; shuf.disabled = false; cancelBtn.textContent = 'Close';
             }, 'tool-btn primary');
             const saveBtn = toolBtn('⬇ Save video', () => { if (outBlob) downloadBlob(outBlob, fname()); });
-            const sendBtn = toolBtn('💬 Send to chat', () => { if (outBlob) { const f = new File([outBlob], fname(), { type: 'video/webm' }); close(); stageFileForFriend(f, 'Year in Review video'); } });
+            const sendBtn = toolBtn('💬 Send to chat', () => { if (outBlob) { const f = new File([outBlob], fname(), { type: outBlob.type || 'video/webm' }); close(); stageFileForFriend(f, 'Year in Review video'); } });
             saveBtn.disabled = true; sendBtn.disabled = true;
             const cancelBtn = toolBtn('Close', () => { if (busy) { cancelled = true; return; } if (preview.src) URL.revokeObjectURL(preview.src); close(); });
             actions.appendChild(renderBtn); actions.appendChild(saveBtn); actions.appendChild(sendBtn); actions.appendChild(cancelBtn);

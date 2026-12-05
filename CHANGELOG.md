@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.8] - 2026-12-05
+
+### Added
+- **Year in Review video on slow computers (Chromebooks):** before rendering, the maker now times a few frames on your computer. If the normal video encoder (VP9) is slow and H.264, which many Chromebooks do in dedicated hardware, is much faster, it renders with H.264 and saves an **MP4** instead of a WebM. MP4 also plays and uploads everywhere, Discord on phones included. Fast computers are unchanged and still make the slightly sharper WebM. The status line says which one it picked, and the browser console (F12) shows the timing result.
+
 ## [1.35.7] - 2026-12-05
 
 ### Added
