@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.4] - 2026-12-05
+
+### Changed
+- **Home page, What's new:** the three version cards now show more of each changelog entry. Every item has its section tag (Added, Fixed, Changed), its headline, and the explanation under it, up to four items per card, with a "+ N more in the changelog" note when there are more. Before it only showed the first few words of each.
+
 ## [1.35.3] - 2026-12-05
 
 ### Added
