@@ -503,6 +503,9 @@
         .journal-row .j-name { font-weight: 800; color: white; font-size: 0.9rem; }
         .journal-row .j-meta { font-size: 0.72rem; color: var(--switch-muted); margin: 0.1rem 0 0.3rem; }
         .journal-row textarea { width: 100%; background: var(--switch-light); color: white; border: 1px solid rgba(77,77,77,0.6); border-radius: 0.4rem; padding: 0.3rem 0.5rem; font-size: 0.78rem; resize: vertical; min-height: 2.2rem; font-family: inherit; }
+        /* While a video is rendering, the page behind it stops doing expensive work (blurred glass, animations), so slower computers give the render all their power. Hiding the tab used to make it faster for the same reason. */
+        .rendering-video *, .rendering-video *::before, .rendering-video *::after { animation: none !important; transition: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        .rendering-video .tool-modal, .rendering-video .layout-dock .tool-modal { background: rgb(8,9,16) !important; }
         .progress-line { height: 6px; background: rgba(255,255,255,0.12); border-radius: 9999px; overflow: hidden; }
         .progress-line > div { height: 100%; width: 0%; background: var(--switch-cyan); transition: width 0.15s; }
         .stats-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
@@ -6724,8 +6727,9 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 busy = true; cancelled = false; outBlob = null; preview.style.display = 'none'; renderBtn.disabled = true; cancelBtn.textContent = 'Cancel render';
                 const leaveGuard = (ev) => { ev.preventDefault(); ev.returnValue = ''; };
                 window.addEventListener('beforeunload', leaveGuard); // refreshing or closing mid-render asks first
+                document.documentElement.classList.add('rendering-video');
                 let wake = null; try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
-                const releaseGuards = () => { window.removeEventListener('beforeunload', leaveGuard); try { wake && wake.release(); } catch (e) {} };
+                const releaseGuards = () => { document.documentElement.classList.remove('rendering-video'); window.removeEventListener('beforeunload', leaveGuard); try { wake && wake.release(); } catch (e) {} };
                 prog.style.display = 'block'; progFill.style.width = '0%'; status.textContent = 'Rendering... (clips render in real time)';
                 try {
                     const blob = await renderHighlightReel(items.map(it => ({ ...it })), { title: titleIn.value.trim(), captions: capChk.checked, fade: fadeChk.checked, height: +resSel.value, onNote: (n) => { if (busy) status.textContent = n || 'Rendering... (clips render in real time)'; }, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
@@ -8105,15 +8109,16 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (busy) return;
                 if (!yirvEvent()) { showToast('The Year in Review video window has just closed.', 'yellow'); close(); yirvRefreshButtons(); return; }
                 busy = true; cancelled = false; outBlob = null; preview.style.display = 'none'; renderBtn.disabled = true; shuf.disabled = true; cancelBtn.textContent = 'Cancel';
-                const leaveGuard = (e) => { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', leaveGuard);
+                const leaveGuard = (e) => { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', leaveGuard); document.documentElement.classList.add('rendering-video');
                 prog.style.display = 'block'; progFill.style.width = '0%'; status.textContent = 'Rendering...';
+                let lastPaint = 0;
                 try {
                     const st = computeStats(yearItems);
-                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, height: +resSel.value, maxMB: +sizeSel.value, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
+                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, height: +resSel.value, maxMB: +sizeSel.value, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { const now = performance.now(); if (p < 0.01 || p > 0.95 || now - lastPaint > 700) { lastPaint = now; progFill.style.width = Math.round(p * 100) + '%'; } }, isCancelled: () => cancelled });
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }
-                window.removeEventListener('beforeunload', leaveGuard); busy = false; renderBtn.disabled = false; shuf.disabled = false; cancelBtn.textContent = 'Close';
+                document.documentElement.classList.remove('rendering-video'); window.removeEventListener('beforeunload', leaveGuard); busy = false; renderBtn.disabled = false; shuf.disabled = false; cancelBtn.textContent = 'Close';
             }, 'tool-btn primary');
             const saveBtn = toolBtn('⬇ Save video', () => { if (outBlob) downloadBlob(outBlob, fname()); });
             const sendBtn = toolBtn('💬 Send to chat', () => { if (outBlob) { const f = new File([outBlob], fname(), { type: outBlob.type || 'video/webm' }); close(); stageFileForFriend(f, 'Year in Review video'); } });
