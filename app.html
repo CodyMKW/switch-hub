@@ -6415,7 +6415,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
             // ---- small things made once ----
             const thumbs = [];
-            for (const m of picks.slice(0, 12)) { try { const b = await createImageBitmap(m.file); const c = document.createElement('canvas'); c.width = 320; c.height = 180; const k = Math.max(320 / b.width, 180 / b.height); const g = c.getContext('2d'); g.drawImage(b, (320 - b.width * k) / 2, (180 - b.height * k) / 2, b.width * k, b.height * k); b.close(); thumbs.push(c); } catch (e) {} }
+            (await Promise.all(picks.slice(0, 12).map(async (m) => { try { const b = await createImageBitmap(m.file); const c = document.createElement('canvas'); c.width = 320; c.height = 180; const k = Math.max(320 / b.width, 180 / b.height); const g = c.getContext('2d'); g.drawImage(b, (320 - b.width * k) / 2, (180 - b.height * k) / 2, b.width * k, b.height * k); b.close(); return c; } catch (e) { return null; } }))).forEach(c => { if (c) thumbs.push(c); });
             const vig = document.createElement('canvas'); vig.width = W; vig.height = H;
             { const g = vig.getContext('2d'), r = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,0.62)'); g.fillStyle = r; g.fillRect(0, 0, W, H); }
             const floor = document.createElement('canvas'); floor.width = W; floor.height = Math.round(H * 0.34);
@@ -6530,39 +6530,52 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             };
 
             // ---- encode ----
-            const frames = []; let encError = null, lastKey = -999;
-            const venc = new VideoEncoder({ output: (chunk) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); frames.push({ t: chunk.timestamp / 1000, data: d, key: chunk.type === 'key' }); }, error: (e) => { encError = e; } });
-            venc.configure(enc.cfg);
-            const pushFrame = async (T, f) => {
-                const vf = new VideoFrame(cv, { timestamp: Math.round(T * 1e6) }); const key = T - lastKey >= 2; if (key) lastKey = T;
+            // Several encoders work at the same time, each on its own stretch of the video, and the pieces are joined at the end. Encoding is
+            // what takes the time, so this uses more of the computer's cores. The picture is the same as with one encoder.
+            const K = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2)));
+            const blockLen = Math.ceil(frameTotal / K), pieces = Array.from({ length: K }, () => []), lastKey = new Array(K).fill(-999);
+            let encError = null;
+            const encs = Array.from({ length: K }, (_, b) => { const e = new VideoEncoder({ output: (chunk) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); pieces[b].push({ t: chunk.timestamp / 1000, data: d, key: chunk.type === 'key' }); }, error: (er) => { encError = er; } }); e.configure(enc.cfg); return e; });
+            const closeAll = () => { for (const e of encs) { try { e.close(); } catch (er) {} } };
+            const pushFrame = async (b, T, f) => {
+                const venc = encs[b], vf = new VideoFrame(cv, { timestamp: Math.round(T * 1e6) }); const key = T - lastKey[b] >= 2; if (key) lastKey[b] = T;
                 venc.encode(vf, { keyFrame: key }); vf.close();
-                let guard = 0; while (venc.encodeQueueSize > 4 && guard++ < 400) await new Promise(r => { const done = () => { venc.removeEventListener('dequeue', done); r(); }; venc.addEventListener('dequeue', done); setTimeout(done, 40); });
+                let guard = 0; while (venc.encodeQueueSize > 3 && guard++ < 400) await new Promise(r => { const done = () => { venc.removeEventListener('dequeue', done); r(); }; venc.addEventListener('dequeue', done); setTimeout(done, 40); });
                 if (encError) throw encError;
                 if (f % 15 === 0) await new Promise(r => setTimeout(r, 0));
             };
+            const drawFrame = (T, active) => {
+                ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+                if (T < INTRO) drawIntro(T);
+                const firstA = easeOut((T - sStart(0)) / XF), outA = T >= outroStart ? easeOut((T - outroStart) / XF) : 0;
+                for (const i of active) { const a = i === 0 ? firstA : easeOut((T - sStart(i)) / XF); drawShot(i, T - sStart(i), Math.min(1, a)); }
+                const sp = Math.min(firstA, 1 - outA);
+                if (active.length && sp > 0) { const cur = active[active.length - 1]; drawHud(cur, T - sStart(cur), T, sp); }
+                if (T >= outroStart) { ctx.save(); ctx.globalAlpha = outA; drawOutro(T - outroStart); ctx.restore(); }
+                // thin progress line along the bottom, then fades from and to black at the very ends
+                ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(0, H - Math.max(3, H * 0.006), W, Math.max(3, H * 0.006)); ctx.fillStyle = '#e60012'; ctx.fillRect(0, H - Math.max(3, H * 0.006), W * (T / total), Math.max(3, H * 0.006));
+                const black = Math.max(0, 1 - T / 0.8, 1 - (total - T) / 1.0); if (black > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, black); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+            };
             try {
-                for (let f = 0; f < frameTotal; f++) {
-                    if (o.isCancelled()) { try { venc.close(); } catch (e) {} return null; }
-                    const T = f / fps;
-                    // which pictures are on screen now (and the next one, loaded ahead of time)
-                    const active = []; for (let i = 0; i < n; i++) { if (T >= sStart(i) - 2 && T <= sStart(i) + SHOT) { if (T >= sStart(i)) active.push(i); await load(i); } else if (T > sStart(i) + SHOT) release(i); }
-                    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-                    if (T < INTRO) drawIntro(T);
-                    const firstA = easeOut((T - sStart(0)) / XF), outA = T >= outroStart ? easeOut((T - outroStart) / XF) : 0;
-                    for (const i of active) { const a = i === 0 ? firstA : easeOut((T - sStart(i)) / XF); drawShot(i, T - sStart(i), Math.min(1, a)); }
-                    const sp = Math.min(firstA, 1 - outA);
-                    if (active.length && sp > 0) { const cur = active[active.length - 1]; drawHud(cur, T - sStart(cur), T, sp); }
-                    if (T >= outroStart) { ctx.save(); ctx.globalAlpha = outA; drawOutro(T - outroStart); ctx.restore(); }
-                    // thin progress line along the bottom, then fades from and to black at the very ends
-                    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(0, H - Math.max(3, H * 0.006), W, Math.max(3, H * 0.006)); ctx.fillStyle = '#e60012'; ctx.fillRect(0, H - Math.max(3, H * 0.006), W * (T / total), Math.max(3, H * 0.006));
-                    const black = Math.max(0, 1 - T / 0.8, 1 - (total - T) / 1.0); if (black > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, black); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
-                    await pushFrame(T, f);
-                    if (f % 10 === 0) o.onProgress && o.onProgress(Math.min(0.97, (f / frameTotal) * 0.97));
+                let done = 0;
+                for (let st = 0; st < blockLen; st++) { // one frame for each encoder in turn, so they all stay busy
+                    for (let b = 0; b < K; b++) {
+                        const f = b * blockLen + st; if (f >= frameTotal) continue;
+                        if (o.isCancelled()) { closeAll(); return null; }
+                        const T = f / fps;
+                        // which pictures are on screen now (and the next one, loaded ahead of time)
+                        const active = []; for (let i = 0; i < n; i++) if (T >= sStart(i) - 2 && T <= sStart(i) + SHOT) { if (T >= sStart(i)) active.push(i); await load(i); }
+                        drawFrame(T, active);
+                        await pushFrame(b, T, f); done++;
+                    }
+                    const lo = st / fps; for (let i = 0; i < n; i++) if (lo > sStart(i) + SHOT) release(i); // the earliest stretch is done with these
+                    if (st % 10 === 0) o.onProgress && o.onProgress(Math.min(0.97, (done / frameTotal) * 0.97));
                 }
             } finally { for (const i of [...bitmaps.keys()]) release(i); }
-            await venc.flush(); try { venc.close(); } catch (e) {}
+            await Promise.all(encs.map(e => e.flush())); closeAll();
             if (encError) throw encError;
             o.onProgress && o.onProgress(0.98);
+            const frames = [].concat(...pieces);
             return writeWebm({ codec: enc.id, width: W, height: H, frames }, null, total * 1000);
         }
 
