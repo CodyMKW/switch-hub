@@ -8081,6 +8081,43 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             };
             raf = requestAnimationFrame(tick);
         }
+        // "Choose my own shots": every usable screenshot from the year in a scrolling grid, grouped by month, tap to pick up to YIRV_PICKS.
+        function openYirvPicker(ev, current, onDone) {
+            if (document.getElementById('yirv-picker')) return;
+            const pool = allMediaFiles.filter(m => m.type === 'image' && m.file && m.dateStr && m.dateStr.startsWith(ev.year + '-') && !isGameSpoiled(m.hash)).sort((a, b) => mediaSortTime(a) - mediaSortTime(b));
+            const chosen = new Set(current.map(mediaKey));
+            const { card, close } = openToolModal('yirv-picker', 'min(940px, 96vw)');
+            card.appendChild(el('div', 'tool-title', `Choose your ${ev.year} shots`));
+            card.appendChild(el('div', 'tool-hint', `Tap the screenshots you want in the video, up to ${YIRV_PICKS} (at least ${YIRV_MIN}). They always play in the order they were taken. Screenshots from spoiler-marked games are left out.`));
+            const count = el('div', 'tool-hint'); count.style.cssText = 'color:white;font-weight:600;';
+            card.appendChild(count);
+            const scroller = el('div', ''); scroller.style.cssText = 'max-height:56vh;overflow-y:auto;padding-right:4px;margin:0.4rem 0;';
+            card.appendChild(scroller);
+            const cells = new Map();
+            const io = ('IntersectionObserver' in window) ? new IntersectionObserver((entries) => { entries.forEach(en => { if (en.isIntersecting) { io.unobserve(en.target); const m = en.target._m; createThumbnail(m.file).then(t => { if (t) en.target.src = t; }).catch(() => {}); } }); }, { root: scroller, rootMargin: '300px' }) : null;
+            const refresh = () => {
+                count.textContent = `${chosen.size} of ${YIRV_PICKS} chosen` + (chosen.size < YIRV_MIN ? ` (pick at least ${YIRV_MIN})` : '');
+                cells.forEach((c, k) => { const on = chosen.has(k); c.style.outline = on ? '3px solid #e60012' : 'none'; c.style.outlineOffset = '-3px'; c.querySelector('.yp-tick').style.display = on ? 'flex' : 'none'; c.style.opacity = !on && chosen.size >= YIRV_PICKS ? '0.45' : '1'; });
+                doneBtn.disabled = chosen.size < YIRV_MIN;
+            };
+            let lastMonth = '', grid = null;
+            pool.forEach(m => {
+                const mo = m.dateStr.slice(0, 7);
+                if (mo !== lastMonth) { lastMonth = mo; const h = el('div', 'tool-hint', new Date(+mo.slice(0, 4), +mo.slice(5, 7) - 1, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' })); h.style.cssText = 'color:white;font-weight:700;margin:0.7rem 0 0.3rem;'; scroller.appendChild(h); grid = el('div', ''); grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:5px;'; scroller.appendChild(grid); }
+                const k = mediaKey(m), cell = el('div', ''); cell.style.cssText = 'position:relative;cursor:pointer;border-radius:5px;overflow:hidden;background:#000;aspect-ratio:16/9;';
+                const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;'; im._m = m; cell.appendChild(im); if (io) io.observe(im); else createThumbnail(m.file).then(t => { if (t) im.src = t; }).catch(() => {});
+                const tick = el('div', 'yp-tick', '✓'); tick.style.cssText = 'display:none;position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:#e60012;color:#fff;font-weight:800;font-size:13px;align-items:center;justify-content:center;'; cell.appendChild(tick);
+                const when = el('div', '', m.dateStr.slice(5, 10)); when.style.cssText = 'position:absolute;left:4px;bottom:3px;font-size:10px;color:#fff;text-shadow:0 0 3px #000;'; cell.appendChild(when);
+                cell.onclick = () => { if (chosen.has(k)) chosen.delete(k); else if (chosen.size >= YIRV_PICKS) { showToast(`That's the most the video can hold (${YIRV_PICKS}). Tap one you picked to remove it first.`, 'yellow', 3500); return; } else chosen.add(k); refresh(); };
+                cells.set(k, cell); grid.appendChild(cell);
+            });
+            const bar = el('div', 'tool-bar'); card.appendChild(bar);
+            const doneBtn = toolBtn('Use these shots', () => { onDone(pool.filter(m => chosen.has(mediaKey(m)))); close(); }, 'tool-btn primary');
+            bar.appendChild(toolBtn('Clear', () => { chosen.clear(); refresh(); }));
+            bar.appendChild(toolBtn('Fill the rest for me', () => { const left = pool.filter(m => !chosen.has(mediaKey(m))); yirvPick(left, ev.year, YIRV_PICKS - chosen.size).forEach(m => chosen.add(mediaKey(m))); refresh(); }));
+            bar.appendChild(doneBtn); bar.appendChild(toolBtn('Cancel', close));
+            refresh();
+        }
         function openYirv() {
             const ev = yirvEvent(); if (!ev) { showToast('The Year in Review video is only available for a few days at the end of each year.', 'yellow', 5000); yirvRefreshButtons(); return; }
             if (document.getElementById('yirv-modal')) return;
@@ -8110,6 +8147,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const sizeSel = document.createElement('select'); sizeSel.style.cssText = resSel.style.cssText; sizeSel.title = 'File size';
             sizeSel.innerHTML = '<option value="19">Under 20 MB (fits Discord)</option><option value="0">Best quality (large file)</option>'; opt.appendChild(sizeSel);
             const shuf = toolBtn('🔀 Pick different shots', () => { if (!busy) { picks = yirvPick(allMediaFiles, ev.year, YIRV_PICKS); paint(); } }); opt.appendChild(shuf);
+            const mine = toolBtn('✋ Choose my own shots', () => { if (!busy) openYirvPicker(ev, picks, (chosenPicks) => { picks = chosenPicks; paint(); }); }); opt.appendChild(mine);
             card.appendChild(opt);
             const prog = el('div', 'progress-line'); const progFill = document.createElement('div'); prog.appendChild(progFill); prog.style.display = 'none'; card.appendChild(prog);
             const status = el('div', 'tool-hint'); card.appendChild(status);
@@ -8120,7 +8158,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const renderBtn = toolBtn('🎞️ Make my video', async () => {
                 if (busy) return;
                 if (!yirvEvent()) { showToast('The Year in Review video window has just closed.', 'yellow'); close(); yirvRefreshButtons(); return; }
-                busy = true; cancelled = false; outBlob = null; preview.style.display = 'none'; renderBtn.disabled = true; shuf.disabled = true; cancelBtn.textContent = 'Cancel';
+                busy = true; cancelled = false; outBlob = null; preview.style.display = 'none'; renderBtn.disabled = true; shuf.disabled = true; mine.disabled = true; cancelBtn.textContent = 'Cancel';
                 const leaveGuard = (e) => { e.preventDefault(); e.returnValue = ''; }; window.addEventListener('beforeunload', leaveGuard); document.documentElement.classList.add('rendering-video');
                 prog.style.display = 'block'; progFill.style.width = '0%'; status.textContent = 'Rendering...';
                 let lastPaint = 0;
@@ -8130,7 +8168,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }
-                document.documentElement.classList.remove('rendering-video'); window.removeEventListener('beforeunload', leaveGuard); busy = false; renderBtn.disabled = false; shuf.disabled = false; cancelBtn.textContent = 'Close';
+                document.documentElement.classList.remove('rendering-video'); window.removeEventListener('beforeunload', leaveGuard); busy = false; renderBtn.disabled = false; shuf.disabled = false; mine.disabled = false; cancelBtn.textContent = 'Close';
             }, 'tool-btn primary');
             const saveBtn = toolBtn('⬇ Save video', () => { if (outBlob) downloadBlob(outBlob, fname()); });
             const sendBtn = toolBtn('💬 Send to chat', () => { if (outBlob) { const f = new File([outBlob], fname(), { type: outBlob.type || 'video/webm' }); close(); stageFileForFriend(f, 'Year in Review video'); } });

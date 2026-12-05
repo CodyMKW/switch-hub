@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.36.0] - 2026-12-05
+
+### Added
+- **Year in Review video:** a new **Choose my own shots** button. It opens a window with every screenshot from the video's year, grouped by month. Tap the ones you want (up to 20, at least 6), and the ones already picked start selected. **Fill the rest for me** completes your choice at random, **Clear** starts over, and **Use these shots** puts them in the video. They always play in the order they were taken, and screenshots from spoiler-marked games are left out.
+
 ## [1.35.10] - 2026-12-05
 
 ### Added
