@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.5] - 2026-12-05
+
+### Added
+- **Home page FAQ:** a new entry answering whether Switch Hub is vibe coded (it is).
+
 ## [1.35.4] - 2026-12-05
 
 ### Changed
