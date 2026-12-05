@@ -6177,11 +6177,12 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         async function pickVideoEncoderConfig(w, h, fps, bitrateOverride, opts) {
             const bitrate = bitrateOverride || Math.min(7000000, Math.max(3000000, Math.round(w * h * 3))); // game footage looks fine here, and long reels stay a sensible size
-            for (const [codec, id] of [['vp09.00.40.08', 'V_VP9'], ['vp8', 'V_VP8']]) {
+            for (const hw of (opts && opts.hardware) ? [true, false] : [false]) for (const [codec, id] of [['vp09.00.40.08', 'V_VP9'], ['vp8', 'V_VP8']]) {
                 const cfg = { codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality' };
+                if (hw) cfg.hardwareAcceleration = 'prefer-hardware'; // many Chromebooks and laptops encode video in dedicated hardware, which is far faster than the processor
                 if (bitrateOverride && opts && opts.constant) cfg.bitrateMode = 'constant'; // a size cap needs the encoder to stay on the bitrate (variable mode overshoots)
                 let ok = false; try { ok = (await VideoEncoder.isConfigSupported(cfg)).supported; } catch (e) {}
-                if (ok) return { cfg, id };
+                if (ok) return { cfg, id, hw };
             }
             return null;
         }
@@ -6398,13 +6399,17 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ---- Year in Review: the cinematic cut ----
         // Its own renderer, not the highlight reel's. Every frame is drawn fresh (slow drifting zoom, dissolves between shots, month chapters,
         // animated captions, dust and light, a title sequence and a stats finale), so it renders slower than a plain reel by design.
-        async function renderYearVideo(picks, o) {
+        async function renderYearVideo(picks, o) { // try the computer's video hardware first; if that fails part way, start over with the normal software encoder
+            try { return await renderYearVideoOnce(picks, o, true); }
+            catch (e) { if (o.isCancelled()) return null; console.warn('Hardware video encoding failed, retrying without it:', e); o.onProgress && o.onProgress(0); return renderYearVideoOnce(picks, o, false); }
+        }
+        async function renderYearVideoOnce(picks, o, hardware) {
             if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
-            const H = o.height === 1080 ? 1080 : 720, W = Math.round(H * 16 / 9), fps = o.maxMB ? 24 : 30; // the small file uses film's 24 fps: a fifth fewer frames to encode, and the slow zooms look the same
+            const H = [540, 1080].includes(o.height) ? o.height : 720, W = Math.round(H * 16 / 9), fps = o.maxMB ? 24 : 30; // the small file uses film's 24 fps: a fifth fewer frames to encode, and the slow zooms look the same
             const n = picks.length, SHOT = YIRV_SECONDS, XF = 1.0, INTRO = 5.5, OUTRO = 8;
             const sStart = (i) => INTRO - XF + i * (SHOT - XF);
             const outroStart = sStart(n - 1) + SHOT - XF, total = outroStart + OUTRO, frameTotal = Math.round(total * fps);
-            const enc = await pickVideoEncoderConfig(W, H, fps, o.maxMB ? Math.round(o.maxMB * 8e6 / total) : Math.min(8000000, Math.round(W * H * 3.6)), { constant: !!o.maxMB }); // maxMB: aim for a file under that size (the rest is headroom for the container)
+            const enc = await pickVideoEncoderConfig(W, H, fps, o.maxMB ? Math.round(o.maxMB * 8e6 / total) : Math.min(8000000, Math.round(W * H * 3.6)), { constant: !!o.maxMB, hardware }); // maxMB: aim for a file under that size (the rest is headroom for the container)
             if (!enc) throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
             const clamp01 = (x) => Math.max(0, Math.min(1, x));
             const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3), easeIO = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -6532,7 +6537,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             // ---- encode ----
             // Several encoders work at the same time, each on its own stretch of the video, and the pieces are joined at the end. Encoding is
             // what takes the time, so this uses more of the computer's cores. The picture is the same as with one encoder.
-            const K = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2)));
+            const K = enc.hw ? 1 : Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 4) / 2))); // one hardware encoder is already fast, and they only allow a few at a time
             const blockLen = Math.ceil(frameTotal / K), pieces = Array.from({ length: K }, () => []), lastKey = new Array(K).fill(-999);
             let encError = null;
             const encs = Array.from({ length: K }, (_, b) => { const e = new VideoEncoder({ output: (chunk) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); pieces[b].push({ t: chunk.timestamp / 1000, data: d, key: chunk.type === 'key' }); }, error: (er) => { encError = er; } }); e.configure(enc.cfg); return e; });
@@ -6571,8 +6576,9 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                     const lo = st / fps; for (let i = 0; i < n; i++) if (lo > sStart(i) + SHOT) release(i); // the earliest stretch is done with these
                     if (st % 10 === 0) o.onProgress && o.onProgress(Math.min(0.97, (done / frameTotal) * 0.97));
                 }
-            } finally { for (const i of [...bitmaps.keys()]) release(i); }
-            await Promise.all(encs.map(e => e.flush())); closeAll();
+            } catch (e) { closeAll(); throw e; } finally { for (const i of [...bitmaps.keys()]) release(i); }
+            try { await Promise.all(encs.map(e => e.flush())); } catch (e) { closeAll(); throw e; }
+            closeAll();
             if (encError) throw encError;
             o.onProgress && o.onProgress(0.98);
             const frames = [].concat(...pieces);
@@ -8012,7 +8018,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const mkChk = (label, checked) => { const l = el('label', 'tool-hint'); l.style.cssText = 'display:flex;align-items:center;gap:0.3rem;color:white;'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = checked; l.appendChild(c); l.appendChild(document.createTextNode(label)); opt.appendChild(l); return c; };
             const capChk = mkChk('Game & date captions', true);
             const resSel = document.createElement('select'); resSel.style.cssText = 'background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.3rem;font-size:0.8rem;';
-            resSel.innerHTML = '<option value="720">720p</option><option value="1080">1080p</option>'; opt.appendChild(resSel);
+            resSel.innerHTML = '<option value="720">720p</option><option value="540">540p (fastest)</option><option value="1080">1080p</option>'; opt.appendChild(resSel);
             const sizeSel = document.createElement('select'); sizeSel.style.cssText = resSel.style.cssText; sizeSel.title = 'File size';
             sizeSel.innerHTML = '<option value="19">Under 20 MB (fits Discord)</option><option value="0">Best quality (large file)</option>'; opt.appendChild(sizeSel);
             const shuf = toolBtn('🔀 Pick different shots', () => { if (!busy) { picks = yirvPick(allMediaFiles, ev.year, YIRV_PICKS); paint(); } }); opt.appendChild(shuf);
