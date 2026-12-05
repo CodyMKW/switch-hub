@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.7] - 2026-12-05
+
+### Added
+- **Year in Review video, for slower computers (Chromebooks and the like):** it now asks the computer's video hardware to do the encoding first, which can be many times faster than the processor on a Chromebook, and quietly starts over with the normal encoder if the hardware can't handle it. There is also a new **540p (fastest)** choice next to 720p and 1080p, which renders in roughly 25% less time here and is the quickest way to get the video on a weak computer. The video is the same length and still under 20 MB.
+
 ## [1.35.6] - 2026-12-05
 
 ### Changed
