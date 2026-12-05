@@ -6400,7 +6400,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // animated captions, dust and light, a title sequence and a stats finale), so it renders slower than a plain reel by design.
         async function renderYearVideo(picks, o) {
             if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
-            const H = o.height === 1080 ? 1080 : 720, W = Math.round(H * 16 / 9), fps = 30;
+            const H = o.height === 1080 ? 1080 : 720, W = Math.round(H * 16 / 9), fps = o.maxMB ? 24 : 30; // the small file uses film's 24 fps: a fifth fewer frames to encode, and the slow zooms look the same
             const n = picks.length, SHOT = YIRV_SECONDS, XF = 1.0, INTRO = 5.5, OUTRO = 8;
             const sStart = (i) => INTRO - XF + i * (SHOT - XF);
             const outroStart = sStart(n - 1) + SHOT - XF, total = outroStart + OUTRO, frameTotal = Math.round(total * fps);

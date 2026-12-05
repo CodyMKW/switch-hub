@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.2] - 2026-12-04
+
+### Changed
+- **Year in Review video:** the "Under 20 MB" version now renders about 20% faster. It uses 24 frames per second (the film standard) instead of 30, so there are a fifth fewer frames to encode. The slow zooms and dissolves look the same, and the file stays about 18 MB. "Best quality" is unchanged.
+
 ## [1.35.1] - 2026-12-04
 
 ### Added
