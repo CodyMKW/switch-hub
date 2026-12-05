@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.36.1] - 2026-12-05
+
+### Fixed
+- **Captions (and favourites, albums and reactions) showing up on other screenshots:** when several screenshots of the same game have the same file date (common when they were copied together), they were treated as one picture, so a caption added to one appeared on all of them. Each now keeps its own. Screenshots that were already mixed up are split when you load your SD card: an old caption stays on the first of the group (by file name) and will need re-adding on the others, and old favourites, reactions and album entries stay on all of them. Nothing else you saved moves.
+
 ## [1.36.0] - 2026-12-05
 
 ### Added

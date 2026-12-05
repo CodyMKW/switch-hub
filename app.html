@@ -1790,7 +1790,27 @@
         // Exact identity of a capture on disk: the original file name + size. (mediaKey above is only
         // game + time, and files copied in one batch can share a time, so it can't tell them apart.)
         function captureFileId(m) { return m && m.file ? `${m.file.name}|${m.file.size}` : null; }
-        function mediaKey(m) { return `${m.hash}|${m.timestamp}`; }
+        // The key a caption, favourite, album entry or reaction is saved under. Two different screenshots of the same game can end up with the
+        // same file date (copied together), and they would then share everything saved on them. Those get their file name added, so each is its own.
+        // Everything else keeps the original key, so nothing already saved moves.
+        function mediaKey(m) { return m.keyExtra ? `${m.hash}|${m.timestamp}|${m.keyExtra}` : `${m.hash}|${m.timestamp}`; }
+        function markSharedKeys(list) {
+            const groups = new Map();
+            list.forEach(m => { if (m.isRemote) return; const k = `${m.hash}|${m.timestamp}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); });
+            let changed = false;
+            groups.forEach((arr, k) => {
+                arr.forEach(m => { m.keyExtra = arr.length > 1 && m.file ? m.file.name : ''; });
+                if (arr.length < 2) return;
+                // Anything that used to be saved under the shared key is split up: a caption goes to the first of them (by file name), favourites,
+                // reactions and album entries to all of them, which is how they showed before.
+                const sorted = arr.slice().sort((a, b) => a.file.name.localeCompare(b.file.name)), keys = sorted.map(mediaKey);
+                if (captions[k] !== undefined) { if (captions[k] && !captions[keys[0]]) captions[keys[0]] = captions[k]; delete captions[k]; saveCaptions(); changed = true; }
+                if (favorites[k] !== undefined) { if (favorites[k]) keys.forEach(x => { favorites[x] = true; }); delete favorites[k]; saveFavorites(); changed = true; }
+                if (mediaReactions[k] !== undefined) { keys.forEach(x => { if (!mediaReactions[x]) mediaReactions[x] = mediaReactions[k].slice(); }); delete mediaReactions[k]; saveMediaReactions(); changed = true; }
+                Object.values(albums).forEach(a => { if (a && Array.isArray(a.keys) && a.keys.includes(k)) { a.keys = a.keys.filter(x => x !== k).concat(keys.filter(x => !a.keys.includes(x))); changed = true; } });
+            });
+            if (changed) saveAlbums();
+        }
 
         // ---- Group chat state (declared early: the sidebar is drawn during start-up) ----
         let groups = {}; // gid -> { id, name, members: [{ peerId, name }], ver, created, creator }
@@ -2602,8 +2622,9 @@
                 }
             }
             else if (data.type === 'media_react_save') {
-                const key = `${data.hash}|${data.timestamp}`;
-                const mine = allMediaFiles.find(m => mediaKey(m) === key);
+                const base = `${data.hash}|${data.timestamp}`;
+                const mine = allMediaFiles.find(m => mediaKey(m) === base) || allMediaFiles.find(m => `${m.hash}|${m.timestamp}` === base); // a friend only knows the game and date, so for look-alikes it lands on the first
+                const key = mine ? mediaKey(mine) : base;
                 if (mine && REACTION_EMOJIS.includes(data.emoji)) {
                     const list = mediaReactions[key] = mediaReactions[key] || [];
                     if (!list.some(r => r.emoji === data.emoji && r.from === friend.name)) {
@@ -5689,6 +5710,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                     if (count % 50 === 0) { loadingCount.textContent = `Found: ${count} files`; statCount.textContent = count; }
                 }
                 allMediaFiles.sort((a, b) => mediaSortTime(b) - mediaSortTime(a) || b.timestamp - a.timestamp);
+                markSharedKeys(allMediaFiles);
 
                 loadingCount.textContent = `Found: ${allMediaFiles.length} files`;
                 statCount.textContent = allMediaFiles.length;
@@ -5853,7 +5875,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                     container.appendChild(rb);
                 }
             }
-            const favKey = `${media.hash}|${media.timestamp}`;
+            const favKey = media.isRemote ? `${media.hash}|${media.timestamp}` : mediaKey(media);
             const favBtn = document.createElement('button');
             favBtn.className = 'favorite-badge';
             favBtn.title = favorites[favKey] ? 'Remove from favorites' : 'Add to favorites';
@@ -9732,7 +9754,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 filteredList = filteredList.filter(m => inAlbum.has(mediaKey(m)));
             }
             if (typeFilter !== 'all') filteredList = filteredList.filter(m => m.type === typeFilter);
-            if (favoritesOnly) filteredList = filteredList.filter(m => favorites[`${m.hash}|${m.timestamp}`]);
+            if (favoritesOnly) filteredList = filteredList.filter(m => favorites[mediaKey(m)]);
             if (searchQuery.trim()) {
                 const q = searchQuery.trim().toLowerCase();
                 const dq = parseDateQuery(q); // "march", "march 2024", "mar 5 2024"...
