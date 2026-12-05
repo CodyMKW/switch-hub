@@ -6175,10 +6175,11 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const preSkip = head[10] | (head[11] << 8);
             return packets.length ? { channels, rate: 48000, preSkip, head, packets } : null;
         }
-        async function pickVideoEncoderConfig(w, h, fps, bitrateOverride) {
+        async function pickVideoEncoderConfig(w, h, fps, bitrateOverride, opts) {
             const bitrate = bitrateOverride || Math.min(7000000, Math.max(3000000, Math.round(w * h * 3))); // game footage looks fine here, and long reels stay a sensible size
             for (const [codec, id] of [['vp09.00.40.08', 'V_VP9'], ['vp8', 'V_VP8']]) {
                 const cfg = { codec, width: w, height: h, bitrate, framerate: fps, latencyMode: 'quality' };
+                if (bitrateOverride && opts && opts.constant) cfg.bitrateMode = 'constant'; // a size cap needs the encoder to stay on the bitrate (variable mode overshoots)
                 let ok = false; try { ok = (await VideoEncoder.isConfigSupported(cfg)).supported; } catch (e) {}
                 if (ok) return { cfg, id };
             }
@@ -6403,7 +6404,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const n = picks.length, SHOT = YIRV_SECONDS, XF = 1.0, INTRO = 5.5, OUTRO = 8;
             const sStart = (i) => INTRO - XF + i * (SHOT - XF);
             const outroStart = sStart(n - 1) + SHOT - XF, total = outroStart + OUTRO, frameTotal = Math.round(total * fps);
-            const enc = await pickVideoEncoderConfig(W, H, fps, Math.min(8000000, Math.round(W * H * 3.6)));
+            const enc = await pickVideoEncoderConfig(W, H, fps, o.maxMB ? Math.round(o.maxMB * 8e6 / total) : Math.min(8000000, Math.round(W * H * 3.6)), { constant: !!o.maxMB }); // maxMB: aim for a file under that size (the rest is headroom for the container)
             if (!enc) throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
             const clamp01 = (x) => Math.max(0, Math.min(1, x));
             const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3), easeIO = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -7999,6 +8000,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const capChk = mkChk('Game & date captions', true);
             const resSel = document.createElement('select'); resSel.style.cssText = 'background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.3rem;font-size:0.8rem;';
             resSel.innerHTML = '<option value="720">720p</option><option value="1080">1080p</option>'; opt.appendChild(resSel);
+            const sizeSel = document.createElement('select'); sizeSel.style.cssText = resSel.style.cssText; sizeSel.title = 'File size';
+            sizeSel.innerHTML = '<option value="19">Under 20 MB (fits Discord)</option><option value="0">Best quality (large file)</option>'; opt.appendChild(sizeSel);
             const shuf = toolBtn('🔀 Pick different shots', () => { if (!busy) { picks = yirvPick(allMediaFiles, ev.year, YIRV_PICKS); paint(); } }); opt.appendChild(shuf);
             card.appendChild(opt);
             const prog = el('div', 'progress-line'); const progFill = document.createElement('div'); prog.appendChild(progFill); prog.style.display = 'none'; card.appendChild(prog);
@@ -8015,7 +8018,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 prog.style.display = 'block'; progFill.style.width = '0%'; status.textContent = 'Rendering...';
                 try {
                     const st = computeStats(yearItems);
-                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, height: +resSel.value, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
+                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, height: +resSel.value, maxMB: +sizeSel.value, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }
