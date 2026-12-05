@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.6] - 2026-12-05
+
+### Changed
+- **Year in Review video:** it should render noticeably faster on computers with several cores, with nothing changed in the video. The video is now encoded in up to four pieces at the same time and joined at the end, instead of one frame after another on a single encoder. The pictures, length and file size are the same. The title sequence's background pictures also load at the same time now, which shortens the wait before the progress bar starts moving.
+
 ## [1.35.5] - 2026-12-05
 
 ### Added
