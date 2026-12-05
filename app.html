@@ -6551,11 +6551,23 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 drawDust(T, 0.8 * sp);
                 const inA = easeOut((t - 0.9) / 0.6), outA = 1 - easeOut((t - (SHOT - XF - 0.7)) / 0.5), ca = Math.min(inA, outA) * sp;
                 if (o.captions && ca > 0) {
-                    ctx.save(); ctx.globalAlpha = ca * 0.9; ctx.drawImage(floor, 0, H - floor.height); ctx.restore();
-                    const game = gameOf(m), when = describeCaptured(m) || m.dateStr, x = H * 0.07, slide = (1 - easeOut((t - 0.9) / 0.7)) * H * 0.05, fsG = Math.round(H * 0.052), fsD = Math.round(H * 0.032);
+                    const game = gameOf(m), when = describeCaptured(m) || m.dateStr, x = H * 0.07, slide = (1 - easeOut((t - 0.9) / 0.7)) * H * 0.05, fsG = Math.round(H * 0.052), fsD = Math.round(H * 0.032), fsN = Math.round(H * 0.04);
+                    // your own caption for this screenshot, if it has one: in quotes, up to two lines, above the game and date
+                    let noteLines = []; const note = String((o.noteOf && o.noteOf(m)) || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+                    if (note) {
+                        ctx.font = `italic 600 ${fsN}px ${FONT}`; const maxW = W * 0.64, words = ('\u201C' + note + '\u201D').split(' '); let cur = '';
+                        for (let k = 0; k < words.length; k++) { const test = cur ? cur + ' ' + words[k] : words[k];
+                            if (ctx.measureText(test).width <= maxW || !cur) cur = test; else { noteLines.push(cur); cur = words[k]; } }
+                        if (cur) noteLines.push(cur);
+                        if (noteLines.length > 2) { let l2 = noteLines.slice(1).join(' '); while (l2.length > 1 && ctx.measureText(l2 + '\u2026\u201D').width > maxW) { const sp = l2.lastIndexOf(' '); l2 = sp > 0 ? l2.slice(0, sp) : l2.slice(0, -1); } noteLines = [noteLines[0], l2.replace(/[\s\u201D]+$/, '') + '\u2026\u201D']; }
+                    }
+                    const lh = fsN * 1.32, noteH = noteLines.length ? noteLines.length * lh + fsD * 0.55 : 0;
+                    ctx.save(); ctx.globalAlpha = ca * 0.9; const fh = floor.height * (noteLines.length ? 1.3 : 1); ctx.drawImage(floor, 0, H - fh, W, fh); ctx.restore();
                     ctx.save(); ctx.globalAlpha = ca; ctx.translate(-slide, 0); ctx.textBaseline = 'alphabetic';
-                    const by = H - H * 0.085; ctx.fillStyle = '#e60012'; ctx.fillRect(x, by - (game ? fsG + fsD * 1.5 : fsD * 1.2), Math.max(3, H * 0.006) , (game ? fsG + fsD * 1.5 : fsD * 1.2) + fsD * 0.4);
+                    const by = H - H * 0.085, blockTop = by - (game ? fsG + fsD * 1.5 : fsD * 1.2), top = blockTop - noteH;
+                    ctx.fillStyle = '#e60012'; ctx.fillRect(x, top, Math.max(3, H * 0.006), (by + fsD * 0.4) - top);
                     ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = H * 0.012; ctx.fillStyle = '#fff';
+                    if (noteLines.length) { ctx.save(); ctx.globalAlpha = ca * easeOut((t - 1.3) / 0.7); ctx.font = `italic 600 ${fsN}px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.97)'; noteLines.forEach((l, k) => ctx.fillText(l, x + H * 0.022, top + fsN * 1.02 + k * lh)); ctx.restore(); }
                     if (game) { ctx.font = `800 ${fsG}px ${FONT}`; ctx.fillText(game, x + H * 0.022, by - fsD * 1.1); ctx.font = `500 ${fsD}px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(when, x + H * 0.022, by + fsD * 0.2); }
                     else { ctx.font = `700 ${Math.round(fsD * 1.25)}px ${FONT}`; ctx.fillText(when, x + H * 0.022, by); }
                     ctx.restore();
@@ -8092,7 +8104,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             paint();
             const opt = el('div', 'tool-bar');
             const mkChk = (label, checked) => { const l = el('label', 'tool-hint'); l.style.cssText = 'display:flex;align-items:center;gap:0.3rem;color:white;'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = checked; l.appendChild(c); l.appendChild(document.createTextNode(label)); opt.appendChild(l); return c; };
-            const capChk = mkChk('Game & date captions', true);
+            const capChk = mkChk('Captions (game, date and your own)', true);
             const resSel = document.createElement('select'); resSel.style.cssText = 'background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.3rem;font-size:0.8rem;';
             resSel.innerHTML = '<option value="720">720p</option><option value="540">540p (fastest)</option><option value="1080">1080p</option>'; opt.appendChild(resSel);
             const sizeSel = document.createElement('select'); sizeSel.style.cssText = resSel.style.cssText; sizeSel.title = 'File size';
@@ -8114,7 +8126,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 let lastPaint = 0;
                 try {
                     const st = computeStats(yearItems);
-                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, height: +resSel.value, maxMB: +sizeSel.value, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { const now = performance.now(); if (p < 0.01 || p > 0.95 || now - lastPaint > 700) { lastPaint = now; progFill.style.width = Math.round(p * 100) + '%'; } }, isCancelled: () => cancelled });
+                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, noteOf: (m) => captions[mediaKey(m)] || '', height: +resSel.value, maxMB: +sizeSel.value, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { const now = performance.now(); if (p < 0.01 || p > 0.95 || now - lastPaint > 700) { lastPaint = now; progFill.style.width = Math.round(p * 100) + '%'; } }, isCancelled: () => cancelled });
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }

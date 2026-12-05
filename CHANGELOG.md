@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.35.10] - 2026-12-05
+
+### Added
+- **Year in Review video:** screenshots you gave a caption now show it in the video. It appears in quotes, in italics, above the game name and date, fades in a moment after them, and wraps to two lines (longer ones end in "..."). Screenshots without a caption look exactly as before. It follows the captions checkbox, which is now called "Captions (game, date and your own)".
+
 ## [1.35.9] - 2026-12-05
 
 ### Fixed
