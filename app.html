@@ -3591,8 +3591,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
         // video: { codec: 'V_VP8'|'V_VP9', width, height, frames: [{ t (ms), data, key }] }
         // audio: null or { channels, rate, preSkip, head (OpusHead bytes), packets: [{ t (ms), data }] }
-        // A small MP4 writer for H.264 video (no audio), with the index at the front so it plays and sends anywhere.
-        function writeMp4(video, durationMs) {
+        // A small MP4 writer for H.264 video, with Opus sound if there is any, and the index at the front so it plays and sends anywhere.
+        function writeMp4(video, audio, durationMs) {
             const enc = new TextEncoder();
             const cat = (...parts) => { const list = parts.flat(); let n = 0; for (const x of list) n += x.length; const out = new Uint8Array(n); let o = 0; for (const x of list) { out.set(x, o); o += x.length; } return out; };
             const u32 = (n) => Uint8Array.of((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255), u16 = (n) => Uint8Array.of((n >>> 8) & 255, n & 255), zero = (n) => new Uint8Array(n);
@@ -3603,26 +3603,34 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const dur = deltas.reduce((a, b) => a + b, 0);
             const runs = []; deltas.forEach((d) => { const l = runs[runs.length - 1]; if (l && l[1] === d) l[0]++; else runs.push([1, d]); });
             const matrix = cat(u32(0x10000), zero(12), u32(0x10000), zero(12), u32(0x40000000));
-            const buildMoov = (dataOffset) => box('moov',
-                full('mvhd', 0, zero(8), u32(TS), u32(dur), u32(0x10000), u16(0x100), zero(10), matrix, zero(24), u32(2)),
-                box('trak',
-                    full('tkhd', 3, zero(8), u32(1), zero(4), u32(dur), zero(8), zero(4), zero(4), matrix, u32(video.width << 16), u32(video.height << 16)),
-                    box('mdia',
-                        full('mdhd', 0, zero(8), u32(TS), u32(dur), u16(0x55C4), u16(0)),
-                        full('hdlr', 0, zero(4), enc.encode('vide'), zero(12), enc.encode('VideoHandler\0')),
-                        box('minf',
-                            full('vmhd', 1, zero(8)),
-                            box('dinf', full('dref', 0, u32(1), full('url ', 1))),
-                            box('stbl',
-                                full('stsd', 0, u32(1), box('avc1', zero(6), u16(1), zero(16), u16(video.width), u16(video.height), u32(0x480000), u32(0x480000), zero(4), u16(1), zero(32), u16(0x18), u16(0xFFFF), box('avcC', video.description))),
-                                full('stts', 0, u32(runs.length), ...runs.map(r => cat(u32(r[0]), u32(r[1])))),
-                                full('stss', 0, u32(frames.filter(f => f.key).length), ...frames.map((f, i) => f.key ? u32(i + 1) : new Uint8Array(0))),
-                                full('stsc', 0, u32(1), u32(1), u32(n), u32(1)),
-                                full('stsz', 0, u32(0), u32(n), ...frames.map(f => u32(f.data.length))),
-                                full('stco', 0, u32(1), u32(dataOffset)))))));
+            const vBytes = frames.reduce((a, f) => a + f.data.length, 0);
+            const ap = audio ? audio.packets : [], aN = ap.length, aBytes = ap.reduce((a, f) => a + f.data.length, 0);
+            const aDur = audio ? ap.reduce((a, f, i) => a + (i + 1 < aN ? Math.round((ap[i + 1].t - f.t) * 48) : 960), 0) : 0; // in 48000ths of a second
+            const tkhd = (id, d, w, h, vol) => full('tkhd', 3, zero(8), u32(id), zero(4), u32(d), zero(8), zero(4), u16(vol), u16(0), matrix, u32(w << 16), u32(h << 16));
+            const vTrak = (off) => box('trak', tkhd(1, dur, video.width, video.height, 0),
+                box('mdia', full('mdhd', 0, zero(8), u32(TS), u32(dur), u16(0x55C4), u16(0)), full('hdlr', 0, zero(4), enc.encode('vide'), zero(12), enc.encode('VideoHandler\0')),
+                    box('minf', full('vmhd', 1, zero(8)), box('dinf', full('dref', 0, u32(1), full('url ', 1))),
+                        box('stbl',
+                            full('stsd', 0, u32(1), box('avc1', zero(6), u16(1), zero(16), u16(video.width), u16(video.height), u32(0x480000), u32(0x480000), zero(4), u16(1), zero(32), u16(0x18), u16(0xFFFF), box('avcC', video.description))),
+                            full('stts', 0, u32(runs.length), ...runs.map(r => cat(u32(r[0]), u32(r[1])))),
+                            full('stss', 0, u32(frames.filter(f => f.key).length), ...frames.map((f, i) => f.key ? u32(i + 1) : new Uint8Array(0))),
+                            full('stsc', 0, u32(1), u32(1), u32(n), u32(1)),
+                            full('stsz', 0, u32(0), u32(n), ...frames.map(f => u32(f.data.length))),
+                            full('stco', 0, u32(1), u32(off))))));
+            const aTrak = (off) => !audio ? new Uint8Array(0) : box('trak', tkhd(2, Math.round(aDur / 48000 * TS), 0, 0, 0x100),
+                box('mdia', full('mdhd', 0, zero(8), u32(48000), u32(aDur), u16(0x55C4), u16(0)), full('hdlr', 0, zero(4), enc.encode('soun'), zero(12), enc.encode('SoundHandler\0')),
+                    box('minf', full('smhd', 0, u16(0), u16(0)), box('dinf', full('dref', 0, u32(1), full('url ', 1))),
+                        box('stbl',
+                            full('stsd', 0, u32(1), box('Opus', zero(6), u16(1), zero(8), u16(audio.channels), u16(16), u16(0), u16(0), u32(48000 << 16),
+                                box('dOps', Uint8Array.of(0, audio.channels), u16(audio.preSkip), u32(48000), u16(0), Uint8Array.of(0)))),
+                            full('stts', 0, u32(2), u32(aN - 1), u32(960), u32(1), u32(960)),
+                            full('stsc', 0, u32(1), u32(1), u32(aN), u32(1)),
+                            full('stsz', 0, u32(0), u32(aN), ...ap.map(f => u32(f.data.length))),
+                            full('stco', 0, u32(1), u32(off))))));
+            const buildMoov = (vOff, aOff) => box('moov', full('mvhd', 0, zero(8), u32(TS), u32(dur), u32(0x10000), u16(0x100), zero(10), matrix, zero(24), u32(audio ? 3 : 2)), vTrak(vOff), aTrak(aOff));
             const ftyp = box('ftyp', enc.encode('isom'), u32(512), enc.encode('isomiso2avc1mp41'));
-            const moovLen = buildMoov(0).length, dataOffset = ftyp.length + moovLen + 8;
-            return new Blob([ftyp, buildMoov(dataOffset), u32(8 + frames.reduce((a, f) => a + f.data.length, 0)), enc.encode('mdat'), ...frames.map(f => f.data)], { type: 'video/mp4' });
+            const moovLen = buildMoov(0, 0).length, vOff = ftyp.length + moovLen + 8;
+            return new Blob([ftyp, buildMoov(vOff, vOff + vBytes), u32(8 + vBytes + aBytes), enc.encode('mdat'), ...frames.map(f => f.data), ...ap.map(f => f.data)], { type: 'video/mp4' });
         }
 
         function writeWebm(video, audio, durationMs) {
@@ -6468,7 +6476,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const n = picks.length, SHOT = YIRV_SECONDS, XF = 1.0, INTRO = 5.5, OUTRO = 8;
             const sStart = (i) => INTRO - XF + i * (SHOT - XF);
             const outroStart = sStart(n - 1) + SHOT - XF, total = outroStart + OUTRO, frameTotal = Math.round(total * fps);
-            const enc = await pickVideoEncoderConfig(W, H, fps, o.maxMB ? Math.round(o.maxMB * 8e6 / total) : Math.min(8000000, Math.round(W * H * 3.6)), { constant: !!o.maxMB, hardware }); // maxMB: aim for a file under that size (the rest is headroom for the container)
+            const enc = await pickVideoEncoderConfig(W, H, fps, o.maxMB ? Math.round(o.maxMB * 8e6 / total) - (o.music ? 96000 : 0) : Math.min(8000000, Math.round(W * H * 3.6)), { constant: !!o.maxMB, hardware }); // maxMB: aim for a file under that size (the rest is headroom for the container)
             if (!enc) throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
             const clamp01 = (x) => Math.max(0, Math.min(1, x));
             const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3), easeIO = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
@@ -6690,8 +6698,21 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (encError) throw encError;
             o.onProgress && o.onProgress(0.98);
             const frames = [].concat(...pieces);
-            if (kind === 'h264' && h264Desc) return writeMp4({ width: W, height: H, frames, description: h264Desc }, total * 1000);
-            return writeWebm({ codec: enc.id, width: W, height: H, frames }, null, total * 1000);
+            // the music, laid out to the video's length with a fade in and out
+            let audio = null;
+            if (o.music && typeof OfflineAudioContext !== 'undefined') {
+                try {
+                    o.onStatus && o.onStatus('Adding the music...');
+                    const dctx = new (window.AudioContext || window.webkitAudioContext)(); let decoded;
+                    try { decoded = await dctx.decodeAudioData(await (await fetch('music/year-in-review.mp3')).arrayBuffer()); } finally { try { dctx.close(); } catch (e) {} }
+                    const off = new OfflineAudioContext(2, Math.ceil(total * 48000), 48000), src = off.createBufferSource(), g = off.createGain();
+                    src.buffer = decoded; g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(0.9, 1.5); g.gain.setValueAtTime(0.9, Math.max(1.6, total - 3.5)); g.gain.linearRampToValueAtTime(0, total);
+                    src.connect(g).connect(off.destination); src.start(0);
+                    audio = await encodeOpusPcm(await off.startRendering(), 2);
+                } catch (e) { console.warn('Year video music skipped:', e); audio = null; }
+            }
+            if (kind === 'h264' && h264Desc) return writeMp4({ width: W, height: H, frames, description: h264Desc }, audio, total * 1000);
+            return writeWebm({ codec: enc.id, width: W, height: H, frames }, audio, total * 1000);
         }
 
         async function openReelMaker(media) {
@@ -8164,6 +8185,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const opt = el('div', 'tool-bar');
             const mkChk = (label, checked) => { const l = el('label', 'tool-hint'); l.style.cssText = 'display:flex;align-items:center;gap:0.3rem;color:white;'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = checked; l.appendChild(c); l.appendChild(document.createTextNode(label)); opt.appendChild(l); return c; };
             const capChk = mkChk('Captions (game, date and your own)', true);
+            const musicChk = mkChk('Music', true);
             const resSel = document.createElement('select'); resSel.style.cssText = 'background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.3rem;font-size:0.8rem;';
             resSel.innerHTML = '<option value="720">720p</option><option value="540">540p (fastest)</option><option value="1080">1080p</option>'; opt.appendChild(resSel);
             const sizeSel = document.createElement('select'); sizeSel.style.cssText = resSel.style.cssText; sizeSel.title = 'File size';
@@ -8186,7 +8208,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 let lastPaint = 0;
                 try {
                     const st = computeStats(yearItems);
-                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, noteOf: (m) => captions[mediaKey(m)] || '', height: +resSel.value, maxMB: +sizeSel.value, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { const now = performance.now(); if (p < 0.01 || p > 0.95 || now - lastPaint > 700) { lastPaint = now; progFill.style.width = Math.round(p * 100) + '%'; } }, isCancelled: () => cancelled });
+                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, music: musicChk.checked, noteOf: (m) => captions[mediaKey(m)] || '', height: +resSel.value, maxMB: +sizeSel.value, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { const now = performance.now(); if (p < 0.01 || p > 0.95 || now - lastPaint > 700) { lastPaint = now; progFill.style.width = Math.round(p * 100) + '%'; } }, isCancelled: () => cancelled });
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }
