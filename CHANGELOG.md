@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.37.0] - 2026-12-05
+
+### Added
+- **Music for the Year in Review video:** the video now has a soundtrack (the 2:12 song, `music/year-in-review.mp3`). It fades in at the start and fades out at the end, and is trimmed to fit if you pick fewer shots. There is a "Music" checkbox in the maker (on by default) if you want it silent. It works for both the WebM and the MP4 the maker can produce, and the sound is accounted for in the "Under 20 MB" size. If the music can't be loaded, the video is made without it.
+
 ## [1.36.1] - 2026-12-05
 
 ### Fixed
