@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.38.1] - 2026-12-07
+
+### Added
+- **Profile info on the Year in Review video:** the closing card now shows your favourite game and Switch friend code (both from Settings) under "Most played". There's a checkbox in the video maker to leave them off, and nothing extra appears if you haven't filled them in.
+
 ## [1.38.0] - 2026-12-07
 
 ### Added
