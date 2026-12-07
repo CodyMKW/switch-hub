@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.38.2] - 2026-12-07
+
+### Added
+- **Your avatar on the Year in Review video:** your profile picture now appears in a red-ringed circle next to your name on the opening card. There's a checkbox in the video maker to leave it off.
+
 ## [1.38.1] - 2026-12-07
 
 ### Added

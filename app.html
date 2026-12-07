@@ -6494,6 +6494,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3), easeIO = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
             const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
             let logoImg = null; try { logoImg = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = 'logo.png'; setTimeout(() => rej(new Error('timeout')), 4000); }); } catch (e) { logoImg = null; }
+            let avatarImg = null; if (o.avatar) { try { avatarImg = await loadAvatarImage(o.avatar); } catch (e) { avatarImg = null; } } // your picture, shown with your name on the opening card
             const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
             const ctx = cv.getContext('2d', { alpha: false });
 
@@ -6547,7 +6548,14 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 let dx = x0; [...year].forEach((ch, i) => { const a = easeOut((T - 0.9 - i * 0.13) / 0.8); if (a > 0) { ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(230,0,18,0.55)'; ctx.shadowBlur = H * 0.05; ctx.fillStyle = grad; ctx.fillText(ch, dx, baseY + (1 - a) * H * 0.07); ctx.restore(); } dx += ctx.measureText(ch).width; });
                 // YEAR IN REVIEW, spaced out
                 ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(H * 0.052)}px ${FONT}`; ctx.save(); ctx.globalAlpha = 0.92; spaced('YEAR IN REVIEW', cx, H * 0.74, H * 0.016, 'center', T - 2.0); ctx.restore();
-                const sa = easeOut((T - 3.3) / 0.9); if (sa > 0 && o.sub) { ctx.save(); ctx.globalAlpha = sa * 0.78; ctx.fillStyle = '#fff'; ctx.font = `500 ${Math.round(H * 0.036)}px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText(o.sub, cx, H * 0.815 + (1 - sa) * H * 0.012); ctx.restore(); }
+                const sa = easeOut((T - 3.3) / 0.9);
+                if (sa > 0 && (o.sub || avatarImg)) {
+                    ctx.save(); ctx.globalAlpha = sa; ctx.font = `500 ${Math.round(H * 0.036)}px ${FONT}`;
+                    const ad = avatarImg ? H * 0.085 : 0, gap = avatarImg && o.sub ? H * 0.022 : 0, tw2 = o.sub ? ctx.measureText(o.sub).width : 0, x1 = cx - (ad + gap + tw2) / 2, cy2 = H * 0.845 + (1 - sa) * H * 0.012;
+                    if (avatarImg) { const r = ad / 2, ax = x1 + r; ctx.save(); ctx.beginPath(); ctx.arc(ax, cy2, r + H * 0.006, 0, Math.PI * 2); ctx.fillStyle = '#e60012'; ctx.fill(); ctx.beginPath(); ctx.arc(ax, cy2, r, 0, Math.PI * 2); ctx.clip(); const k = Math.max(ad / avatarImg.width, ad / avatarImg.height); ctx.drawImage(avatarImg, ax - avatarImg.width * k / 2, cy2 - avatarImg.height * k / 2, avatarImg.width * k, avatarImg.height * k); ctx.restore(); }
+                    if (o.sub) { ctx.globalAlpha = sa * 0.85; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(o.sub, x1 + ad + gap, cy2); }
+                    ctx.restore();
+                }
             };
             const drawOutro = (T) => { // T = seconds into the outro
                 drawMosaic(T + 20, 0.8); drawDust(T + 20, 1);
@@ -8200,6 +8208,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const mkChk = (label, checked) => { const l = el('label', 'tool-hint'); l.style.cssText = 'display:flex;align-items:center;gap:0.3rem;color:white;'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = checked; l.appendChild(c); l.appendChild(document.createTextNode(label)); opt.appendChild(l); return c; };
             const capChk = mkChk('Captions (game, date and your own)', true);
             const musicChk = mkChk('Music', true);
+            const avChk = mkChk('Your avatar on the opening card', true);
             const profChk = mkChk('Friend code & favourite game (from your profile in Settings)', true);
             const resSel = document.createElement('select'); resSel.style.cssText = 'background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.3rem;font-size:0.8rem;';
             resSel.innerHTML = '<option value="720">720p</option><option value="540">540p (fastest)</option><option value="1080">1080p</option>'; opt.appendChild(resSel);
@@ -8223,7 +8232,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 let lastPaint = 0;
                 try {
                     const st = computeStats(yearItems);
-                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, music: musicChk.checked, profile: profChk.checked ? { favGame: myProfile.favGame || '', friendCode: myProfile.friendCode || '' } : null, noteOf: (m) => captions[mediaKey(m)] || '', height: +resSel.value, maxMB: +sizeSel.value, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { const now = performance.now(); if (p < 0.01 || p > 0.95 || now - lastPaint > 700) { lastPaint = now; progFill.style.width = Math.round(p * 100) + '%'; } }, isCancelled: () => cancelled });
+                    const blob = await renderYearVideo(picks, { year: ev.year, sub: `${(myProfile.name || '').replace(/[<>]/g, '')}${myProfile.name ? ' · ' : ''}${picks.length} moments`, stats: { total: st.total, activeDays: st.activeDays, games: st.games.length }, topGame: (() => { const g = st.games.find(([k]) => k && !(spoilerGamesMap[k] === true) && !yearItems.some(m => gameKey(m.hash) === k && isGameSpoiled(m.hash)) && !/^(unsorted|unknown)?$/i.test(String(k)) && !/^[A-F0-9]{16,32}$/i.test(String(k))); return g ? String(g[0]) : ''; })(), captions: capChk.checked, music: musicChk.checked, avatar: avChk.checked ? myProfile.avatar : null, profile: profChk.checked ? { favGame: myProfile.favGame || '', friendCode: myProfile.friendCode || '' } : null, noteOf: (m) => captions[mediaKey(m)] || '', height: +resSel.value, maxMB: +sizeSel.value, onStatus: (t) => { status.textContent = t; }, onProgress: (p) => { const now = performance.now(); if (p < 0.01 || p > 0.95 || now - lastPaint > 700) { lastPaint = now; progFill.style.width = Math.round(p * 100) + '%'; } }, isCancelled: () => cancelled });
                     if (blob) { outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below, then save it.`; preview.src = URL.createObjectURL(blob); preview.style.display = 'block'; saveBtn.disabled = false; sendBtn.disabled = false; }
                     else status.textContent = 'Cancelled.';
                 } catch (e) { console.error(e); status.textContent = 'Could not render: ' + (e && e.message ? e.message : e); }
