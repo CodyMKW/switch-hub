@@ -6288,7 +6288,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + padX, y + bh / 2);
             ctx.restore();
         }
-        function drawTitleCard(ctx, W, H, title, sub, t, d, logo) {
+        function drawTitleCard(ctx, W, H, title, sub, t, d, logo, extra) {
             const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#12121a'); g.addColorStop(1, '#2a0a12');
             ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
             ctx.fillStyle = '#e60012'; ctx.fillRect(W * 0.1, H * 0.46, W * 0.06, H * 0.012);
@@ -6305,7 +6305,10 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             // shrink long titles to fit
             let size = fs; while (ctx.measureText(title).width > W * 0.8 && size > 20) { size -= 2; ctx.font = `800 ${size}px system-ui, sans-serif`; }
             const slide = Math.min(1, t / 0.6); ctx.save(); ctx.globalAlpha = slide; ctx.fillText(title, W * 0.1, H * 0.46 + size * 1.25 - (1 - slide) * 20);
-            ctx.font = `600 ${Math.round(H * 0.04)}px system-ui, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText(sub || '', W * 0.1, H * 0.46 + size * 1.25 + H * 0.08);
+            const sy = H * 0.46 + size * 1.25 + H * 0.08, av = extra && extra.avatar, ad = av ? H * 0.085 : 0;
+            if (av) { const r = ad / 2, ax = W * 0.1 + r, ay = sy - H * 0.014; ctx.save(); ctx.beginPath(); ctx.arc(ax, ay, r + H * 0.006, 0, Math.PI * 2); ctx.fillStyle = '#e60012'; ctx.fill(); ctx.beginPath(); ctx.arc(ax, ay, r, 0, Math.PI * 2); ctx.clip(); const k = Math.max(ad / av.width, ad / av.height); ctx.drawImage(av, ax - av.width * k / 2, ay - av.height * k / 2, av.width * k, av.height * k); ctx.restore(); }
+            ctx.font = `600 ${Math.round(H * 0.04)}px system-ui, sans-serif`; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillText(sub || '', W * 0.1 + (av ? ad + H * 0.025 : 0), sy);
+            if (extra && extra.line) { let fs2 = Math.round(H * 0.034); ctx.font = `500 ${fs2}px system-ui, sans-serif`; while (ctx.measureText(extra.line).width > W * 0.8 && fs2 > 10) { fs2 -= 2; ctx.font = `500 ${fs2}px system-ui, sans-serif`; } ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillText(extra.line, W * 0.1, sy + H * (av ? 0.095 : 0.07)); }
             ctx.restore();
         }
 
@@ -6313,6 +6316,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         async function renderHighlightReel(items, opts) {
             if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
             const H = opts.height === 1080 ? 1080 : 720, W = Math.round(H * 16 / 9), fps = opts.fps || 30, FADE = opts.fade ? 0.4 : 0;
+            const pr = opts.profile || {}, titleExtra = { avatar: null, line: [pr.favGame ? `Favourite: ${pr.favGame}` : '', pr.friendCode ? `Friend code ${pr.friendCode}` : ''].filter(Boolean).join('   ·   ') };
+            if (opts.title && pr.avatar) { try { titleExtra.avatar = await loadAvatarImage(pr.avatar); } catch (e) {} }
             const segs = []; let total = 0;
             if (opts.title) { segs.push({ kind: 'title', d: 2.5, start: 0 }); total += 2.5; }
             items.forEach(it => { const d = it.kind === 'video' ? it.len : it.duration; segs.push({ ...it, d, start: total }); total += d; });
@@ -6359,7 +6364,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (opts.isCancelled()) return null;
                 if (seg.kind === 'title') {
                     const sub = opts.sub || `${items.length} moment${items.length === 1 ? '' : 's'}`;
-                    for (let f = 0; f < Math.round(seg.d * fps); f++) { const t = f / fps; drawTitleCard(ctx, W, H, opts.title, sub, t, seg.d, logoImg); finishFrame(seg, t); await pushFrame(seg.start + t); }
+                    for (let f = 0; f < Math.round(seg.d * fps); f++) { const t = f / fps; drawTitleCard(ctx, W, H, opts.title, sub, t, seg.d, logoImg, titleExtra); finishFrame(seg, t); await pushFrame(seg.start + t); }
                 } else if (seg.kind === 'card') {
                     for (let f = 0; f < Math.round(seg.d * fps); f++) { const t = f / fps; drawTitleCard(ctx, W, H, seg.title, seg.sub, t, seg.d, null); finishFrame(seg, t); await pushFrame(seg.start + t); }
                 } else if (seg.kind === 'image') {
@@ -6751,7 +6756,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             titleIn.style.cssText = 'flex:1;min-width:12rem;background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.35rem 0.6rem;font-size:0.8rem;';
             opt.appendChild(titleIn);
             const mkChk = (label, checked) => { const l = el('label', 'tool-hint'); l.style.cssText = 'display:flex;align-items:center;gap:0.3rem;color:white;'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = checked; l.appendChild(c); l.appendChild(document.createTextNode(label)); opt.appendChild(l); return c; };
-            const capChk = mkChk('Game & date captions', true), fadeChk = mkChk('Fade between', true);
+            const capChk = mkChk('Game & date captions', true), fadeChk = mkChk('Fade between', true), profChk = mkChk('Avatar & friend code on the title card', true);
             const resSel = document.createElement('select'); resSel.style.cssText = 'background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.3rem;font-size:0.8rem;';
             resSel.innerHTML = '<option value="720">720p</option><option value="1080">1080p</option>'; opt.appendChild(resSel);
             card.appendChild(opt);
@@ -6809,7 +6814,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 const releaseGuards = () => { document.documentElement.classList.remove('rendering-video'); window.removeEventListener('beforeunload', leaveGuard); try { wake && wake.release(); } catch (e) {} };
                 prog.style.display = 'block'; progFill.style.width = '0%'; status.textContent = 'Rendering... (clips render in real time)';
                 try {
-                    const blob = await renderHighlightReel(items.map(it => ({ ...it })), { title: titleIn.value.trim(), captions: capChk.checked, fade: fadeChk.checked, height: +resSel.value, onNote: (n) => { if (busy) status.textContent = n || 'Rendering... (clips render in real time)'; }, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
+                    const blob = await renderHighlightReel(items.map(it => ({ ...it })), { title: titleIn.value.trim(), captions: capChk.checked, fade: fadeChk.checked, profile: profChk.checked ? { avatar: myProfile.avatar, favGame: myProfile.favGame || '', friendCode: myProfile.friendCode || '' } : null, height: +resSel.value, onNote: (n) => { if (busy) status.textContent = n || 'Rendering... (clips render in real time)'; }, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
                     if (blob) {
                         outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below.`;
                         preview.src = URL.createObjectURL(blob); preview.style.display = 'block';
