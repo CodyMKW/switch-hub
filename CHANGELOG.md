@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.38.3] - 2026-12-07
+
+### Added
+- **Avatar and profile info on Highlight Reels:** the title card now shows your avatar next to the "Cody · N moments" line, with your favourite game and Switch friend code underneath (from Settings). There's a checkbox in the reel maker to leave it off, and it only shows on reels that have a title.
+
 ## [1.38.2] - 2026-12-07
 
 ### Added
