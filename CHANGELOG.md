@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.38.4] - 2026-12-07
+
+### Added
+- **Closing screen for Highlight Reels:** reels now end with a 4-second outro: the Switch Hub logo, "Thanks for watching", your avatar and name, your favourite game and friend code, and a small "Made with Switch Hub". It fades in piece by piece to match the title card. There's a "Closing screen at the end" checkbox in the reel maker (on by default) if you'd rather the reel just end on the last clip.
+
 ## [1.38.3] - 2026-12-07
 
 ### Added

@@ -6312,22 +6312,46 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             ctx.restore();
         }
 
+        // The closing screen of a highlight reel: logo, a closing line, and the maker's avatar, name and friend code.
+        function drawReelOutro(ctx, W, H, t, d, logo, o) {
+            const e = (x) => { x = Math.min(1, Math.max(0, x)); return 1 - Math.pow(1 - x, 3); }, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif', cx = W / 2;
+            const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#12121a'); g.addColorStop(1, '#2a0a12'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+            const glow = ctx.createRadialGradient(cx, H * 0.42, 0, cx, H * 0.42, H * 0.6); glow.addColorStop(0, 'rgba(230,0,18,0.18)'); glow.addColorStop(1, 'rgba(230,0,18,0)'); ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+            ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+            const la = e((t - 0.1) / 0.7); if (logo && la > 0) { const ls = H * 0.2, pop = 0.85 + 0.15 * la; ctx.save(); ctx.globalAlpha = la; ctx.translate(cx, H * 0.27); ctx.scale(pop, pop); ctx.drawImage(logo, -ls / 2, -ls / 2, ls, ls); ctx.restore(); }
+            const ta = e((t - 0.5) / 0.8); if (ta > 0) { ctx.save(); ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(H * 0.085)}px ${FONT}`; ctx.fillText('Thanks for watching', cx, H * 0.5 + (1 - ta) * H * 0.03); ctx.restore(); }
+            const rw = W * 0.16 * e((t - 0.9) / 0.8); ctx.fillStyle = '#e60012'; ctx.fillRect(cx - rw / 2, H * 0.55, rw, Math.max(2, H * 0.006));
+            const sa = e((t - 1.2) / 0.8);
+            if (sa > 0) {
+                ctx.save(); ctx.globalAlpha = sa; const av = o && o.avatar, name = o && o.name ? o.name : '', ad = av ? H * 0.085 : 0, gap = av && name ? H * 0.022 : 0;
+                ctx.font = `600 ${Math.round(H * 0.042)}px ${FONT}`; const tw = name ? ctx.measureText(name).width : 0, x1 = cx - (ad + gap + tw) / 2, cy = H * 0.665;
+                if (av) { const r = ad / 2, ax = x1 + r; ctx.save(); ctx.beginPath(); ctx.arc(ax, cy, r + H * 0.006, 0, Math.PI * 2); ctx.fillStyle = '#e60012'; ctx.fill(); ctx.beginPath(); ctx.arc(ax, cy, r, 0, Math.PI * 2); ctx.clip(); const k = Math.max(ad / av.width, ad / av.height); ctx.drawImage(av, ax - av.width * k / 2, cy - av.height * k / 2, av.width * k, av.height * k); ctx.restore(); }
+                if (name) { ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(name, x1 + ad + gap, cy); }
+                ctx.restore();
+            }
+            const la2 = e((t - 1.6) / 0.8);
+            if (la2 > 0 && o && o.line) { ctx.save(); ctx.globalAlpha = la2 * 0.7; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; let fs = Math.round(H * 0.034); ctx.font = `500 ${fs}px ${FONT}`; while (ctx.measureText(o.line).width > W * 0.85 && fs > 10) { fs -= 2; ctx.font = `500 ${fs}px ${FONT}`; } ctx.fillText(o.line, cx, H * 0.76); ctx.restore(); }
+            const ma = e((t - 2.0) / 0.8); if (ma > 0) { ctx.save(); ctx.globalAlpha = ma * 0.45; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = `600 ${Math.round(H * 0.03)}px ${FONT}`; ctx.fillText('MADE WITH SWITCH HUB', cx, H * 0.91); ctx.restore(); }
+            ctx.textAlign = 'left';
+        }
+
         // items: [{ kind, media, duration?, start?, len? }]; opts: { title, captions, fade, height, onProgress(0..1), isCancelled() }
         async function renderHighlightReel(items, opts) {
             if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
             const H = opts.height === 1080 ? 1080 : 720, W = Math.round(H * 16 / 9), fps = opts.fps || 30, FADE = opts.fade ? 0.4 : 0;
             const pr = opts.profile || {}, titleExtra = { avatar: null, line: [pr.favGame ? `Favourite: ${pr.favGame}` : '', pr.friendCode ? `Friend code ${pr.friendCode}` : ''].filter(Boolean).join('   ·   ') };
-            if (opts.title && pr.avatar) { try { titleExtra.avatar = await loadAvatarImage(pr.avatar); } catch (e) {} }
+            if ((opts.title || opts.outro) && pr.avatar) { try { titleExtra.avatar = await loadAvatarImage(pr.avatar); } catch (e) {} }
             const segs = []; let total = 0;
             if (opts.title) { segs.push({ kind: 'title', d: 2.5, start: 0 }); total += 2.5; }
             items.forEach(it => { const d = it.kind === 'video' ? it.len : it.duration; segs.push({ ...it, d, start: total }); total += d; });
+            if (opts.outro) { segs.push({ kind: 'outro', d: 4, start: total }); total += 4; }
             if (total > REEL_MAX_SECONDS) throw new Error(`That reel is ${Math.round(total)} seconds long. The limit is ${REEL_MAX_SECONDS / 60} minutes.`);
             if (!segs.length) throw new Error('Add at least one item.');
             const enc = await pickVideoEncoderConfig(W, H, fps);
             if (!enc) throw new Error("This browser can't encode video here (try a recent Chrome or Edge).");
 
             let logoImg = null;
-            if (opts.title) { try { logoImg = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = 'logo.png'; setTimeout(() => rej(new Error('timeout')), 4000); }); } catch (e) { logoImg = null; } }
+            if (opts.title || opts.outro) { try { logoImg = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = 'logo.png'; setTimeout(() => rej(new Error('timeout')), 4000); }); } catch (e) { logoImg = null; } }
             const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
             const ctx = cv.getContext('2d', { alpha: false });
             const frames = []; let encError = null;
@@ -6365,6 +6389,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (seg.kind === 'title') {
                     const sub = opts.sub || `${items.length} moment${items.length === 1 ? '' : 's'}`;
                     for (let f = 0; f < Math.round(seg.d * fps); f++) { const t = f / fps; drawTitleCard(ctx, W, H, opts.title, sub, t, seg.d, logoImg, titleExtra); finishFrame(seg, t); await pushFrame(seg.start + t); }
+                } else if (seg.kind === 'outro') {
+                    for (let f = 0; f < Math.round(seg.d * fps); f++) { const t = f / fps; drawReelOutro(ctx, W, H, t, seg.d, logoImg, { avatar: titleExtra.avatar, name: opts.name || '', line: titleExtra.line }); finishFrame(seg, t); await pushFrame(seg.start + t); }
                 } else if (seg.kind === 'card') {
                     for (let f = 0; f < Math.round(seg.d * fps); f++) { const t = f / fps; drawTitleCard(ctx, W, H, seg.title, seg.sub, t, seg.d, null); finishFrame(seg, t); await pushFrame(seg.start + t); }
                 } else if (seg.kind === 'image') {
@@ -6756,7 +6782,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             titleIn.style.cssText = 'flex:1;min-width:12rem;background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.35rem 0.6rem;font-size:0.8rem;';
             opt.appendChild(titleIn);
             const mkChk = (label, checked) => { const l = el('label', 'tool-hint'); l.style.cssText = 'display:flex;align-items:center;gap:0.3rem;color:white;'; const c = document.createElement('input'); c.type = 'checkbox'; c.checked = checked; l.appendChild(c); l.appendChild(document.createTextNode(label)); opt.appendChild(l); return c; };
-            const capChk = mkChk('Game & date captions', true), fadeChk = mkChk('Fade between', true), profChk = mkChk('Avatar & friend code on the title card', true);
+            const capChk = mkChk('Game & date captions', true), fadeChk = mkChk('Fade between', true), profChk = mkChk('Avatar & friend code on the title card', true), outroChk = mkChk('Closing screen at the end', true);
             const resSel = document.createElement('select'); resSel.style.cssText = 'background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.3rem;font-size:0.8rem;';
             resSel.innerHTML = '<option value="720">720p</option><option value="1080">1080p</option>'; opt.appendChild(resSel);
             card.appendChild(opt);
@@ -6814,7 +6840,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 const releaseGuards = () => { document.documentElement.classList.remove('rendering-video'); window.removeEventListener('beforeunload', leaveGuard); try { wake && wake.release(); } catch (e) {} };
                 prog.style.display = 'block'; progFill.style.width = '0%'; status.textContent = 'Rendering... (clips render in real time)';
                 try {
-                    const blob = await renderHighlightReel(items.map(it => ({ ...it })), { title: titleIn.value.trim(), captions: capChk.checked, fade: fadeChk.checked, profile: profChk.checked ? { avatar: myProfile.avatar, favGame: myProfile.favGame || '', friendCode: myProfile.friendCode || '' } : null, height: +resSel.value, onNote: (n) => { if (busy) status.textContent = n || 'Rendering... (clips render in real time)'; }, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
+                    const blob = await renderHighlightReel(items.map(it => ({ ...it })), { title: titleIn.value.trim(), captions: capChk.checked, fade: fadeChk.checked, outro: outroChk.checked, name: (myProfile.name || '').replace(/[<>]/g, ''), profile: profChk.checked ? { avatar: myProfile.avatar, favGame: myProfile.favGame || '', friendCode: myProfile.friendCode || '' } : null, height: +resSel.value, onNote: (n) => { if (busy) status.textContent = n || 'Rendering... (clips render in real time)'; }, onProgress: (p) => { progFill.style.width = Math.round(p * 100) + '%'; }, isCancelled: () => cancelled });
                     if (blob) {
                         outBlob = blob; progFill.style.width = '100%'; status.textContent = `Done: ${(blob.size / 1048576).toFixed(1)} MB. Preview it below.`;
                         preview.src = URL.createObjectURL(blob); preview.style.display = 'block';
