@@ -1453,6 +1453,14 @@
                 <input type="text" id="setting-status" class="input-field" placeholder="What's up?">
             </div>
             <div class="input-group">
+                <label class="input-label">Profile <span style="font-weight:400;opacity:0.7;">(friends see this when they open your profile)</span></label>
+                <textarea id="setting-bio" class="input-field" rows="2" maxlength="160" placeholder="A short bio"></textarea>
+                <input type="text" id="setting-favgame" class="input-field" maxlength="60" placeholder="Favourite game" style="margin-top:0.4rem;">
+                <input type="text" id="setting-friendcode" class="input-field" maxlength="17" placeholder="Switch friend code (SW-1234-5678-9012), optional" style="margin-top:0.4rem;">
+                <div id="setting-accent" style="display:flex;gap:0.45rem;align-items:center;margin-top:0.5rem;"></div>
+                <button type="button" class="tool-btn" id="btn-preview-profile" style="margin-top:0.5rem;">👁 Preview my profile</button>
+            </div>
+            <div class="input-group">
                 <label class="input-label">Avatar</label>
                 <div class="avatar-picker" id="avatar-picker"></div>
             </div>
@@ -2078,6 +2086,8 @@
                     <button class="row-remove" title="Remove friend" data-id="${friend.id}">✕</button>
                 `;
                 row.addEventListener('click', () => selectFriend(friend.id));
+                row.querySelector('.avatar-circle').addEventListener('click', (e) => { e.stopPropagation(); openProfileCard(friend); });
+                row.querySelector('.avatar-circle').style.cursor = 'pointer'; row.querySelector('.avatar-circle').title = 'View profile';
                 row.querySelector('.row-remove').addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (connectedFriendId === friend.id && activeConnection) activeConnection.close();
@@ -2151,7 +2161,7 @@
             if (isGroupId(activeFriendId)) {
                 const g = groupById(activeFriendId);
                 if (g) {
-                    titleEl.textContent = g.name;
+                    titleEl.textContent = g.name; titleEl.style.cursor = ''; titleEl.title = ''; titleEl.onclick = null;
                     const on = groupOnlineCount(g);
                     statusEl.textContent = `${g.members.length} members • ${on} online`;
                     statusEl.style.cursor = 'default'; statusEl.onclick = null;
@@ -2162,7 +2172,7 @@
             const friend = activeFriendId ? friends.find(f => f.id === activeFriendId) : null;
 
             if (!friend) {
-                titleEl.textContent = 'My SD Card';
+                titleEl.textContent = 'My SD Card'; titleEl.style.cursor = ''; titleEl.title = ''; titleEl.onclick = null;
                 statusEl.textContent = sortLabel(currentSort);
                 indicatorEl.style.background = 'var(--switch-cyan)';
                 return;
@@ -2170,7 +2180,7 @@
 
             const isConnected = connectedFriendId === friend.id && activeConnection && activeConnection.open;
             indicatorEl.style.background = isConnected ? 'var(--cody-green)' : 'var(--switch-muted)';
-            titleEl.textContent = friend.name;
+            titleEl.textContent = friend.name; titleEl.style.cursor = 'pointer'; titleEl.title = 'View profile'; titleEl.onclick = () => openProfileCard(friend);
 
             if (activeView === 'gallery') {
                 const sortSuffix = sortLabel(currentSort);
@@ -2268,7 +2278,7 @@
                 if (conn.metadata && conn.metadata.kind === 'group') { acceptGroupConn(conn); return; }
                 let friend = friends.find(f => f.peerId === conn.peer);
                 if (!friend) {
-                    friend = { id: uid(), name: 'New Friend', peerId: conn.peer, avatar: null, status: '', presenceNsaId: null };
+                    friend = { id: uid(), name: 'New Friend', peerId: conn.peer, avatar: null, status: '', presenceNsaId: null, since: Date.now() };
                     friends.push(friend);
                     saveFriends();
                 }
@@ -2429,7 +2439,7 @@
         }
         renderBrowserInfo();
         function myHelloPayload() {
-            return { type: 'hello', profile: { name: myProfile.name, avatar: myProfile.avatar, status: myProfile.status, nsaId: myProfile.nsaId || null, browser: myBrowser } };
+            return { type: 'hello', profile: { name: myProfile.name, avatar: myProfile.avatar, status: myProfile.status, nsaId: myProfile.nsaId || null, browser: myBrowser, bio: cleanText(myProfile.bio, 160), favGame: cleanText(myProfile.favGame, 60), friendCode: cleanFriendCode(myProfile.friendCode), accent: cleanAccent(myProfile.accent) } };
         }
 
         // WebRTC doesn't reliably tell you when the other side just vanishes
@@ -2523,6 +2533,7 @@
                     friend.avatar = data.profile.avatar || friend.avatar;
                     if (activeFriendId === friend.id) renderMessagesSoon();
                     friend.status = data.profile.status || '';
+                    friend.bio = cleanText(data.profile.bio, 160).trim(); friend.favGame = cleanText(data.profile.favGame, 60).trim(); friend.friendCode = cleanFriendCode(data.profile.friendCode); friend.accent = cleanAccent(data.profile.accent);
                     const theirBrowser = cleanBrowserName(data.profile.browser); if (theirBrowser) peerBrowsers.set(friend.id, theirBrowser); else peerBrowsers.delete(friend.id);
                     if (data.profile.nsaId && data.profile.nsaId !== friend.presenceNsaId) {
                         friend.presenceNsaId = data.profile.nsaId;
@@ -5211,6 +5222,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (!m.g) el.style.color = 'white';
             }
             el.title = name;
+            { const pf = m.mine ? null : (m.g ? friends.find(x => x.peerId && x.peerId === m.from) : getActiveFriend()); if (m.mine || pf) { el.style.cursor = 'pointer'; el.addEventListener('click', () => openProfileCard(pf || null)); } }
             return el;
         }
 
@@ -10289,9 +10301,68 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             });
         }
 
+        // ---- Profile cards ----
+        const PROFILE_COLORS = ['#2fd4f0', '#ff6b6b', '#ffb347', '#6bdc7a', '#b388ff', '#ff7ac8'];
+        function cleanAccent(c) { return PROFILE_COLORS.indexOf(c) >= 0 ? c : ''; }
+        function cleanFriendCode(v) { const m = String(v == null ? '' : v).trim().toUpperCase().match(/^SW-?(\d{4})-?(\d{4})-?(\d{4})$/); return m ? `SW-${m[1]}-${m[2]}-${m[3]}` : ''; }
+        let pendingAccent = '';
+        function renderAccentPicker(cur) {
+            pendingAccent = cleanAccent(cur);
+            const box = document.getElementById('setting-accent'); box.innerHTML = '';
+            box.appendChild(el('span', 'tool-hint', 'Profile colour'));
+            PROFILE_COLORS.forEach((c) => { const b = document.createElement('button'); b.type = 'button'; b.title = c; b.style.cssText = `width:1.5rem;height:1.5rem;border-radius:50%;border:2px solid ${(pendingAccent || PROFILE_COLORS[0]) === c ? 'white' : 'transparent'};background:${c};cursor:pointer;padding:0;`; b.addEventListener('click', () => { renderAccentPicker(c); }); box.appendChild(b); });
+        }
+        function applyProfileFields() {
+            myProfile.bio = document.getElementById('setting-bio').value.trim().slice(0, 160);
+            myProfile.favGame = document.getElementById('setting-favgame').value.trim().slice(0, 60);
+            myProfile.friendCode = cleanFriendCode(document.getElementById('setting-friendcode').value);
+            myProfile.accent = pendingAccent;
+        }
+        let profileModal = null;
+        function openProfileCard(friend) {
+            const me = !friend, p = me ? myProfile : friend;
+            if (!profileModal) {
+                profileModal = el('div', 'custom-modal hidden'); profileModal.style.zIndex = 70; document.body.appendChild(profileModal);
+                profileModal.addEventListener('click', (e) => { if (e.target === profileModal) profileModal.classList.add('hidden'); });
+                document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !profileModal.classList.contains('hidden')) profileModal.classList.add('hidden'); });
+            }
+            const accent = cleanAccent(p.accent) || PROFILE_COLORS[0], nsa = me ? myProfile.nsaId : friend.presenceNsaId;
+            const summary = nsa ? presenceSummary(nsa) : null, connected = !me && connectedFriendId === friend.id && activeConnection && activeConnection.open;
+            const card = el('div', 'modal-card'); card.style.cssText = `width:min(380px,94vw);padding:0;overflow:hidden;border-top:3px solid ${accent};`;
+            const banner = el('div'); banner.style.cssText = `height:4.5rem;background:linear-gradient(135deg,${accent}66,transparent);`;
+            const head = el('div'); head.style.cssText = 'padding:0 1.25rem 1.25rem;margin-top:-2.5rem;';
+            const av = el('div', 'avatar-circle'); av.style.cssText = `width:5rem;height:5rem;font-size:2.2rem;box-shadow:0 0 0 3px var(--switch-darker),0 0 0 5px ${accent};`; av.innerHTML = avatarHtml(p.avatar, '💬');
+            const name = el('div', '', p.name || 'Player'); name.style.cssText = 'font-size:1.25rem;font-weight:700;margin-top:0.7rem;color:white;';
+            head.append(av, name);
+            const dot = (txt, on) => { const r = el('div', 'tool-hint', (on ? '🟢 ' : '⚪ ') + txt); r.style.marginTop = '0.2rem'; return r; };
+            head.appendChild(dot(me ? 'This is how friends see you' : (connected ? 'Connected now' : 'Not connected'), me || connected));
+            if (summary && summary.label && summary.label !== 'Loading...') head.appendChild(dot(summary.label, summary.online));
+            if (p.status) { const st = el('div', '', '“' + p.status + '”'); st.style.cssText = 'margin-top:0.6rem;color:var(--switch-muted);font-style:italic;'; head.appendChild(st); }
+            if (p.bio) { const b = el('div', '', p.bio); b.style.cssText = 'margin-top:0.7rem;color:white;white-space:pre-wrap;word-break:break-word;line-height:1.4;'; head.appendChild(b); }
+            const rows = [];
+            if (p.favGame) rows.push(['🎮 Favourite game', p.favGame]);
+            if (!me && friend.since) rows.push(['📅 Friends since', new Date(friend.since).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })]);
+            if (!me) {
+                const n = (messagesByContact[friend.id] || []).length; if (n) rows.push(['💬 Messages', String(n)]);
+                const bo = bestOf.filter(b => b.withName === friend.name && !b.tie); if (bo.length) rows.push(['🏆 Best-of wins', `You ${bo.filter(b => b.owner === 'me').length} · ${friend.name} ${bo.filter(b => b.owner !== 'me').length}`]);
+                if (activeFriendId === friend.id && currentSource === 'remote' && remoteMediaFiles.length) rows.push(['🖼️ Captures shared', String(remoteMediaFiles.length)]);
+                const br = peerBrowsers.get(friend.id); if (connected && br) rows.push(['🌐 Browser', br]);
+            } else if (allMediaFiles.length) rows.push(['🖼️ Captures on my SD card', String(allMediaFiles.length)]);
+            if (rows.length) { const grid = el('div'); grid.style.cssText = 'margin-top:0.9rem;display:grid;grid-template-columns:auto 1fr;gap:0.35rem 0.9rem;font-size:0.85rem;'; rows.forEach(([k, v]) => { const a = el('div', '', k); a.style.color = 'var(--switch-muted)'; const b = el('div', '', v); b.style.cssText = 'color:white;text-align:right;word-break:break-word;'; grid.append(a, b); }); head.appendChild(grid); }
+            const acts = el('div'); acts.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:1.1rem;';
+            const btn = (t, fn) => { const b = el('button', 'tool-btn', t); b.type = 'button'; b.addEventListener('click', fn); acts.appendChild(b); return b; };
+            if (!me) { btn('💬 Chat', () => { profileModal.classList.add('hidden'); activeView = 'chat'; selectFriend(friend.id); }); btn('🖼️ Gallery', () => { profileModal.classList.add('hidden'); activeView = 'gallery'; selectFriend(friend.id); }); }
+            if (p.friendCode) { const b = btn('📋 ' + p.friendCode, () => { try { navigator.clipboard.writeText(p.friendCode); b.textContent = '✔ Copied'; setTimeout(() => { b.textContent = '📋 ' + p.friendCode; }, 1500); } catch (e) {} }); }
+            btn('Close', () => profileModal.classList.add('hidden'));
+            head.appendChild(acts);
+            card.append(banner, head); profileModal.innerHTML = ''; profileModal.appendChild(card); profileModal.classList.remove('hidden');
+        }
+        document.addEventListener('click', (e) => { if (e.target && e.target.id === 'btn-preview-profile') { applyProfileFields(); openProfileCard(null); } });
+
         function openSettingsModal() {
             document.getElementById('setting-name').value = myProfile.name;
             document.getElementById('setting-status').value = myProfile.status;
+            document.getElementById('setting-bio').value = myProfile.bio || ''; document.getElementById('setting-favgame').value = myProfile.favGame || ''; document.getElementById('setting-friendcode').value = myProfile.friendCode || ''; renderAccentPicker(myProfile.accent || '');
             document.getElementById('setting-nsaid').value = myProfile.nsaId;
             document.getElementById('setting-hires').checked = myProfile.requestHiRes;
             document.getElementById('setting-grid-size').value = myProfile.gridSize || 'comfortable';
@@ -10310,6 +10381,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         document.getElementById('btn-close-settings').addEventListener('click', () => {
             myProfile.name = document.getElementById('setting-name').value.trim() || 'Player';
             myProfile.status = document.getElementById('setting-status').value.trim();
+            applyProfileFields();
             myProfile.nsaId = document.getElementById('setting-nsaid').value.trim();
             myProfile.requestHiRes = document.getElementById('setting-hires').checked;
             myProfile.gridSize = document.getElementById('setting-grid-size').value;
