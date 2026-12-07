@@ -2,6 +2,13 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.38.0] - 2026-12-07
+
+### Added
+- **Profile cards:** click a friend's avatar (in the friends list, in a chat, or their name at the top) to open their profile: avatar, name, status, what they're playing right now, bio, favourite game, how long you've been friends, messages sent, best-of wins between you, and a copy button for their Switch friend code. Chat and Gallery buttons are on the card too.
+- **Profile settings:** Settings now has a short bio (160 characters), favourite game, an optional Switch friend code and a profile colour, plus a "Preview my profile" button to see exactly what friends see. Everything is optional and only goes to friends you're connected to.
+- Friends added from now on remember the date you became friends. Older friends just don't show that line.
+
 ## [1.37.0] - 2026-12-05
 
 ### Added
