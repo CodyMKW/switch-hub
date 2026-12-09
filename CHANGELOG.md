@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.38.5] - 2026-12-09
+
+### Added
+- Two more games recognised in the database: Guardian Tales and DRAGON BALL: THE BREAKERS Beta Version.
+
 ## [1.38.4] - 2026-12-07
 
 ### Added
