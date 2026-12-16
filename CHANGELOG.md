@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.39.2] - 2026-12-16
+
+### Changed
+- **Wrapped:** when you have captures from more than six years, the year picker now says it's showing your six most recent years and that older ones are included in All time.
+
 ## [1.39.1] - 2026-12-16
 
 ### Changed
