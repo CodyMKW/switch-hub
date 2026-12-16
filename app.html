@@ -8577,7 +8577,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const years = [...new Set(allMediaFiles.map(m => (m.dateStr || '').slice(0, 4)).filter(y => /^\d{4}$/.test(y)))].sort().reverse();
             if (!years.length) { showToast('No dated captures found.', 'yellow'); return; }
             if (years.length === 1) { startWrapped(+years[0]); return; }
-            showChoiceModal('✨ Wrapped: which year?', [...years.slice(0, 6).map(y => ({ label: y, value: +y })), { label: 'All time', value: 'all' }], startWrapped);
+            showChoiceModal('✨ Wrapped: which year?', [...years.slice(0, 6).map(y => ({ label: y, value: +y })), { label: 'All time', value: 'all' }], startWrapped, years.length > 6 ? `Showing your 6 most recent years. Older captures are included in All time.` : '');
         }
         document.getElementById('btn-wrapped').addEventListener('click', openWrapped);
 
@@ -8604,7 +8604,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // ALBUMS, SELECT MODE, ZIP, DUPLICATES (my own screenshots)
         // ============================================================
-        function showChoiceModal(title, choices, onPick) {
+        function showChoiceModal(title, choices, onPick, note) {
             const existing = document.getElementById('choice-modal');
             if (existing) existing.remove();
             const modal = document.createElement('div');
@@ -8617,6 +8617,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             h.className = 'modal-title';
             h.textContent = title;
             card.appendChild(h);
+            if (note) { const n = document.createElement('div'); n.className = 'tool-hint'; n.style.marginBottom = '0.6rem'; n.textContent = note; card.appendChild(n); }
             choices.forEach(c => {
                 const btn = document.createElement('button');
                 btn.className = 'btn-discover';
