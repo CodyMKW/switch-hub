@@ -2,6 +2,12 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.39.0] - 2026-12-16
+
+### Added
+- **Wrapped:** a new "✨ Wrapped" button (next to Stats, and in the command palette) plays your year back as a story, like the music apps do. Pick a year (or all time) and it walks through your total captures, your number one game, your top games, your busiest month, your best day and longest streak, and what kind of player you are (Early Bird, Daytime Player, Prime Timer or Night Owl). Tap the right side or press the right arrow to skip ahead, the left side or left arrow to go back, and Esc to close.
+- **Wrapped poster:** the story ends with a tall poster of your stats (year, avatar and name, total, screenshots from your top game, top five games, busiest month, best day, streak and your player type) that you can save as a PNG or send straight to a friend in chat. Games marked as spoilers are left out.
+
 ## [1.38.5] - 2026-12-09
 
 ### Added
