@@ -8469,6 +8469,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             glow(W * 0.85, 220, 700, A); glow(W * 0.1, 1500, 650, '#2fd4f0');
             ctx.textBaseline = 'alphabetic';
             ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = `800 30px ${FONT}`; ctx.fillText('SWITCH HUB  ·  WRAPPED', pad, 100);
+            try { const lg = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = 'logo.png'; setTimeout(() => rej(new Error('timeout')), 4000); }); const lh = 110, lw = lg.width * lh / lg.height; ctx.drawImage(lg, W - pad - lw, 50, lw, lh); } catch (e) {}
             ctx.fillStyle = '#fff'; ctx.font = `900 230px ${FONT}`; ctx.fillText(d.view === 'all' ? 'ALL' : String(d.view), pad - 6, 330); if (d.view === 'all') { ctx.font = `900 100px ${FONT}`; ctx.fillText('TIME', pad + 470, 330); }
             ctx.fillStyle = A; ctx.fillRect(pad, 362, 150, 10);
             const who = (myProfile.name || 'You').replace(/[<>]/g, '');
@@ -8498,16 +8499,16 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = `700 32px ${FONT}`; ctx.textAlign = 'right'; ctx.fillText(n.toLocaleString(), W - pad, y + 46); ctx.textAlign = 'left';
                 ctx.fillStyle = 'rgba(255,255,255,0.1)'; cardRoundRect(ctx, pad + 80, y + 60, W - pad * 2 - 80, 12, 6); ctx.fill();
                 ctx.fillStyle = ac; cardRoundRect(ctx, pad + 80, y + 60, Math.max(12, (W - pad * 2 - 80) * n / max), 12, 6); ctx.fill();
-                y += 98;
+                y += 94;
             });
-            y += 24;
+            y += 16;
             // chips
             const chips = [[d.month || '-', d.month ? `Busiest month · ${d.monthN}` : 'Busiest month'], [d.bestDay ? d.bestDay.label : '-', d.bestDay ? `Best day · ${d.bestDay.n}` : 'Best day'], [`${s.longestStreak} day${s.longestStreak === 1 ? '' : 's'}`, 'Longest streak']];
             const cg = 16, cw2 = (W - pad * 2 - cg * 2) / 3;
             chips.forEach(([big, lbl], i) => { const cx = pad + i * (cw2 + cg); ctx.fillStyle = 'rgba(255,255,255,0.08)'; cardRoundRect(ctx, cx, y, cw2, 150, 22); ctx.fill(); ctx.fillStyle = '#fff'; cardFitText(ctx, big, cw2 - 36, 44, 800); ctx.fillText(big, cx + 20, y + 74); ctx.fillStyle = 'rgba(255,255,255,0.6)'; cardFitText(ctx, lbl, cw2 - 36, 24, 600); ctx.fillText(lbl, cx + 20, y + 118); });
             y += 150 + 26;
             if (persona) { const bh = 150; const g2 = ctx.createLinearGradient(pad, y, W - pad, y + bh); g2.addColorStop(0, A); g2.addColorStop(1, '#00000000'); ctx.fillStyle = g2; cardRoundRect(ctx, pad, y, W - pad * 2, bh, 26); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.25)'; cardRoundRect(ctx, pad, y, W - pad * 2, bh, 26); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `900 56px ${FONT}`; ctx.fillText(persona[0].toUpperCase(), pad + 34, y + 70); ctx.font = `600 28px ${FONT}`; ctx.fillStyle = 'rgba(255,255,255,0.85)'; cardFitText(ctx, persona[1], W - pad * 2 - 68, 28, 600); ctx.fillText(persona[1], pad + 34, y + 112); }
-            ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Made with Switch Hub', pad, H - 52); ctx.textAlign = 'right'; ctx.fillText(formatDay(Date.now()), W - pad, H - 52); ctx.textAlign = 'left';
+            ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.font = `600 24px ${FONT}`; ctx.fillText('Made with Switch Hub', pad, H - 30); ctx.textAlign = 'right'; ctx.fillText(formatDay(Date.now()), W - pad, H - 30); ctx.textAlign = 'left';
             return cv;
         }
 
