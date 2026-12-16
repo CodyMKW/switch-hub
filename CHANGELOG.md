@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.39.1] - 2026-12-16
+
+### Changed
+- **Wrapped poster:** the Switch Hub logo now sits in the top right corner, and "Made with Switch Hub" and the date are moved down so they no longer crowd the player-type banner when you have five games listed.
+
 ## [1.39.0] - 2026-12-16
 
 ### Added
