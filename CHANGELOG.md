@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.40.2] - 2026-12-17
+
+### Fixed
+- **Wrapped:** on some window sizes the text on the slides was cut off at the right edge ("Daytime Player", big numbers, long game names). The slides now size their padding and text from the slide itself instead of the whole window, so everything fits.
+
 ## [1.40.1] - 2026-12-17
 
 ### Fixed
