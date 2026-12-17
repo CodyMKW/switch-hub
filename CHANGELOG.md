@@ -2,6 +2,17 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.40.0] - 2026-12-17
+
+### Added
+- **Backup and restore:** Settings now has "Save a backup" and "Restore from a backup". The file holds your captions, favourites, albums, best-of picks, spoiler marks, game names and colours, friends, groups, chats, journal, reactions, high scores and profile. Restoring asks first, replaces those items and reloads. Your screenshots are never touched, and your peer ID and Discord sign-in are deliberately left out so a restore on a second device can't clash with this one or leak a login.
+- **Keyboard shortcuts:** press `?` for a list. New: `/` jumps to the search box and `R` opens a random screenshot (both only when you're not typing or in a window). Also in Quick jump as "Keyboard shortcuts".
+- **Game profiles:** a page for each game with its captures, photos and clips, first and latest capture, best day, longest streak, tracked play time, a by-year (or by-month) chart and a few of your shots. Click a game's name in the Top games part of Stats, or search "Game profile" in Quick jump. "Show in gallery" filters the gallery to that game. Spoiler games hide their pictures.
+- **Wrapped, more to see:** the total slide now compares with the year before ("43% more than 2025"), and there's a new "New this year" slide listing the games you started capturing that year.
+
+### Changed
+- The home page and README mention Wrapped, game profiles, backup and the shortcuts.
+
 ## [1.39.3] - 2026-12-17
 
 ### Added
