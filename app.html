@@ -1575,6 +1575,17 @@
                 </div>
             </div>
 
+            <div class="input-group">
+                <label class="input-label">Back up all my data</label>
+                <p style="color: var(--switch-muted); font-size: 0.75rem; margin-bottom: 0.5rem; line-height: 1.4;">Captions, favourites, albums, best-of picks, friends, chats, the journal and your profile only live in this browser. Save them to a file so you can move to another browser or recover after clearing site data. Your screenshots themselves are never touched.</p>
+                <div style="display:flex; align-items:center; gap: 0.6rem; flex-wrap: wrap;">
+                    <button id="btn-backup-export" class="btn-cancel" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">Save a backup</button>
+                    <button id="btn-backup-import" class="btn-cancel" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">Restore from a backup</button>
+                    <input type="file" id="backup-import-input" accept="application/json,.json" class="hidden">
+                    <span id="backup-status" style="color: var(--switch-muted); font-size: 0.75rem;"></span>
+                </div>
+            </div>
+
             <div class="modal-actions">
                 <button id="btn-close-settings" class="btn-save">Done</button>
             </div>
@@ -1769,6 +1780,7 @@
             saveMessagesTimer = setTimeout(flushMessages, 400);
         }
         function flushMessages() {
+            if (window.__restoring) return;
             if (saveMessagesTimer) { clearTimeout(saveMessagesTimer); saveMessagesTimer = null; }
             // Attachments aren't persisted (their blob URLs die on reload) -
             // only the text-safe parts of each message get saved.
@@ -7874,8 +7886,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         let journal = { sessions: [], notes: {}, official: {} }; // official: Nintendo's own totals per game, from your presence
         try { const j = JSON.parse(localStorage.getItem('switch_hub_journal') || 'null'); if (j && Array.isArray(j.sessions)) journal = { sessions: j.sessions, notes: j.notes || {}, official: (j.official && typeof j.official === 'object') ? j.official : {} }; } catch (e) {}
         let journalSaveTimer = null;
-        function saveJournal() { if (journalSaveTimer) return; journalSaveTimer = setTimeout(() => { journalSaveTimer = null; try { localStorage.setItem('switch_hub_journal', JSON.stringify({ sessions: journal.sessions.slice(-5000), notes: journal.notes, official: journal.official })); } catch (e) {} }, 1500); }
-        window.addEventListener('pagehide', () => { try { localStorage.setItem('switch_hub_journal', JSON.stringify({ sessions: journal.sessions.slice(-5000), notes: journal.notes, official: journal.official })); } catch (e) {} });
+        function saveJournal() { if (window.__restoring || journalSaveTimer) return; journalSaveTimer = setTimeout(() => { journalSaveTimer = null; try { localStorage.setItem('switch_hub_journal', JSON.stringify({ sessions: journal.sessions.slice(-5000), notes: journal.notes, official: journal.official })); } catch (e) {} }, 1500); }
+        window.addEventListener('pagehide', () => { if (window.__restoring) return; try { localStorage.setItem('switch_hub_journal', JSON.stringify({ sessions: journal.sessions.slice(-5000), notes: journal.notes, official: journal.official })); } catch (e) {} });
         const JOURNAL_GAP_MS = 3 * 60 * 1000; // a session carries on if we see the same game again within this
         function normGame(name) { return String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
         function fmtPlayTime(ms) {
@@ -8456,7 +8468,13 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const topTod = Object.entries(tod).sort((a, b) => b[1] - a[1])[0];
             const persona = timed >= 10 && topTod[1] > 0 ? ({ Mornings: ['Early Bird', 'Most of your captures happen in the morning.'], Afternoons: ['Daytime Player', 'You do most of your playing in the afternoon.'], Evenings: ['Prime Timer', 'Evenings are when you play and capture the most.'], 'Late nights': ['Night Owl', 'Most of your captures happen late at night.'] })[topTod[0]] : null;
             const day = s.days[0] || null, dayName = (ds) => { const p = ds.split('-'); return `${MONTHS_SHORT[+p[1] - 1]} ${+p[2]}`; };
-            return { view, items, s, games, persona, bestDay: day ? { label: dayName(day[0]), n: day[1] } : null, month: s.total ? WR_MONTHS[s.busiestMonthIdx] : null, monthN: s.byMonth[s.busiestMonthIdx], favWeekday: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][wd.indexOf(Math.max(...wd))], title: view === 'all' ? 'All Time' : String(view) };
+            let prevTotal = 0, newGames = [];
+            if (view !== 'all') {
+                prevTotal = allMediaFiles.filter(m => m.dateStr && m.dateStr.startsWith((view - 1) + '-')).length;
+                const first = new Map(); allMediaFiles.forEach(m => { if (!m.dateStr) return; const g = gameKey(m.hash), cur = first.get(g); if (!cur || m.dateStr < cur) first.set(g, m.dateStr); });
+                newGames = [...first.entries()].filter(([g, d]) => d.startsWith(view + '-') && isRealGameName(g) && spoilerGamesMap[g] !== true && !hidden.has(g)).map(([g]) => g);
+            }
+            return { view, items, s, games, persona, prevTotal, newGames, bestDay: day ? { label: dayName(day[0]), n: day[1] } : null, month: s.total ? WR_MONTHS[s.busiestMonthIdx] : null, monthN: s.byMonth[s.busiestMonthIdx], favWeekday: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][wd.indexOf(Math.max(...wd))], title: view === 'all' ? 'All Time' : String(view) };
         }
         const wrAccent = (g) => /^#[0-9a-f]{6}$/i.test(gameAccents[g] || '') ? gameAccents[g] : null;
 
@@ -8534,12 +8552,13 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const countUp = (node, to, ms) => { const t0 = performance.now(); const tick = (t) => { const p = Math.min(1, (t - t0) / ms); node.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1 && root.isConnected) requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
             const slides = [];
             slides.push({ bg: grad('#12121f', '#3a0a18'), dur: 4200, build: (b) => { const av = el('div'); const who = (myProfile.name || 'You').replace(/[<>]/g, ''); b.append(rise(el('div', 'wr-kick', 'Switch Hub')), rise(el('div', 'wr-big', d.view === 'all' ? 'All Time' : d.title)), rise(el('div', 'wr-mid', 'Wrapped')), rise(el('div', 'wr-sub', `${who}, let's look back at your captures.`))); } });
-            slides.push({ bg: grad('#0f2a3a', '#0b0b12'), dur: 5000, build: (b) => { const n = el('div', 'wr-big', '0'); b.append(rise(el('div', 'wr-kick', d.view === 'all' ? 'In total you captured' : `In ${d.title} you captured`)), rise(n), rise(el('div', 'wr-mid', d.s.total === 1 ? 'moment' : 'moments')), rise(el('div', 'wr-sub', `${fmt(d.s.photos)} screenshots and ${fmt(d.s.videos)} clips across ${d.s.games.length} game${d.s.games.length === 1 ? '' : 's'}.`))); countUp(n, d.s.total, 1600); } });
+            slides.push({ bg: grad('#0f2a3a', '#0b0b12'), dur: 5000, build: (b) => { const n = el('div', 'wr-big', '0'); b.append(rise(el('div', 'wr-kick', d.view === 'all' ? 'In total you captured' : `In ${d.title} you captured`)), rise(n), rise(el('div', 'wr-mid', d.s.total === 1 ? 'moment' : 'moments')), rise(el('div', 'wr-sub', `${fmt(d.s.photos)} screenshots and ${fmt(d.s.videos)} clips across ${d.s.games.length} game${d.s.games.length === 1 ? '' : 's'}.` + (d.view !== 'all' && d.prevTotal >= 5 ? (d.s.total > d.prevTotal ? ` That's ${Math.round((d.s.total / d.prevTotal - 1) * 100)}% more than ${d.view - 1}.` : d.s.total < d.prevTotal ? ` That's ${Math.round((1 - d.s.total / d.prevTotal) * 100)}% fewer than ${d.view - 1}.` : ` The same as ${d.view - 1}.`) : '')))); countUp(n, d.s.total, 1600); } });
             if (d.games.length) {
                 const [g, n] = d.games[0], ac = wrAccent(g) || '#e60012';
                 slides.push({ bg: grad(ac, '#0b0b12'), dur: 5200, build: (b) => b.append(rise(el('div', 'wr-kick', 'Your number one game')), rise(el('div', 'wr-mid', g)), rise(el('div', 'wr-big', fmt(n))), rise(el('div', 'wr-sub', `captures, ${Math.round(n / d.s.total * 100)}% of everything you saved.`))) });
                 if (d.games.length > 1) slides.push({ bg: grad('#1b1033', '#0b0b12'), dur: 5600, build: (b) => { b.appendChild(rise(el('div', 'wr-kick', 'Your top games'))); const mx = d.games[0][1]; d.games.slice(0, 5).forEach(([gn, c], i) => { const row = el('div', 'wr-row'); const rk = el('b', '', String(i + 1)); const col = el('div'); col.style.flex = '1'; const nm = el('div', '', gn); nm.style.cssText = 'font-weight:800;font-size:min(2.9vh,4.8vw)'; const tr = el('div', 'wr-track'), fl = el('i'); fl.style.background = wrAccent(gn) || '#fff'; tr.appendChild(fl); col.append(nm, tr); const ct = el('div', '', fmt(c)); ct.style.cssText = 'font-weight:800;opacity:.8'; row.append(rk, col, ct); b.appendChild(rise(row)); setTimeout(() => { fl.style.width = Math.max(4, c / mx * 100) + '%'; }, 500 + i * 150); }); } });
             }
+            if (d.newGames.length) slides.push({ bg: grad('#0a2a2a', '#0b0b12'), dur: 5400, build: (b) => { b.append(rise(el('div', 'wr-kick', 'New this year')), rise(el('div', 'wr-big', String(d.newGames.length))), rise(el('div', 'wr-mid', d.newGames.length === 1 ? 'new game' : 'new games'))); const ul = el('div', 'wr-sub'); d.newGames.slice(0, 6).forEach(n => ul.appendChild(el('div', '', n))); if (d.newGames.length > 6) ul.appendChild(el('div', '', `and ${d.newGames.length - 6} more`)); b.appendChild(rise(ul)); } });
             if (d.view !== 'all' || d.s.total) slides.push({ bg: grad('#2a1a05', '#0b0b12'), dur: 5200, build: (b) => { b.append(rise(el('div', 'wr-kick', 'Your busiest month')), rise(el('div', 'wr-mid', d.month || '-')), rise(el('div', 'wr-sub', `${fmt(d.monthN)} captures that month.`))); const bars = el('div', 'wr-months'), lbl = el('div', 'wr-mlbl'), mx = Math.max(1, ...d.s.byMonth); d.s.byMonth.forEach((v, i) => { const bar = el('div'); if (i === d.s.busiestMonthIdx) bar.style.background = '#ffb347'; bars.appendChild(bar); lbl.appendChild(el('span', '', MONTHS_SHORT[i][0])); setTimeout(() => { bar.style.height = Math.max(2, v / mx * 100) + '%'; }, 600 + i * 60); }); b.append(rise(bars), rise(lbl)); } });
             slides.push({ bg: grad('#0a2a1a', '#0b0b12'), dur: 5400, build: (b) => { b.appendChild(rise(el('div', 'wr-kick', 'Your best day'))); if (d.bestDay) { b.append(rise(el('div', 'wr-mid', d.bestDay.label)), rise(el('div', 'wr-sub', `${fmt(d.bestDay.n)} capture${d.bestDay.n === 1 ? '' : 's'} in a single day.`))); } const st = el('div', 'wr-big', '0'); b.append(rise(el('div', 'wr-kick', 'Longest streak')), rise(st), rise(el('div', 'wr-mid', d.s.longestStreak === 1 ? 'day in a row' : 'days in a row')), rise(el('div', 'wr-sub', `You captured on ${fmt(d.s.activeDays)} different days.`))); countUp(st, d.s.longestStreak, 1100); } });
             if (d.persona) slides.push({ bg: grad('#2b0a3a', '#0b0b12'), dur: 5200, build: (b) => b.append(rise(el('div', 'wr-kick', 'You are a')), rise(Object.assign(el('div', 'wr-big', d.persona[0]), { style: 'font-size:min(9.5vh,15vw)' })), rise(el('div', 'wr-sub', d.persona[1] + ` Your favourite day is ${d.favWeekday}.`))) });
@@ -8580,6 +8599,90 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             showChoiceModal('✨ Wrapped: which year?', [...years.slice(0, 6).map(y => ({ label: y, value: +y })), { label: 'All time', value: 'all' }], startWrapped, years.length > 6 ? `Showing your 6 most recent years. Older captures are included in All time.` : '');
         }
         document.getElementById('btn-wrapped').addEventListener('click', openWrapped);
+
+        // ============================================================
+        // BACKUP AND RESTORE: everything Hub keeps in this browser, as one file
+        // ============================================================
+        const BACKUP_KEYS = ['switch_hub_profile', 'switch_hub_captions', 'switch_gallery_favorites', 'switch_hub_albums', 'switch_hub_bestof', 'switch_gallery_spoilers', 'switch_gallery_games', 'switch_hub_game_accents', 'switch_hub_journal', 'switch_hub_media_reactions', 'switch_hub_puzzle_best', 'switch_hub_memory_best', 'switch_hub_rivalry', 'switch_hub_groups', 'switch_hub_friends', 'switch_hub_messages', 'switch_hub_visits', 'switch_gallery_received_stars'];
+        // Not included on purpose: your peer ID (so a restore on a second device can't clash with this one) and anything to do with Discord sign-in.
+        const backupKeyOk = (k) => BACKUP_KEYS.indexOf(k) >= 0 || k.indexOf('switch_hub_practice_best') === 0;
+        function buildBackup() {
+            const data = {};
+            for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (backupKeyOk(k)) { const v = localStorage.getItem(k); if (typeof v === 'string') data[k] = v; } }
+            return { app: 'switch-hub-backup', version: 1, exportedAt: new Date().toISOString(), data };
+        }
+        function setBackupStatus(t, bad) { const e = document.getElementById('backup-status'); if (e) { e.textContent = t; e.style.color = bad ? '#ff6b6b' : 'var(--switch-muted)'; } }
+        document.getElementById('btn-backup-export').addEventListener('click', () => {
+            const b = buildBackup(), n = Object.keys(b.data).length;
+            if (!n) { setBackupStatus('Nothing to back up yet.', true); return; }
+            downloadBlob(new Blob([JSON.stringify(b)], { type: 'application/json' }), `switch-hub-backup-${new Date().toISOString().slice(0, 10)}.json`);
+            setBackupStatus(`Saved ${n} item${n === 1 ? '' : 's'}.`);
+        });
+        document.getElementById('btn-backup-import').addEventListener('click', () => document.getElementById('backup-import-input').click());
+        document.getElementById('backup-import-input').addEventListener('change', async (e) => {
+            const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+            let b; try { b = JSON.parse(await f.text()); } catch (err) { setBackupStatus("That file isn't a Switch Hub backup.", true); return; }
+            const keys = b && b.app === 'switch-hub-backup' && b.data && typeof b.data === 'object' ? Object.keys(b.data).filter(k => backupKeyOk(k) && typeof b.data[k] === 'string') : [];
+            const good = keys.filter(k => { try { JSON.parse(b.data[k]); return true; } catch (err) { return false; } });
+            if (!good.length) { setBackupStatus("That file isn't a Switch Hub backup.", true); return; }
+            const when = b.exportedAt ? new Date(b.exportedAt).toLocaleDateString() : 'an unknown date';
+            showChoiceModal(`Restore ${good.length} item${good.length === 1 ? '' : 's'} from the backup made ${when}?`, [{ label: 'Restore and reload', value: true }], () => {
+                window.__restoring = true; // stops the page from saving its old state over the restore on the way out
+                good.forEach(k => { try { localStorage.setItem(k, b.data[k]); } catch (err) {} });
+                setTimeout(() => location.reload(), 200);
+            }, 'This replaces your captions, favourites, albums, friends, chats, journal and settings in this browser with the ones in the file. Anything not in the file is left alone. Back up first if you are not sure.');
+        });
+
+        // ============================================================
+        // KEYBOARD SHORTCUTS
+        // ============================================================
+        function overlayOpen() { return !!document.querySelector('.tool-modal, .custom-modal:not(.hidden), #wrapped, #choice-modal, #settings-modal:not(.hidden)') || !lightbox.classList.contains('hidden'); }
+        function openShortcuts() {
+            const { card, close } = openToolModal('shortcuts-modal', 'min(480px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '⌨️ Keyboard shortcuts'));
+            const rows = [['Ctrl / ⌘ + K', 'Quick jump: find any game, friend or tool'], ['?', 'Show this list'], ['/', 'Search your captures'], ['R', 'Open a random screenshot'], ['← →', 'Previous / next in the viewer'], ['Esc', 'Close the viewer or a window'], ['← → Space', 'Move through Wrapped (Esc closes it)']];
+            const grid = el('div'); grid.style.cssText = 'display:grid;grid-template-columns:auto 1fr;gap:0.55rem 1rem;margin:0.6rem 0 0.4rem;align-items:center;';
+            rows.forEach(([k, d]) => { const kk = el('kbd', '', k); kk.style.cssText = 'background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:0.15rem 0.5rem;font:600 0.8rem system-ui;white-space:nowrap;justify-self:start;'; grid.append(kk, el('div', 'tool-hint', d)); });
+            card.appendChild(grid); const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+            if (typing) return;
+            if (e.key === '?') { if (document.getElementById('shortcuts-modal')) { document.getElementById('shortcuts-modal').remove(); return; } if (!overlayOpen()) { e.preventDefault(); openShortcuts(); } return; }
+            if (overlayOpen()) return;
+            if (e.key === '/') { const si = document.getElementById('search-input'); if (si && si.offsetParent !== null) { e.preventDefault(); si.focus(); si.select(); } }
+            else if (e.key === 'r' || e.key === 'R') { const b = document.getElementById('btn-random'); if (b && b.offsetParent !== null) b.click(); }
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.getElementById('shortcuts-modal'); if (m) m.remove(); } });
+
+        // ============================================================
+        // GAME PROFILES: one page of numbers and shots per game
+        // ============================================================
+        function openGameProfile(g) {
+            const items = allMediaFiles.filter(m => gameKey(m.hash) === g);
+            if (!items.length) { showToast('No captures for that game.', 'yellow'); return; }
+            const s = computeStats(items), ac = wrAccent(g) || '#e60012', spoiled = spoilerGamesMap[g] === true || items.some(m => isGameSpoiled(m.hash));
+            const { card, close } = openToolModal('gameprofile-modal', 'min(640px, 96vw)'); card.style.borderTop = `4px solid ${ac}`;
+            card.appendChild(el('div', 'tool-title', '🕹️ ' + g));
+            const dates = items.map(m => m.dateStr).filter(Boolean).sort(), fmtD = (d) => { const p = d.split('-'); return `${MONTHS_SHORT[+p[1] - 1]} ${+p[2]}, ${p[0]}`; };
+            let playMs = 0; try { journal.sessions.forEach(x => { if (x.game === g && x.end && x.start) playMs += x.end - x.start; }); } catch (e) {}
+            const chips = [[s.total.toLocaleString(), 'captures'], [`${s.photos.toLocaleString()} / ${s.videos.toLocaleString()}`, 'photos / clips'], [fmtD(dates[0]), 'first capture'], [fmtD(dates[dates.length - 1]), 'latest capture'], [String(s.activeDays), 'days captured'], [s.days[0] ? `${fmtD(s.days[0][0])} (${s.days[0][1]})` : '-', 'best day'], [`${s.longestStreak} day${s.longestStreak === 1 ? '' : 's'}`, 'longest streak']];
+            if (playMs > 60000) chips.push([playMs >= 3600000 ? `${(playMs / 3600000).toFixed(1)} h` : `${Math.round(playMs / 60000)} min`, 'tracked play time']);
+            const grid = el('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0.5rem;margin:0.6rem 0;';
+            chips.forEach(([b, l]) => grid.appendChild(statCard(b, l))); card.appendChild(grid);
+            const byYear = new Map(); items.forEach(m => { const y = (m.dateStr || '').slice(0, 4); if (y) byYear.set(y, (byYear.get(y) || 0) + 1); });
+            if (byYear.size > 1) { card.appendChild(heading('By year')); const e = [...byYear.entries()].sort((a, b) => b[0].localeCompare(a[0])); card.appendChild(buildBars(e, Math.max(...e.map(x => x[1])))); }
+            else { card.appendChild(heading('By month')); const e = s.byMonth.map((n, i) => [MONTHS_SHORT[i], n]).filter(x => x[1] > 0); card.appendChild(buildBars(e, Math.max(1, ...s.byMonth))); }
+            if (spoiled) card.appendChild(el('div', 'tool-hint', 'This game is marked as a spoiler, so its pictures are hidden here.'));
+            else {
+                const imgs = items.filter(m => m.type === 'image' && m.url); const step = Math.max(1, Math.floor(imgs.length / 12)), pick = []; for (let i = 0; i < imgs.length && pick.length < 12; i += step) pick.push(imgs[i]);
+                if (pick.length) { card.appendChild(heading('A few shots')); const strip = el('div'); strip.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px;'; pick.forEach(m => { const im = document.createElement('img'); im.src = m.url; im.loading = 'lazy'; im.alt = ''; im.style.cssText = 'width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;'; strip.appendChild(im); }); card.appendChild(strip); }
+            }
+            const bar = el('div', 'tool-bar'); bar.style.marginTop = '0.8rem';
+            bar.appendChild(toolBtn('🖼️ Show in gallery', () => { close(); const nb = document.querySelector('.nav-item[data-sort="game"]'); if (nb) nb.click(); const si = document.getElementById('search-input'); si.value = g; searchQuery = g; currentPage = 1; renderView(); }, 'tool-btn primary'));
+            bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
+        }
 
         // ---- Sidebar: collapsible sections and the Games menu ----
         (function setupSidebarMenus() {
@@ -9509,13 +9612,14 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Milestone card (shareable picture)', icon: '🖼️', kind: 'action', run: showMilestoneCardModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Memory match', icon: '🃏', kind: 'action', run: () => showMemory(6) }, { label: 'Player card', icon: '🪪', kind: 'action', run: click('btn-playercard') }, { label: 'Game palette', icon: '🎨', kind: 'action', run: click('btn-palette') }, { label: 'Practice: guess the game or date', icon: '🎯', kind: 'action', run: showPractice },
                 { label: 'Stats and Year in Review', icon: '📊', kind: 'action', run: click('btn-stats') }, { label: 'Wrapped (your year as a story)', icon: '✨', kind: 'action', run: click('btn-wrapped') }, ...(yirvEvent() ? [{ label: 'Year in Review video (limited time)', icon: '🎆', kind: 'action', run: yirvStart }] : []), { label: 'Play-time journal', icon: '📓', kind: 'action', run: click('btn-journal') }, { label: 'Highlight reel maker', icon: '🎬', kind: 'action', run: click('btn-reel') },
                 { label: 'Select mode', icon: '☑️', kind: 'action', run: click('btn-select-mode') }, { label: 'Find duplicates', icon: '🧹', kind: 'action', run: click('btn-find-dupes') }, { label: 'New album', icon: '➕', kind: 'action', run: click('btn-new-album') },
-                { label: 'Settings', icon: '⚙️', kind: 'action', run: click('btn-open-settings') }, { label: 'Copy my invite link', icon: '🔗', kind: 'action', run: click('btn-copy-invite-link') },
+                { label: 'Keyboard shortcuts', icon: '⌨️', kind: 'action', run: openShortcuts }, { label: 'Settings', icon: '⚙️', kind: 'action', run: click('btn-open-settings') }, { label: 'Copy my invite link', icon: '🔗', kind: 'action', run: click('btn-copy-invite-link') },
                 { label: 'Load SD card folder', icon: '📁', kind: 'action', run: click('btn-select-folder') },
             ];
             Object.keys(albums).forEach(id => items.push({ label: `Album: ${albums[id].name}`, icon: '📁', kind: 'album', run: () => { switchView('gallery'); currentSource = 'local'; currentAlbumId = id; currentPage = 1; renderView(); } }));
             friends.forEach(f => items.push({ label: `Open ${f.name}`, icon: '👤', kind: 'friend', run: () => selectFriend(f.id) }));
             const seen = new Set();
             allMediaFiles.forEach(m => { const g = gameKey(m.hash); if (isRealGameName(g) && !seen.has(g)) { seen.add(g); } });
+            [...seen].forEach(g => items.push({ label: `Game profile: ${g}`, icon: '📇', kind: 'game', run: () => openGameProfile(g) }));
             [...seen].forEach(g => items.push({ label: `Game: ${g}`, icon: '🕹️', kind: 'game', run: () => {
                 const nb = document.querySelector('.nav-item[data-sort="game"]'); if (nb) nb.click();
                 const si = document.getElementById('search-input'); si.value = g; searchQuery = g; currentPage = 1; renderView();
@@ -9917,7 +10021,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
                 card.appendChild(heading('Top games'));
                 const top = s.games.slice(0, 10);
-                card.appendChild(buildBars(top, top[0][1]));
+                const tb = buildBars(top, top[0][1]); tb.querySelectorAll('.bar-name').forEach((n) => { n.style.cursor = 'pointer'; n.title = 'Open the profile for ' + n.textContent; n.addEventListener('click', () => { const g = n.textContent; document.getElementById('stats-modal').remove(); openGameProfile(g); }); });
+                card.appendChild(tb);
             }
 
             const actions = document.createElement('div');
