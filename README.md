@@ -89,6 +89,7 @@ First time here? A short tour walks you through the sidebar. You can replay it a
 - **Quick jump.** Press Ctrl/Cmd + K to jump to any game, album, friend, view or tool by typing a few letters.
 - **Keyboard shortcuts.** Press `?` for the list: `/` to search, `R` for a random screenshot, arrows and Esc in the viewer.
 - **Wrapped.** A story-style walk through your year (or all time) that ends in a tall poster of your stats you can save or send to a friend. Games marked as spoilers are left out.
+- **Submit a game.** If a game's ID isn't in the database, Hub can open a pre-filled GitHub issue for it (from Edit Game Name, or Quick jump > "Submit an unidentified game"). You review it and press submit on GitHub yourself.
 - **Game profiles.** Open a game from Stats or Quick jump to see its first and latest capture, best day, streak, play time and a few shots.
 - **Backup and restore.** Settings can save your captions, favourites, albums, best-of picks, friends, chats, journal and profile to one file, and restore them in any browser. Your screenshots are never touched, and your Discord sign-in and peer ID are left out on purpose.
 - **Duplicate finder.** Spots identical files when your SD card and a USB export overlap. It only hides extras for the session and never deletes anything.

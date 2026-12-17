@@ -1388,6 +1388,7 @@
                 <label class="input-label cyan">Game Title</label>
                 <input type="text" id="rename-input" class="input-field" placeholder="Enter game name...">
             </div>
+            <div id="rename-submit-row" class="hidden" style="margin:-0.6rem 0 1.2rem;font-size:0.8rem;color:var(--switch-muted);line-height:1.4;">This game isn't in the database yet. <button type="button" id="btn-rename-submit" style="background:none;border:0;padding:0;color:var(--switch-cyan,#00c3e3);cursor:pointer;font:inherit;text-decoration:underline;">Submit it so everyone gets its name</button></div>
             <div class="modal-actions">
                 <button id="btn-cancel-rename" class="btn-cancel">Cancel</button>
                 <button id="btn-save-rename" class="btn-save">Save Changes</button>
@@ -8684,6 +8685,52 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
         }
 
+        // ============================================================
+        // SUBMIT A GAME: send an unidentified game's ID to the database as a pre-filled GitHub issue
+        // ============================================================
+        const GAME_SUBMIT_REPO = 'https://github.com/CodyMKW/switch-hub';
+        const isGameHash = (h) => /^[A-F0-9]{32}$/i.test(String(h || ''));
+        // Hashes in your library that the bundled and live game database don't know yet (even if you named them yourself).
+        function unidentifiedGames() {
+            const m = new Map();
+            allMediaFiles.forEach(f => { if (isGameHash(f.hash) && !autoGameName(f.hash)) { const e = m.get(f.hash) || { hash: f.hash.toUpperCase(), n: 0, first: '', last: '', files: [] }; e.n++; if (f.dateStr && (!e.first || f.dateStr < e.first)) e.first = f.dateStr; if (f.dateStr && f.dateStr > e.last) e.last = f.dateStr; if (e.files.length < 4 && f.type === 'image' && f.url) e.files.push(f); m.set(f.hash, e); } });
+            return [...m.values()].sort((a, b) => b.n - a.n);
+        }
+        function buildGameIssueUrl(hash, name, note, info) {
+            const body = `**Hash ID:** ${hash}\n\n**Game Name:** ${name}\n` + (note ? `\n**Notes:** ${note}\n` : '') + (info ? `\n_${info}_\n` : '');
+            return `${GAME_SUBMIT_REPO}/issues/new?template=game-id-submissions.md&title=${encodeURIComponent('[Game Submission] ' + name)}&body=${encodeURIComponent(body)}`;
+        }
+        function openSubmitGame(hash, nameHint) {
+            hash = String(hash || '').toUpperCase();
+            if (!isGameHash(hash)) { showToast("That isn't a game ID that can be submitted.", 'yellow'); return; }
+            if (autoGameName(hash)) { showToast(`Already in the database as "${autoGameName(hash)}".`, 'green'); return; }
+            const info = unidentifiedGames().find(x => x.hash === hash) || { n: 0, first: '', last: '', files: [] };
+            const { card, close } = openToolModal('submitgame-modal', 'min(520px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '📮 Submit a game to the database'));
+            card.appendChild(el('div', 'tool-hint', "This game's ID isn't in the database yet. Tell us its name and Hub opens a GitHub issue with everything filled in, ready for you to send. You need a GitHub account to post it."));
+            if (info.files.length) { const strip = el('div'); strip.style.cssText = 'display:flex;gap:4px;margin:0.7rem 0 0.2rem;'; info.files.forEach(f => { const im = document.createElement('img'); im.src = f.url; im.alt = ''; im.style.cssText = 'flex:1;min-width:0;aspect-ratio:16/9;object-fit:cover;border-radius:6px;'; strip.appendChild(im); }); card.appendChild(strip); }
+            const field = (label, node) => { const w = el('div'); w.style.margin = '0.7rem 0 0'; const l = el('div', 'tool-hint', label); l.style.marginBottom = '0.25rem'; w.append(l, node); card.appendChild(w); return node; };
+            const hin = document.createElement('input'); hin.type = 'text'; hin.className = 'input-field'; hin.readOnly = true; hin.value = hash; field('Game ID', hin);
+            const nin = document.createElement('input'); nin.type = 'text'; nin.className = 'input-field'; nin.maxLength = 120; nin.placeholder = 'Exact title, e.g. Animal Crossing: New Horizons'; nin.value = isRealGameName(nameHint) && nameHint !== hash ? nameHint : (isRealGameName(hashToGameMap[hash]) ? hashToGameMap[hash] : ''); field('Game name', nin);
+            const tin = document.createElement('textarea'); tin.className = 'input-field'; tin.rows = 2; tin.maxLength = 300; tin.placeholder = 'Anything that helps: region, eShop or physical, demo or beta...'; field('Notes (optional)', tin);
+            const msg = el('div', 'tool-hint'); msg.style.cssText = 'margin-top:0.5rem;min-height:1.1rem;';
+            card.appendChild(msg);
+            const clean = () => nin.value.replace(/\s+/g, ' ').trim();
+            const detail = () => info.n ? `Seen in ${info.n} capture${info.n === 1 ? '' : 's'}${info.first ? `, ${info.first}${info.last && info.last !== info.first ? ' to ' + info.last : ''}` : ''}.` : '';
+            const bar = el('div', 'tool-bar'); bar.style.marginTop = '0.7rem';
+            const ok = () => { const n = clean(); if (n.length < 2 || isGameHash(n) || !isRealGameName(n)) { msg.textContent = 'Type the game\'s name first.'; msg.style.color = '#ff6b6b'; nin.focus(); return null; } msg.style.color = ''; return n; };
+            bar.appendChild(toolBtn('🐙 Open pre-filled GitHub issue', () => { const n = ok(); if (!n) return; const w = window.open(buildGameIssueUrl(hash, n, tin.value.replace(/\s+/g, ' ').trim(), detail()), '_blank', 'noopener'); msg.textContent = w ? 'Opened GitHub in a new tab. Press "Submit new issue" there to send it.' : 'Your browser blocked the new tab. Use "Copy details" instead.'; }, 'tool-btn primary'));
+            bar.appendChild(toolBtn('📋 Copy details', async () => { const n = ok(); if (!n) return; const note = tin.value.replace(/\s+/g, ' ').trim(); const t = `**Hash ID:** ${hash}\n\n**Game Name:** ${n}\n` + (note ? `\n**Notes:** ${note}\n` : ''); try { await navigator.clipboard.writeText(t); msg.textContent = 'Copied.'; } catch (e) { msg.textContent = "Couldn't copy. Select the ID and name by hand instead."; } }));
+            bar.appendChild(toolBtn('Close', close)); card.appendChild(bar); setTimeout(() => nin.focus(), 50);
+        }
+        function startSubmitGame() {
+            const list = unidentifiedGames();
+            if (!list.length) { showToast('Every game in your library is already in the database. 🎉', 'green'); return; }
+            if (list.length === 1) { openSubmitGame(list[0].hash, hashToGameMap[list[0].hash]); return; }
+            const label = (x) => `${isRealGameName(hashToGameMap[x.hash]) ? hashToGameMap[x.hash] : x.hash.slice(0, 8) + '…'} · ${x.n} capture${x.n === 1 ? '' : 's'}`;
+            showChoiceModal('Which game do you want to submit?', list.slice(0, 8).map(x => ({ label: label(x), value: x.hash })), (h) => openSubmitGame(h, hashToGameMap[h]), list.length > 8 ? `Showing the 8 with the most captures (${list.length} unidentified in total).` : `${list.length} games aren't in the database yet.`);
+        }
+
         // ---- Sidebar: collapsible sections and the Games menu ----
         (function setupSidebarMenus() {
             let saved = {}; try { saved = JSON.parse(localStorage.getItem('switch_hub_sidebar') || '{}') || {}; } catch (e) {}
@@ -9612,7 +9659,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Milestone card (shareable picture)', icon: '🖼️', kind: 'action', run: showMilestoneCardModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Memory match', icon: '🃏', kind: 'action', run: () => showMemory(6) }, { label: 'Player card', icon: '🪪', kind: 'action', run: click('btn-playercard') }, { label: 'Game palette', icon: '🎨', kind: 'action', run: click('btn-palette') }, { label: 'Practice: guess the game or date', icon: '🎯', kind: 'action', run: showPractice },
                 { label: 'Stats and Year in Review', icon: '📊', kind: 'action', run: click('btn-stats') }, { label: 'Wrapped (your year as a story)', icon: '✨', kind: 'action', run: click('btn-wrapped') }, ...(yirvEvent() ? [{ label: 'Year in Review video (limited time)', icon: '🎆', kind: 'action', run: yirvStart }] : []), { label: 'Play-time journal', icon: '📓', kind: 'action', run: click('btn-journal') }, { label: 'Highlight reel maker', icon: '🎬', kind: 'action', run: click('btn-reel') },
                 { label: 'Select mode', icon: '☑️', kind: 'action', run: click('btn-select-mode') }, { label: 'Find duplicates', icon: '🧹', kind: 'action', run: click('btn-find-dupes') }, { label: 'New album', icon: '➕', kind: 'action', run: click('btn-new-album') },
-                { label: 'Keyboard shortcuts', icon: '⌨️', kind: 'action', run: openShortcuts }, { label: 'Settings', icon: '⚙️', kind: 'action', run: click('btn-open-settings') }, { label: 'Copy my invite link', icon: '🔗', kind: 'action', run: click('btn-copy-invite-link') },
+                { label: 'Submit an unidentified game', icon: '📮', kind: 'action', run: startSubmitGame }, { label: 'Keyboard shortcuts', icon: '⌨️', kind: 'action', run: openShortcuts }, { label: 'Settings', icon: '⚙️', kind: 'action', run: click('btn-open-settings') }, { label: 'Copy my invite link', icon: '🔗', kind: 'action', run: click('btn-copy-invite-link') },
                 { label: 'Load SD card folder', icon: '📁', kind: 'action', run: click('btn-select-folder') },
             ];
             Object.keys(albums).forEach(id => items.push({ label: `Album: ${albums[id].name}`, icon: '📁', kind: 'album', run: () => { switchView('gallery'); currentSource = 'local'; currentAlbumId = id; currentPage = 1; renderView(); } }));
@@ -10353,6 +10400,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             currentEditingHash = hash;
             renameHashDisplay.value = hash;
             renameInput.value = hashToGameMap[hash] || autoGameName(hash) || folderGameName(hash) || '';
+            document.getElementById('rename-submit-row').classList.toggle('hidden', !(isGameHash(hash) && !autoGameName(hash)));
             renameModal.classList.remove('hidden');
             requestAnimationFrame(() => {
                 renameModal.classList.remove('opacity-0');
@@ -10366,6 +10414,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             setTimeout(() => renameModal.classList.add('hidden'), 200);
         }
         document.getElementById('btn-cancel-rename').addEventListener('click', closeRenameModal);
+        document.getElementById('btn-rename-submit').addEventListener('click', () => { const h = currentEditingHash, n = renameInput.value.trim(); closeRenameModal(); setTimeout(() => openSubmitGame(h, n), 220); });
         document.getElementById('btn-save-rename').addEventListener('click', () => {
             const val = renameInput.value.trim();
             if (val === '') delete hashToGameMap[currentEditingHash];
