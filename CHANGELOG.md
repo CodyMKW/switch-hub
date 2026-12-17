@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.40.1] - 2026-12-17
+
+### Fixed
+- **Wrapped:** the "New this year" slide ran off the screen when you had lots of new games. It now shows the first five (long names get trimmed) plus "and N more", and every slide is kept on screen if its content is ever taller than the window.
+
 ## [1.40.0] - 2026-12-17
 
 ### Added
