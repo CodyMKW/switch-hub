@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.41.0] - 2026-12-17
+
+### Added
+- **Submit an unidentified game:** when a game's ID isn't in the database yet, you can now send it in without leaving Hub. Open a game's Edit Game Name window and click "Submit it so everyone gets its name", or search "Submit an unidentified game" in Quick jump (it lists your unidentified games, most captures first). A small form shows a few of your shots from that game so you can recognise it, plus the ID, a name field and optional notes. "Open pre-filled GitHub issue" jumps straight to a new issue on the repo with the title, ID, name, notes and how many captures you have already filled in, and "Copy details" gives you the text instead. You'll need a GitHub account to post it, and nothing is sent until you press the button on GitHub.
+
 ## [1.40.2] - 2026-12-17
 
 ### Fixed
