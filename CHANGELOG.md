@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.39.3] - 2026-12-17
+
+### Added
+- One more game recognised in the database: Good Night, Knight.
+
 ## [1.39.2] - 2026-12-16
 
 ### Changed
