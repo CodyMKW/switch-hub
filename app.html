@@ -9537,6 +9537,12 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                         const header = document.createElement('h3');
                         header.className = 'group-title';
                         header.textContent = targetGroup;
+                        if (currentSort === 'game' || currentSort === 'playtime') {
+                            const gh = media.hash;
+                            header.style.cursor = 'pointer';
+                            header.title = 'Open the game profile';
+                            header.addEventListener('click', () => openGameProfile(gameKey(gh)));
+                        }
                         titleWrapper.appendChild(header);
 
                         if ((currentSort === 'game' || currentSort === 'playtime') && !hashToGameMap[media.hash] && autoGameName(media.hash)) {

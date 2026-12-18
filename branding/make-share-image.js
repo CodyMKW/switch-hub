@@ -10,7 +10,7 @@ const html = `<body style="margin:0;width:1200px;height:630px;background:#18181c
   <div style="flex:1">
     <div style="font-size:112px;font-weight:800;letter-spacing:-0.03em;line-height:1;background:linear-gradient(90deg,#fff,#8fe6f5 55%,#ff9aa3);-webkit-background-clip:text;background-clip:text;color:transparent">Switch Hub</div>
     <div style="font-size:36px;font-weight:500;color:#d7dde2;margin-top:26px;line-height:1.3">Browse your Switch screenshots and clips, and share them with friends.</div>
-    <div style="display:flex;gap:12px;margin-top:34px;flex-wrap:wrap">${['Gallery', 'Chat', 'Group chats', 'Games', 'Voice calls', 'Watch together'].map(t => `<span style="font-size:22px;font-weight:600;padding:8px 20px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e8edf0">${t}</span>`).join('')}</div>
+    <div style="display:flex;gap:12px;margin-top:34px;flex-wrap:wrap">${['Gallery', 'Chat', 'Games', 'Watch together'].map(t => `<span style="font-size:22px;font-weight:600;padding:8px 20px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e8edf0">${t}</span>`).join('')}</div>
     <div style="font-size:24px;color:#9aa5ad;margin-top:34px">Straight between browsers. No uploads, no accounts.</div>
   </div>
 </div></body>`;
