@@ -1,15 +1,15 @@
 {
   "_help": "Change \"mode\" to switch the notice page on. Modes: off | maintenance | shutdown | nintendo | legal. Everything else is optional and overrides the default wording. See the README section 'Notice page'.",
-  "mode": "off",
-  "title": "",
-  "message": "",
-  "details": "",
-  "eta": "",
+  "mode": "maintenance",
+  "title": "Switch Hub is being updated",
+  "message": "At the moment Switch Hub is undergoing maintenance to apply a few updates so is not usable right now check back at a later date!",
+  "details": "After this update group chats and voice chat will be completely removed because after thinking a while those are completely useless so this means that Switch Hub will only be one on one chats and that's it lol",
+  "eta": "December 18th around 12:00 PM Eastern Time",
   "link": {
-    "label": "",
-    "url": ""
+    "label": "In the meantime by yourself a new game on Switch",
+    "url": "https://www.nintendo.com/us/store/games/"
   },
   "contact": "",
   "dismissible": false,
-  "updated": "Dec 3, 2026"
+  "updated": "Dec 17, 2026"
 }
