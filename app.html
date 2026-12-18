@@ -361,6 +361,61 @@
         body.grid-compact .media-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)) !important; }
         body.grid-large .media-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) !important; }
 
+        /* ---- Gallery views (the Grid view is the default and has no extra rules) ---- */
+        .media-meta { display: none; }
+        body[class*="view-"] .media-meta { display: block; min-width: 0; }
+        .mm-title { font-weight: 700; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mm-sub { font-size: 0.7rem; color: var(--switch-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.1rem; }
+        .mm-cap { font-size: 0.72rem; color: #cfd6dc; margin-top: 0.25rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .mm-cap:empty { display: none; }
+        /* Cards and Polaroid: the picture on top, the details underneath */
+        body.view-cards .media-grid, body.view-polaroid .media-grid { grid-template-columns: repeat(auto-fill, minmax(var(--vm, 300px), 1fr)) !important; gap: 1.1rem !important; align-items: start; }
+        body.view-cards .media-item, body.view-polaroid .media-item { aspect-ratio: auto; display: block; }
+        body.view-cards .media-item > img, body.view-cards .media-item > video, body.view-polaroid .media-item > img, body.view-polaroid .media-item > video { height: auto; aspect-ratio: 16 / 9; display: block; }
+        body.view-cards .thumbnail-overlay, body.view-polaroid .thumbnail-overlay { bottom: auto; aspect-ratio: 16 / 9; }
+        body.view-cards .media-item > div:first-child:not(.media-meta), body.view-polaroid .media-item > div:first-child:not(.media-meta) { position: relative !important; inset: auto !important; width: 100%; aspect-ratio: 16 / 9; height: auto !important; }
+        body.view-list .media-item > div:first-child:not(.media-meta) { position: relative !important; inset: auto !important; width: 132px; height: 100% !important; flex: none; }
+        body.view-cards .media-item { background: var(--switch-darker); border-radius: 0.75rem; }
+        body.view-cards .media-meta { padding: 0.55rem 0.7rem 0.7rem; }
+        body.view-cards .media-item:hover { transform: translateY(-3px); }
+        body.view-cards { --vm: 300px; } body.view-cards.grid-compact { --vm: 230px; } body.view-cards.grid-large { --vm: 420px; }
+        body.view-polaroid { --vm: 250px; } body.view-polaroid.grid-compact { --vm: 190px; } body.view-polaroid.grid-large { --vm: 340px; }
+        body.view-polaroid .media-item { background: #f4f1ea; border: 0; border-radius: 3px; padding: 9px 9px 0; box-shadow: 0 8px 18px -6px rgba(0,0,0,0.65); transform: rotate(var(--tilt, 0deg)); }
+        body.view-polaroid .media-item:nth-child(4n+1) { --tilt: -1.6deg; } body.view-polaroid .media-item:nth-child(4n+2) { --tilt: 1.2deg; } body.view-polaroid .media-item:nth-child(4n+3) { --tilt: -0.7deg; } body.view-polaroid .media-item:nth-child(4n) { --tilt: 1.8deg; }
+        body.view-polaroid .media-item:hover { transform: rotate(0deg) scale(1.04); }
+        body.view-polaroid .thumbnail-overlay { inset: 9px 9px auto 9px; }
+        body.view-polaroid .media-meta { padding: 0.55rem 0.25rem 0.8rem; color: #2b2b2b; min-height: 3.1rem; }
+        body.view-polaroid .mm-sub { color: #6d6a62; } body.view-polaroid .mm-cap { color: #44413b; font-style: italic; }
+        body.view-polaroid .media-badge { top: 1rem; right: 1rem; } body.view-polaroid .star-badge, body.view-polaroid .select-check { top: 1rem; left: 1rem; }
+        body.view-polaroid .favorite-badge { bottom: 0.4rem; }
+        /* List: a thumbnail, then the details on one row */
+        body.view-list .media-grid { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)) !important; gap: 0.5rem !important; }
+        body.view-list .media-item { aspect-ratio: auto; display: flex; align-items: center; gap: 0.8rem; height: 74px; padding-right: 0.8rem; border-width: 2px; border-radius: 0.6rem; background: var(--switch-darker); }
+        body.view-list .media-item:hover { transform: none; }
+        body.view-list .media-item > img, body.view-list .media-item > video { width: 132px; height: 100%; flex: none; }
+        body.view-list .thumbnail-overlay { right: auto; width: 132px; }
+        body.view-list .thumbnail-icon-wrapper { transform: scale(0.7); }
+        body.view-list .media-meta { flex: 1; }
+        body.view-list .media-badge, body.view-list .star-badge { display: none; }
+        body.view-list .favorite-badge { position: static; opacity: 1; flex: none; order: 3; }
+        body.view-list .react-badge { position: static; flex: none; order: 2; }
+        @media (max-width: 520px) { body.view-list .media-grid { grid-template-columns: 1fr !important; } }
+        /* Mosaic: favourites and captioned shots get big tiles */
+        body.view-mosaic { --vm: 170px; } body.view-mosaic.grid-compact { --vm: 120px; } body.view-mosaic.grid-large { --vm: 240px; }
+        body.view-mosaic .media-grid { grid-template-columns: repeat(auto-fill, minmax(var(--vm), 1fr)) !important; grid-auto-rows: calc(var(--vm) * 0.56); grid-auto-flow: dense; gap: 0.5rem !important; }
+        body.view-mosaic .media-item { aspect-ratio: auto; }
+        body.view-mosaic .media-item.is-feature { grid-column: span 2; grid-row: span 2; }
+        /* Wall: square tiles, edge to edge */
+        body.view-wall { --vm: 130px; } body.view-wall.grid-compact { --vm: 90px; } body.view-wall.grid-large { --vm: 190px; }
+        body.view-wall .media-grid { grid-template-columns: repeat(auto-fill, minmax(var(--vm), 1fr)) !important; gap: 2px !important; }
+        body.view-wall .media-item { aspect-ratio: 1; border: 0; border-radius: 0; box-shadow: none; }
+        body.view-wall .media-item:hover { transform: none; outline: 2px solid var(--switch-cyan); outline-offset: -2px; box-shadow: none; }
+        .view-opt { display: flex; align-items: center; gap: 0.8rem; width: 100%; text-align: left; padding: 0.6rem 0.8rem; margin-bottom: 0.4rem; border-radius: 0.6rem; border: 2px solid rgba(77,77,77,0.45); background: var(--switch-light); color: white; cursor: pointer; font: inherit; }
+        .view-opt:hover { border-color: var(--switch-cyan); }
+        .view-opt.current { border-color: var(--switch-cyan); background: rgba(0,195,227,0.14); }
+        .view-opt .vo-ico { font-size: 1.5rem; width: 2rem; text-align: center; flex: none; }
+        .view-opt b { display: block; font-size: 0.92rem; } .view-opt span.vo-d { font-size: 0.75rem; color: var(--switch-muted); }
+
         .media-item {
             position: relative; aspect-ratio: 16 / 9; background-color: var(--switch-darker); border-radius: 0.25rem; overflow: hidden;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); cursor: pointer; border: 3px solid transparent;
@@ -1141,6 +1196,7 @@
                 <div id="albums-list" style="padding: 0 0.75rem 0.4rem; display: flex; flex-direction: column; gap: 0.25rem;"></div>
                 <div class="tool-grid">
                     <button id="btn-new-album" class="tool-chip" title="Make a new album">➕ New album</button>
+                    <button id="btn-view-mode" class="tool-chip" title="Change how the gallery looks (V)">🖼️ View</button>
                     <button id="btn-select-mode" class="tool-chip" title="Pick several screenshots to album, send or zip">☑️ Select</button>
                     <button id="btn-find-dupes" class="tool-chip" title="Find duplicate files">🧹 Duplicates</button>
                     <button id="btn-stats" class="tool-chip" title="Stats and Year in Review">📊 Stats</button>
@@ -1601,6 +1657,7 @@
             nsaId: '',
             requestHiRes: true,
             gridSize: 'comfortable',
+            galleryView: 'grid',
             notifications: false,
             sound: true
         };
@@ -4909,6 +4966,38 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (size === 'compact') document.body.classList.add('grid-compact');
             if (size === 'large') document.body.classList.add('grid-large');
         }
+        // Gallery views: how the thumbnails are laid out. Grid is the original look and the default.
+        const GALLERY_VIEWS = [
+            { id: 'grid', icon: '▦', name: 'Grid', desc: 'The classic wall of thumbnails.' },
+            { id: 'cards', icon: '🗂️', name: 'Cards', desc: 'Bigger pictures with the game, date and caption underneath.' },
+            { id: 'list', icon: '☰', name: 'List', desc: 'One row per capture. Easy to scan, and shows more at once.' },
+            { id: 'mosaic', icon: '🧩', name: 'Mosaic', desc: 'Favourites and captioned shots show up as big tiles.' },
+            { id: 'polaroid', icon: '📷', name: 'Polaroid', desc: 'Slightly crooked instant photos, with a caption strip.' },
+            { id: 'wall', icon: '⬛', name: 'Wall', desc: 'Square tiles edge to edge. Lots of shots in a small space.' }
+        ];
+        function galleryView() { const v = myProfile.galleryView; return GALLERY_VIEWS.some(x => x.id === v) ? v : 'grid'; }
+        function applyGalleryView() {
+            GALLERY_VIEWS.forEach(x => document.body.classList.remove('view-' + x.id));
+            const v = galleryView(); if (v !== 'grid') document.body.classList.add('view-' + v);
+        }
+        function setGalleryView(id) {
+            if (!GALLERY_VIEWS.some(x => x.id === id) || id === galleryView()) return;
+            myProfile.galleryView = id; saveProfile(); applyGalleryView();
+            if (typeof allMediaFiles !== 'undefined' && allMediaFiles.length && typeof renderView === 'function') renderView();
+        }
+        function openViewPicker() {
+            const { card, close } = openToolModal('view-modal', 'min(420px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '🖼️ Gallery view'));
+            card.appendChild(el('div', 'tool-hint', 'Pick how your captures are laid out. The thumbnail size in Settings still applies.'));
+            GALLERY_VIEWS.forEach(v => {
+                const b = el('button', 'view-opt' + (v.id === galleryView() ? ' current' : '')); b.type = 'button';
+                b.appendChild(el('span', 'vo-ico', v.icon));
+                const t = el('span'); t.appendChild(el('b', '', v.name)); t.appendChild(el('span', 'vo-d', v.desc)); b.appendChild(t);
+                b.addEventListener('click', () => { close(); setGalleryView(v.id); });
+                card.appendChild(b);
+            });
+            const row = el('div', 'tool-bar'); row.style.marginTop = '0.4rem'; row.appendChild(toolBtn('Close', close)); card.appendChild(row);
+        }
 
         // ============================================================
         // GALLERY: loading files from the SD card
@@ -5258,6 +5347,9 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             });
             container.appendChild(favBtn);
 
+            { const v = galleryView();
+              if (v === 'cards' || v === 'list' || v === 'polaroid') container.appendChild(buildMediaMeta(media));
+              if (v === 'mosaic' && (favorites[favKey] || (!media.isRemote && captions[mediaKey(media)]))) container.classList.add('is-feature'); }
             if (selectMode && !media.isRemote) {
                 const check = document.createElement('div');
                 check.className = 'select-check';
@@ -5279,6 +5371,17 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             }
             container.addEventListener('click', () => triggerLightbox(index, globalList));
             return container;
+        }
+        // The details line used by the Cards, List and Polaroid views. Hidden-game shots never reveal their name or caption.
+        function buildMediaMeta(media) {
+            const m = el('div', 'media-meta');
+            const spoiled = !media.isRemote && isGameSpoiled(media.hash);
+            const g = gameKey(media.hash);
+            m.appendChild(el('div', 'mm-title', spoiled ? 'Hidden game' : (isRealGameName(g) ? g : 'Unknown game')));
+            m.appendChild(el('div', 'mm-sub', [describeCaptured(media), media.type === 'video' ? 'Clip' : 'Screenshot'].filter(Boolean).join(' · ')));
+            const cap = spoiled ? '' : (media.isRemote ? media.caption : captions[mediaKey(media)]);
+            m.appendChild(el('div', 'mm-cap', cap || ''));
+            return m;
         }
 
         // ============================================================
@@ -7974,7 +8077,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         function openShortcuts() {
             const { card, close } = openToolModal('shortcuts-modal', 'min(480px, 96vw)');
             card.appendChild(el('div', 'tool-title', '⌨️ Keyboard shortcuts'));
-            const rows = [['Ctrl / ⌘ + K', 'Quick jump: find any game, friend or tool'], ['?', 'Show this list'], ['/', 'Search your captures'], ['R', 'Open a random screenshot'], ['← →', 'Previous / next in the viewer'], ['Esc', 'Close the viewer or a window'], ['← → Space', 'Move through Wrapped (Esc closes it)']];
+            const rows = [['Ctrl / ⌘ + K', 'Quick jump: find any game, friend or tool'], ['?', 'Show this list'], ['/', 'Search your captures'], ['R', 'Open a random screenshot'], ['V', 'Switch the gallery view'], ['← →', 'Previous / next in the viewer'], ['Esc', 'Close the viewer or a window'], ['← → Space', 'Move through Wrapped (Esc closes it)']];
             const grid = el('div'); grid.style.cssText = 'display:grid;grid-template-columns:auto 1fr;gap:0.55rem 1rem;margin:0.6rem 0 0.4rem;align-items:center;';
             rows.forEach(([k, d]) => { const kk = el('kbd', '', k); kk.style.cssText = 'background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:0.15rem 0.5rem;font:600 0.8rem system-ui;white-space:nowrap;justify-self:start;'; grid.append(kk, el('div', 'tool-hint', d)); });
             card.appendChild(grid); const bar = el('div', 'tool-bar'); bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
@@ -7986,6 +8089,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (e.key === '?') { if (document.getElementById('shortcuts-modal')) { document.getElementById('shortcuts-modal').remove(); return; } if (!overlayOpen()) { e.preventDefault(); openShortcuts(); } return; }
             if (overlayOpen()) return;
             if (e.key === '/') { const si = document.getElementById('search-input'); if (si && si.offsetParent !== null) { e.preventDefault(); si.focus(); si.select(); } }
+            else if (e.key === 'v' || e.key === 'V') { if (!overlayOpen() && !e.ctrlKey && !e.metaKey && !e.altKey) { const b = document.getElementById('btn-view-mode'); if (b && b.offsetParent !== null) b.click(); } }
             else if (e.key === 'r' || e.key === 'R') { const b = document.getElementById('btn-random'); if (b && b.offsetParent !== null) b.click(); }
         });
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { const m = document.getElementById('shortcuts-modal'); if (m) m.remove(); } });
@@ -8190,6 +8294,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
 
         document.getElementById('btn-select-mode').addEventListener('click', () => setSelectMode(!selectMode));
+        document.getElementById('btn-view-mode').addEventListener('click', openViewPicker);
         document.getElementById('sel-cancel').addEventListener('click', () => setSelectMode(false));
         function refreshSelectVisuals() {
             mediaGrid.querySelectorAll('.media-item').forEach(el => { if (el.__setVisual) el.__setVisual(); });
@@ -8988,7 +9093,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const items = [
                 { label: 'All media', icon: '🖼️', kind: 'view', run: sort('all') }, { label: 'Sort by date', icon: '🗓️', kind: 'view', run: sort('date') }, { label: 'Sort by game', icon: '🎮', kind: 'view', run: sort('game') },
                 { label: 'Sort by year', icon: '📆', kind: 'view', run: sort('year') }, { label: 'Sort by month', icon: '🌙', kind: 'view', run: sort('month') }, { label: 'Sort by play time', icon: '⏱️', kind: 'view', run: sort('playtime') },
-                { label: 'Random screenshot', icon: '🎲', kind: 'action', run: click('btn-random') }, { label: 'On this day', icon: '📅', kind: 'action', run: click('btn-on-this-day') },
+                { label: 'Random screenshot', icon: '🎲', kind: 'action', run: click('btn-random') }, { label: 'On this day', icon: '📅', kind: 'action', run: click('btn-on-this-day') }, { label: 'Gallery view', icon: '🖼️', kind: 'action', run: click('btn-view-mode') },
                 { label: 'Milestones', icon: '🏅', kind: 'action', run: showMilestonesModal }, { label: 'Milestone card (shareable picture)', icon: '🖼️', kind: 'action', run: showMilestoneCardModal }, { label: 'Slide puzzle', icon: '🧩', kind: 'action', run: () => showPuzzle(3) }, { label: 'Memory match', icon: '🃏', kind: 'action', run: () => showMemory(6) }, { label: 'Player card', icon: '🪪', kind: 'action', run: click('btn-playercard') }, { label: 'Game palette', icon: '🎨', kind: 'action', run: click('btn-palette') }, { label: 'Practice: guess the game or date', icon: '🎯', kind: 'action', run: showPractice },
                 { label: 'Stats and Year in Review', icon: '📊', kind: 'action', run: click('btn-stats') }, { label: 'Wrapped (your year as a story)', icon: '✨', kind: 'action', run: click('btn-wrapped') }, ...(yirvEvent() ? [{ label: 'Year in Review video (limited time)', icon: '🎆', kind: 'action', run: yirvStart }] : []), { label: 'Play-time journal', icon: '📓', kind: 'action', run: click('btn-journal') }, { label: 'Highlight reel maker', icon: '🎬', kind: 'action', run: click('btn-reel') },
                 { label: 'Select mode', icon: '☑️', kind: 'action', run: click('btn-select-mode') }, { label: 'Find duplicates', icon: '🧹', kind: 'action', run: click('btn-find-dupes') }, { label: 'New album', icon: '➕', kind: 'action', run: click('btn-new-album') },
@@ -10468,6 +10573,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         renderMySdCardRow();
         showWelcomeOrLocal();
         applyGridSize(myProfile.gridSize || 'comfortable');
+        applyGalleryView();
         // PeerJS is loaded with defer (not render-blocking); deferred scripts finish before DOMContentLoaded.
         if (typeof Peer !== 'undefined') initPeer(); else document.addEventListener('DOMContentLoaded', () => initPeer());
         dhInit();

@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.43.0] - 2026-12-18
+
+### Added
+- **Gallery views:** a new 🖼️ View button (or press `V`, or find it in Quick jump) lets you change how your captures are laid out. The classic **Grid** is still the default. The others are **Cards** (bigger pictures with game, date and caption underneath), **List** (one row per capture), **Mosaic** (favourites and captioned shots get big tiles), **Polaroid** (slightly crooked instant photos with a caption strip) and **Wall** (square tiles edge to edge). Hub remembers your choice, the Thumbnail Size setting still applies, and Cards, List and Polaroid show "Hidden game" for games you've marked as spoilers.
+
 ## [1.42.2] - 2026-12-18
 
 ### Changed
