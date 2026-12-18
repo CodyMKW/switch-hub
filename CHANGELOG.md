@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.42.1] - 2026-12-18
+
+### Added
+- **Game profiles from the gallery:** when the gallery is sorted by game or by play time, click a game's name in its section header to open that game's profile. Before, the only way in was Quick jump.
+
+### Fixed
+- The preview image shown when you share Hub on Discord or social media still listed "Group chats" and "Voice calls". It now shows Gallery, Chat, Games and Watch together.
+
 ## [1.42.0] - 2026-12-18
 
 ### Removed
