@@ -5,7 +5,7 @@ Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 ## [1.44.1] - 2026-12-18
 
 ### Changed
-- **Home page and README:** every screenshot that still showed Groups, Voice call or Palette has been retaken, so they match the app as it is now, and the home page features list now includes Gallery views.
+- **Home page and README:** every screenshot that still showed Groups, Voice call or Palette has been retaken, so they match the app as it is now, and the home page features list now includes Gallery views. Wrapped now has screenshots too (a story slide and the poster) on the home page and in the README.
 
 ## [1.44.0] - 2026-12-18
 
