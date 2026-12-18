@@ -6,7 +6,7 @@
 
 <p align="center">
   Browse your Nintendo Switch screenshots and clips, then share them with friends.<br>
-  Gallery, chat, games and calls, straight between browsers. No uploads, no accounts.
+  Gallery, chat and games, straight between browsers. No uploads, no accounts.
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
 
 ## Two layouts
 
-Hub opens in the **Classic** layout (sidebar on the left). If you'd like something different, open **Settings → Layout** and switch to **Dock**: a slim friends rail, a toolbar for sorting and tools, a session strip for calls and games, and a softer glass look. It's the same app with every feature intact, it works on phones, and you can switch back any time. Your choice is remembered in your browser.
+Hub opens in the **Classic** layout (sidebar on the left). If you'd like something different, open **Settings → Layout** and switch to **Dock**: a slim friends rail, a toolbar for sorting and tools, a session strip for watch together and games, and a softer glass look. It's the same app with every feature intact, it works on phones, and you can switch back any time. Your choice is remembered in your browser.
 
 <p align="center">
   <img src="docs/screenshots/dock-gallery.png" alt="The Dock layout: friends rail on the left, sort and tool pills along the top, gallery below" width="100%">
@@ -47,14 +47,14 @@ Hub opens in the **Classic** layout (sidebar on the left). If you'd like somethi
 
 <table>
   <tr>
-    <td width="68%"><img src="docs/screenshots/dock-chat.png" alt="The Dock layout in a chat, with the session strip for watch together, voice calls and games"><br><sub><b>Dock</b> chat with the session strip</sub></td>
+    <td width="68%"><img src="docs/screenshots/dock-chat.png" alt="The Dock layout in a chat, with the session strip for watch together and games"><br><sub><b>Dock</b> chat with the session strip</sub></td>
     <td width="32%"><img src="docs/screenshots/dock-mobile.png" alt="The Dock layout on a phone, with the rail along the bottom"><br><sub><b>Dock</b> on a phone</sub></td>
   </tr>
 </table>
 
 ## What is this?
 
-Switch Hub is a single web page for people who take a lot of screenshots on their Switch and want to show them off. Point it at your SD card, and you get a fast, searchable gallery of everything you've captured. Connect to a friend and the two of you can browse each other's galleries, chat, watch slideshows together, jump on a voice call, or play a few quick games, all with your browsers talking directly to each other.
+Switch Hub is a single web page for people who take a lot of screenshots on their Switch and want to show them off. Point it at your SD card, and you get a fast, searchable gallery of everything you've captured. Connect to a friend and the two of you can browse each other's galleries, chat, watch slideshows together, or play a few quick games, all with your browsers talking directly to each other.
 
 It started life as two separate little tools (a gallery and a chat app) and got merged into one because that just made more sense. Nothing is uploaded to a server, there's nothing to sign up for, and your captures stay on your computer unless you choose to send them.
 
@@ -101,35 +101,31 @@ First time here? A short tour walks you through the sidebar. You can replay it a
 
 - **Gallery sharing.** Browse a friend's gallery as if it were yours, see what they're looking at, and jump straight to it.
 - **Chat.** Read receipts, typing indicators, reactions, replies, pinned messages, edits and deletes, basic markdown, and file and image sending with a real progress bar. Export a conversation as a `.txt`.
-- **Group chats.** Pick two or more friends and start a group. Everyone connects directly to everyone else, so the chat keeps working even if the person who made it leaves. Groups support text, replies, reactions, pins, read receipts ("seen by 2/3") and files up to 50 MB. They're saved in each member's browser, and anyone who was offline catches up from whoever's around when they come back.
 - **Watch together.** Flip through screenshots or run a slideshow while your friend follows along. You can pass the remote back and forth.
 - **Session album.** A shared pile for tonight that either of you can add to. Save it (plus the shots you voted best, captions and game scores) as a single HTML recap.
-- **Voice calls.** Ringing, mute and a timer, with audio going directly between your browsers.
 - **Games.** Under 🎮 Games: *Guess the game* (name the game from a blurred crop), *Guess the date* (which year, month or day was this screenshot or clip taken?) and *Vote on the best shot*. You take turns being the quizmaster with your own captures.
 - **Now playing.** With Switch presence linked, you get a banner when a friend starts a game, their chat picks up that game's color, Hub tells you when you're both in the same game, and a strip pulls up your screenshots of it. Each piece has its own switch in Settings.
 
 ### Making it yours
 
 - **Install it** as an app from the sidebar if your browser offers it. The shell works offline, so you can browse a locally loaded SD card without a connection.
-- **Discord activity.** Optionally show what you're up to in Hub on your Discord profile: browsing, chatting, on a call, playing a game together, taking the tour. It never shows game names, captions or messages, and group chats are never named. It's off until you connect Discord in Settings.
+- **Discord activity.** Optionally show what you're up to in Hub on your Discord profile: browsing, chatting, playing a game together, taking the tour. It never shows game names, captions or messages. It's off until you connect Discord in Settings.
 - **Two layouts.** Classic, or the optional Dock layout with a friends rail, a toolbar and a mobile-friendly bottom bar (Settings → Layout). In Dock, right-click (or press and hold) a friend in the rail to remove them.
 - **Picture avatars.** Pick a character picture as your avatar (Settings → Avatar); friends see it too. The pictures live in the `Avatars/` folder, so adding more is just dropping in a 256×256 WebP and listing it in `AVATAR_IMAGES`.
 - **Notifications and sound** for new messages, if you want them.
 
 ## Privacy and how it works
 
-- **Peer to peer.** Hub uses [PeerJS](https://peerjs.com/) (WebRTC) to connect browsers directly. PeerJS's signaling server only helps two browsers find each other. Your files, messages and calls travel straight between you and your friend.
-- **Everything stays in your browser.** Friends, chats, groups, captions, albums and settings are saved in your browser's local storage. Your captures are read from your folder and never uploaded. File attachments in chat aren't kept after a refresh (the message stays, the file expires).
-- **Your invite link is a key.** Anyone who has it can connect to you. Groups can only be joined by people already on your friends list, and strangers can't open a group connection. If an old link gets around, reset your ID in Settings.
+- **Peer to peer.** Hub uses [PeerJS](https://peerjs.com/) (WebRTC) to connect browsers directly. PeerJS's signaling server only helps two browsers find each other. Your files and messages travel straight between you and your friend.
+- **Everything stays in your browser.** Friends, chats, captions, albums and settings are saved in your browser's local storage. Your captures are read from your folder and never uploaded. File attachments in chat aren't kept after a refresh (the message stays, the file expires).
+- **Your invite link is a key.** Anyone who has it can connect to you. If an old link gets around, reset your ID in Settings.
 - **Third-party presence.** The optional "what's my friend playing" status comes from [nxapi's presence API](https://github.com/samuelthomas2774/nxapi) using the NSA ID you add. Hub only shows it, and nothing else depends on it.
 
 ## Good to know
 
 - **Both people need the tab open.** There's no server holding messages for later, so Hub isn't a replacement for Discord when something is time-sensitive.
-- **Calls can fail on strict networks.** There's no relay, so two stubborn routers or a school or work network may block a call. Chat and gallery sharing often still work.
 - **Video depends on your browser's codecs.** If a clip won't play (usually HEVC), Hub tells you why and lets you download it instead.
 - **Edited clips are WebM, not MP4,** since browsers can't write MP4. Trimming and reels run in real time and need the tab in front, and GIFs are capped at 15 seconds with a limited palette.
-- **Group chats are meant for small groups** (up to 12 people), since every person connects to every other person. Gallery browsing, calls, watch together and games stay one-on-one.
 - **Play time is only tracked while Hub is open** and an NSA ID is set.
 - **Session albums and watch-together sessions aren't saved.** They only exist while you're connected.
 
@@ -198,8 +194,7 @@ They're **very old** and no longer updated, so they're missing nearly everything
 | Browse a friend's gallery, spoiler games, rename games | | ✅ | ✅ |
 | Switch presence (see what a friend is playing) | ✅ | | ✅ |
 | Replies, pinned messages, markdown, conversation export | export and markdown only | | ✅ |
-| Group chats | | | ✅ |
-| Voice calls, watch together, session album | | | ✅ |
+| Watch together, session album | | | ✅ |
 | Guess the game, Guess the date, best shot vote | | | ✅ |
 | Now playing banners, game-colored chat, shots strip | | | ✅ |
 | Albums, select mode and zip, captions, duplicate finder | | | ✅ |

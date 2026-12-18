@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Switch Hub</title>
-    <meta name="description" content="Browse your Nintendo Switch screenshots and clips and share them with friends: gallery, chat, games, calls and watch together, all peer to peer.">
+    <meta name="description" content="Browse your Nintendo Switch screenshots and clips and share them with friends: gallery, chat, games and watch together, all peer to peer.">
     <meta name="author" content="CodyMKW">
     <link rel="canonical" href="https://codymkw.github.io/switch-hub/app.html">
 
@@ -550,14 +550,6 @@
         .prompt-card .p-actions button { padding: 0.4rem 0.95rem; border-radius: 9999px; border: 1px solid rgba(77,77,77,0.6); background: var(--switch-light); color: white; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
         .prompt-card .p-actions button.accept { background: #22c55e; border-color: #22c55e; color: #04200d; }
         .prompt-card .p-actions button:hover { filter: brightness(1.12); }
-        .call-overlay { position: fixed; right: 1rem; top: 4.5rem; width: min(300px, 92vw); z-index: 85; display: none; flex-direction: column; gap: 0.45rem; align-items: center; background: var(--switch-darker); border: 1px solid #a855f7; border-radius: 0.9rem; padding: 0.7rem 0.8rem; box-shadow: 0 12px 34px rgba(0,0,0,0.6); }
-        .call-overlay.active { display: flex; }
-        .call-title { text-align: center; font-size: 0.85rem; font-weight: 700; color: white; }
-        .call-timer { font-size: 0.78rem; color: var(--switch-muted); font-variant-numeric: tabular-nums; }
-        .call-controls { display: flex; justify-content: center; gap: 0.5rem; }
-        .call-controls button { padding: 0.4rem 0.9rem; border-radius: 9999px; border: 1px solid rgba(77,77,77,0.5); background: var(--switch-light); color: white; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-        .call-controls button.off { background: rgba(230,0,18,0.25); border-color: var(--switch-red); }
-        .call-controls button.hang { background: var(--switch-red); border-color: var(--switch-red); }
         .dupe-group { background: rgba(255,255,255,0.04); border-radius: 0.5rem; padding: 0.5rem 0.7rem; margin-bottom: 0.5rem; font-size: 0.78rem; color: var(--switch-muted); word-break: break-all; }
         .dupe-group b { color: white; }
         .react-badge { position: absolute; bottom: 0.5rem; left: 0.5rem; display: flex; align-items: center; gap: 0.2rem; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); border-radius: 9999px; padding: 0.1rem 0.45rem; font-size: 0.8rem; z-index: 2; pointer-events: none; }
@@ -663,15 +655,14 @@
         .gs-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .gs-thumb[data-owner="them"] { border-color: var(--game-accent, var(--switch-cyan)); }
         .gs-sep { flex: 0 0 auto; font-size: 0.68rem; color: var(--switch-muted); padding: 0 0.3rem; border-left: 1px solid rgba(77,77,77,0.6); }
-        /* Little avatar beside each message (picture, or an initial for group members we have no picture for). */
+        /* Little avatar beside each message (picture, or an initial). */
         .chat-av { --chat-av: 1.7rem; width: var(--chat-av); height: var(--chat-av); border-radius: 9999px; flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--switch-light); font-size: 0.8rem; font-weight: 800; color: #0b1220; user-select: none; }
         .chat-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
         /* Only the last message in a run from the same person shows the avatar; earlier ones keep the space so bubbles line up. */
         .msg-row.has-av .chat-av { visibility: hidden; } .msg-row.has-av.last-in-run .chat-av { visibility: visible; }
         .msg-bubble-wrap > .chat-av { order: 0; } .msg-bubble-wrap > .msg-bubble { order: 1; } .msg-bubble-wrap > .msg-actions { order: 2; }
-        .msg-row.has-av.theirs .msg-sender, .msg-row.has-av.theirs .msg-meta, .msg-row.has-av.theirs .msg-reactions { margin-left: 2.2rem; }
+        .msg-row.has-av.theirs .msg-meta, .msg-row.has-av.theirs .msg-reactions { margin-left: 2.2rem; }
         .msg-row.has-av.mine .msg-meta, .msg-row.has-av.mine .msg-reactions { margin-right: 2.2rem; }
-        .msg-sender { font-size: 0.68rem; font-weight: 700; margin: 0 0 0.15rem 0.3rem; }
         .msg-meta { display: flex; align-items: center; gap: 0.35rem; font-size: 0.65rem; color: var(--switch-muted); margin-top: 0.2rem; padding: 0 0.2rem; }
         .msg-meta .edited-tag { font-style: italic; }
         .msg-actions { display: flex; align-items: center; gap: 0.15rem; opacity: 0; transition: opacity 0.15s; }
@@ -800,7 +791,6 @@
         .layout-dock .section-title button::before { font-size: 0.85rem; line-height: 1; }
         .layout-dock #btn-add-presence::before { content: '🎮'; }
         .layout-dock #btn-copy-invite-link::before { content: '🔗'; }
-        .layout-dock #btn-new-group::before { content: '＋'; font-weight: 700; }
         .layout-dock .section-title button:hover { text-decoration: none; background: var(--dk-grad); border-style: solid; border-color: transparent; transform: scale(1.1); }
         .layout-dock .presence-list, .layout-dock .friend-list { padding: 0 0.4rem; width: 100%; gap: 0.15rem; }
         .layout-dock .friend-row, .layout-dock .presence-row { flex-direction: column; gap: 0.3rem; padding: 0.5rem 0.2rem 0.4rem; border-radius: 1rem; text-align: center; width: 100%; }
@@ -927,7 +917,7 @@
         .layout-dock .stat-card, .layout-dock .reel-row, .layout-dock .journal-row { border: 1px solid var(--dk-line); border-radius: 1rem; }
         .layout-dock .stat-card .big { background: var(--dk-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
         .layout-dock .bar-row .bar-fill, .layout-dock .progress-line > div { background: var(--dk-grad); }
-        .layout-dock .toast, .layout-dock .np-banner, .layout-dock .prompt-card, .layout-dock .call-overlay, .layout-dock .select-bar, .layout-dock .tour-card { border-radius: 1.1rem; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+        .layout-dock .toast, .layout-dock .np-banner, .layout-dock .prompt-card, .layout-dock .select-bar, .layout-dock .tour-card { border-radius: 1.1rem; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
         .layout-dock .select-bar { background: rgba(21,25,44,0.92); border-color: var(--dk-line); border-radius: 9999px; padding: 0.5rem 0.8rem; }
         .layout-dock .select-bar button { border-radius: 9999px; border-color: var(--dk-line); }
         .layout-dock .toast, .layout-dock .np-banner { background: rgba(21,25,44,0.94); }
@@ -1121,13 +1111,6 @@
         <div class="friend-list" id="friend-list"></div>
         <p class="sidebar-empty-note" id="friends-empty-note">No friends yet — copy your invite link and send it over, or open a link a friend sent you.</p>
 
-        <div class="section-title">
-            <span>Groups</span>
-            <button id="btn-new-group">+ New</button>
-        </div>
-        <div class="friend-list" id="group-list"></div>
-        <p class="sidebar-empty-note" id="groups-empty-note">No groups yet — tap + New to start a chat with 2 or more friends.</p>
-
         <div class="nav-section-title" id="sort-title">Sort By</div>
         <nav class="nav-container" id="nav-filters">
             <button class="nav-item active" data-sort="all">All Media</button>
@@ -1182,7 +1165,6 @@
             </div>
             <div class="peer-grid">
                 <button id="btn-watch-together" class="peer-chip" title="Browse screenshots together">🎬 Watch together</button>
-                <button id="btn-voice-call" class="peer-chip" title="Start a voice call">📞 Voice call</button>
                 <button id="btn-session-album" class="peer-chip" title="Shared album for tonight">🗂️ Session album (0)</button>
                 <button id="btn-games" class="peer-chip" title="Games to play with your friend">🎮 Games ▾</button>
             </div>
@@ -1230,7 +1212,6 @@
                 </div>
             </div>
             <div class="top-bar-actions hidden" id="chat-actions-wrap">
-                <button class="btn-icon-sm" id="btn-group-info" title="Group info" style="display:none;">👥</button>
                 <button class="btn-icon-sm" id="btn-toggle-search" title="Search"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></button>
                 <button class="btn-icon-sm" id="btn-export-chat" title="Export conversation"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M7 10l5 5 5-5M12 15V3"></path></svg></button>
                 <button class="btn-icon-sm danger" id="btn-clear-chat" title="Clear conversation"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
@@ -1345,14 +1326,6 @@
         </div>
     </div>
 
-    <div id="call-overlay" class="call-overlay">
-        <div class="call-title" id="call-title"></div>
-        <div class="call-timer" id="call-timer"></div>
-        <audio id="call-remote" autoplay></audio>
-        <div class="call-controls">
-            <button id="call-mute" title="Mute or unmute your microphone">🎤 Mute</button>
-            <button id="call-hang" class="hang">📞 Hang up</button>
-        </div>
     </div>
 
     <div id="wt-banner" class="wt-banner">
@@ -1548,7 +1521,7 @@
                     <label>Show other Hub activities</label>
                     <input type="checkbox" id="setting-dh-more" checked>
                 </div>
-                <p style="color: var(--switch-muted); font-size: 0.72rem; line-height: 1.4;">Shows things like "Taking the welcome tour", "On a voice call", "Playing Guess the date" or "Making a highlight reel". It never includes game names, captions or messages.</p>
+                <p style="color: var(--switch-muted); font-size: 0.72rem; line-height: 1.4;">Shows things like "Taking the welcome tour", "Playing Guess the date" or "Making a highlight reel". It never includes game names, captions or messages.</p>
             </div>
 
             <div class="input-group" style="margin-top: 1.25rem;">
@@ -1742,6 +1715,9 @@
 
                 const m = localStorage.getItem('switch_hub_messages');
                 if (m) messagesByContact = JSON.parse(m);
+                // Group chats were removed: drop their saved chats and the group list so they don't linger in storage.
+                Object.keys(messagesByContact || {}).forEach(k => { if (k.indexOf('g:') === 0) delete messagesByContact[k]; });
+                try { localStorage.removeItem('switch_hub_groups'); } catch (e) {}
 
                 const savedMap = localStorage.getItem('switch_gallery_games');
                 if (savedMap) hashToGameMap = JSON.parse(savedMap);
@@ -1834,15 +1810,6 @@
             if (changed) saveAlbums();
         }
 
-        // ---- Group chat state (declared early: the sidebar is drawn during start-up) ----
-        let groups = {}; // gid -> { id, name, members: [{ peerId, name }], ver, created, creator }
-        try { const g = JSON.parse(localStorage.getItem('switch_hub_groups') || 'null'); if (g && typeof g === 'object') groups = g; } catch (e) {}
-        const groupConns = new Map();     // peerId -> { conn, initiator }
-        const groupPending = new Set();   // peerIds we are connecting to right now
-        const groupLastTry = new Map();
-        const groupTyping = new Map();    // gid -> Map(peerId -> timeout)
-        const groupIncoming = new Map();  // "peerId:fileId" -> transfer in progress
-        function isGroupId(id) { return typeof id === 'string' && id.startsWith('g:'); }
 
         const HAD_PROFILE = (() => { try { return localStorage.getItem('switch_hub_profile') !== null; } catch (e) { return true; } })();
         loadState();
@@ -2075,7 +2042,6 @@
         }
 
         function renderFriendList() {
-            if (typeof renderGroupList === 'function') renderGroupList();
             try { renderWelcome(); } catch (e) { /* not ready during start-up */ }
             const list = document.getElementById('friend-list');
             const emptyNote = document.getElementById('friends-empty-note');
@@ -2118,8 +2084,6 @@
             activeFriendId = friendId;
             const friend = friends.find(f => f.id === friendId);
             if (!friend) return;
-            showGalleryTab(true);
-
             document.getElementById('welcome-view').classList.add('hidden');
             document.getElementById('view-tabs').classList.remove('hidden');
             document.getElementById('chat-tab-badge').classList.toggle('hidden', unreadCount(friendId) === 0);
@@ -2170,19 +2134,7 @@
             const titleEl = document.getElementById('top-bar-title');
             const statusEl = document.getElementById('top-bar-status');
             const indicatorEl = document.getElementById('top-view-indicator');
-            showGalleryTab(!isGroupId(activeFriendId));
             if (typeof updateGameTheme === 'function') updateGameTheme();
-            if (isGroupId(activeFriendId)) {
-                const g = groupById(activeFriendId);
-                if (g) {
-                    titleEl.textContent = g.name; titleEl.style.cursor = ''; titleEl.title = ''; titleEl.onclick = null;
-                    const on = groupOnlineCount(g);
-                    statusEl.textContent = `${g.members.length} members • ${on} online`;
-                    statusEl.style.cursor = 'default'; statusEl.onclick = null;
-                    indicatorEl.style.background = on ? 'var(--cody-green)' : 'var(--switch-muted)';
-                    return;
-                }
-            }
             const friend = activeFriendId ? friends.find(f => f.id === activeFriendId) : null;
 
             if (!friend) {
@@ -2280,7 +2232,6 @@
                 if (!useTemporaryId) localStorage.setItem('switch_hub_peer_id', id);
                 document.getElementById('my-peer-id-display').value = id;
                 peerIdRetries = 0;
-                setTimeout(ensureGroupLinks, 300);
                 const invitedPeerId = getPeerIdFromUrl();
                 if (invitedPeerId) {
                     if (invitedPeerId !== id) autoConnectFromInvite(invitedPeerId);
@@ -2289,7 +2240,6 @@
             });
 
             peer.on('connection', (conn) => {
-                if (conn.metadata && conn.metadata.kind === 'group') { acceptGroupConn(conn); return; }
                 let friend = friends.find(f => f.peerId === conn.peer);
                 if (!friend) {
                     friend = { id: uid(), name: 'New Friend', peerId: conn.peer, avatar: null, status: '', presenceNsaId: null, since: Date.now() };
@@ -2307,7 +2257,6 @@
                 if (conn.open) start(); else conn.on('open', start);
             });
 
-            peer.on('call', (call) => handleIncomingMediaCall(call));
 
             peer.on('disconnected', () => {
                 setTimeout(() => {
@@ -2326,8 +2275,6 @@
                         showToast('Your permanent ID is already in use (another tab open?). Using a temporary ID in this tab.');
                         initPeer(true);
                     }
-                } else if (err.type === 'peer-unavailable' && [...groupPending].some(pid => String(err.message || '').includes(pid))) {
-                    [...groupPending].forEach(pid => { if (String(err.message || '').includes(pid)) groupPending.delete(pid); });
                 } else if (err.type === 'peer-unavailable') {
                     if (!(activeConnection && activeConnection.open)) connectedFriendId = null;
                     renderFriendList();
@@ -2480,7 +2427,7 @@
 
         function wireConnection(conn, friend) {
             sendToConn(myHelloPayload());
-            // Show the connected-friend panel (watch together, calls, session album) right away,
+            // Show the connected-friend panel (watch together, session album) right away,
             // instead of waiting for the first presence message to arrive.
             document.getElementById('peer-activity-box').classList.remove('hidden');
             renderBrowserInfo();
@@ -2514,7 +2461,6 @@
                 document.getElementById('btn-jump-peer-viewing').style.display = 'none';
                 peerTyping = false;
                 resetWatchState();
-                resetCallState();
                 resetVoteState();
                 resetGuessState();
                 closeGdate();
@@ -2622,7 +2568,6 @@
                 const m = thread.find(x => x.id === data.messageId);
                 if (m) { m.deleted = true; m.attachment = null; saveMessages(); if (activeFriendId === friend.id && activeView === 'chat') renderMessagesSoon(); }
             }
-            else if (typeof data.type === 'string' && data.type.startsWith('call_')) { handleCallMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('wt_')) { handleWtMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('vote_')) { handleVoteMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('guess_')) { handleGuessMessage(data, friend); }
@@ -2701,7 +2646,7 @@
             const thread = messagesByContact[activeFriendId] || [];
             let changed = false;
             thread.forEach(m => {
-                if (!m.mine && m.status !== 'seen' && !m.deleted) { m.status = 'seen'; if (m.g) groupAckSeen(m); else sendToConn({ type: 'ack_seen', id: m.id }); changed = true; }
+                if (!m.mine && m.status !== 'seen' && !m.deleted) { m.status = 'seen'; sendToConn({ type: 'ack_seen', id: m.id }); changed = true; }
             });
             if (changed) { saveMessages(); renderFriendList(); }
         }
@@ -2950,7 +2895,7 @@
         // machinery; this adds the session on top: invite/accept, one
         // driver, passing the remote, and a banner.
         // ============================================================
-        // ---- In-page prompts (invites, incoming calls) ----
+        // ---- In-page prompts (invites) ----
         // These replace the browser's confirm() popup, which a background or unfocused
         // tab can suppress or defer, so the other person never saw it and it counted as "no".
         const activePrompts = new Map(); // key -> { close, title, attention }
@@ -3357,203 +3302,6 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         document.getElementById('btn-session-album').addEventListener('click', showSessionAlbumModal);
 
-        // ============================================================
-        // VOICE CALLS
-        // Ringing (invite / ready / decline / end) rides the existing data connection and shows
-        // an in-page prompt; the audio itself is a PeerJS media call that only starts once the
-        // other side has answered. A media call that wasn't invited is rejected.
-        // ============================================================
-        let callState = { active: false, pending: null, expecting: null, stream: null, call: null, callId: '', timer: null, startedAt: 0, tick: null };
-        let callIncomingId = '';
-
-        function callBusy() { return callState.active || !!callState.pending || !!callState.expecting || activePrompts.has('call-incoming'); }
-
-        function mediaErrorMessage(err) {
-            const n = err && err.name;
-            if (n === 'NotAllowedError' || n === 'SecurityError') return 'Your browser blocked the microphone. Allow it for this site (the icon next to the address bar) and try again.';
-            if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No microphone was found on this device.';
-            if (n === 'NotReadableError') return 'Your microphone is being used by another app.';
-            return "Couldn't start your microphone: " + ((err && err.message) || n || 'unknown error');
-        }
-
-        async function getLocalMedia() {
-            if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) throw Object.assign(new Error('Calls need a secure (https) page and a supported browser.'), { name: 'SecurityError' });
-            return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
-        }
-
-        function stopStream(stream) { if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); }
-
-        function cancelPendingCall() {
-            if (callState.timer) { clearTimeout(callState.timer); callState.timer = null; }
-            if (callState.pending) stopStream(callState.pending.stream);
-            callState.pending = null;
-            renderCallUi();
-        }
-
-        function formatDuration(totalSeconds) {
-            const m = Math.floor(totalSeconds / 60), s = totalSeconds % 60;
-            return `${m}:${String(s).padStart(2, '0')}`;
-        }
-
-        function renderCallUi() {
-            const overlay = document.getElementById('call-overlay');
-            const showing = callState.active || !!callState.pending || !!callState.expecting;
-            overlay.classList.toggle('active', showing);
-            document.getElementById('btn-voice-call').disabled = showing || activePrompts.has('call-incoming');
-            if (!showing) {
-                if (callState.tick) { clearInterval(callState.tick); callState.tick = null; }
-                return;
-            }
-            const friend = friends.find(f => f.id === connectedFriendId);
-            const name = friend ? friend.name : 'your friend';
-            document.getElementById('call-title').textContent = callState.active ? `📞 On a call with ${name}` : `📞 Calling ${name}...`;
-            const stream = callState.stream || (callState.pending && callState.pending.stream);
-            const micOn = !stream || stream.getAudioTracks().every(t => t.enabled);
-            const micBtn = document.getElementById('call-mute');
-            micBtn.classList.toggle('off', !micOn);
-            micBtn.textContent = micOn ? '🎤 Mute' : '🔇 Muted';
-            const timerEl = document.getElementById('call-timer');
-            if (callState.active) {
-                const draw = () => { timerEl.textContent = formatDuration(Math.floor((Date.now() - callState.startedAt) / 1000)); };
-                draw();
-                if (!callState.tick) callState.tick = setInterval(draw, 1000);
-            } else {
-                timerEl.textContent = 'Ringing...';
-            }
-        }
-
-        function attachRemoteStream(remote) {
-            const a = document.getElementById('call-remote');
-            if (a.srcObject === remote) return; // PeerJS can report the same stream more than once
-            a.srcObject = remote;
-            const p = a.play();
-            // Only a genuine autoplay block deserves a toast; an AbortError just means the stream was swapped.
-            if (p && p.catch) p.catch((err) => { if (err && err.name === 'NotAllowedError') showToast('Click anywhere on the page to hear the call (your browser blocked auto-play).', 'yellow'); });
-        }
-
-        function wireMediaCall(call) {
-            callState.call = call;
-            call.on('stream', (remote) => {
-                if (!callState.active) callState.startedAt = Date.now();
-                callState.active = true;
-                callState.expecting = null;
-                attachRemoteStream(remote);
-                renderCallUi();
-            });
-            call.on('close', () => { if (callState.call === call) endCall(false); });
-            call.on('error', (err) => { console.error('Call error', err); if (callState.call === call) { endCall(false); showToast('The call dropped.', 'yellow'); } });
-        }
-
-        async function startCall() {
-            if (!(activeConnection && activeConnection.open)) { showToast('Connect to a friend first to call them.', 'yellow'); return; }
-            if (callBusy()) return;
-            let stream;
-            try { stream = await getLocalMedia(); }
-            catch (err) { showToast(mediaErrorMessage(err), 'yellow', 6000); return; }
-            const id = uid();
-            callState.pending = { id, stream };
-            callState.callId = id;
-            callState.timer = setTimeout(() => {
-                if (callState.pending && callState.pending.id === id) { cancelPendingCall(); sendToConn({ type: 'call_end', id }); showToast('No answer.', 'yellow'); }
-            }, 45000);
-            sendToConn({ type: 'call_invite', id });
-            renderCallUi();
-        }
-
-        function handleCallMessage(data, friend) {
-            const id = String(data.id || '');
-            if (data.type === 'call_invite') {
-                if (callBusy()) { sendToConn({ type: 'call_decline', id, busy: true }); return; }
-                callIncomingId = id;
-                showPrompt('call-incoming', {
-                    title: `📞 ${friend.name} is calling`,
-                    text: 'Voice call. Your microphone only turns on once you answer.',
-                    acceptLabel: 'Answer', declineLabel: 'Decline', ring: true, timeoutMs: 40000,
-                    onAccept: () => answerCall(id, friend),
-                    onDecline: () => { sendToConn({ type: 'call_decline', id }); renderCallUi(); },
-                    onExpire: () => { sendToConn({ type: 'call_decline', id, expired: true }); showToast(`Missed call from ${friend.name}`, 'yellow'); renderCallUi(); }
-                });
-                renderCallUi();
-            } else if (data.type === 'call_ready') {
-                handleCallReady(id, friend);
-            } else if (data.type === 'call_decline') {
-                if (callState.pending && (!id || callState.pending.id === id)) {
-                    cancelPendingCall();
-                    showToast(data.busy ? `${friend.name} is already on a call.` : (data.expired ? `${friend.name} didn't answer.` : `${friend.name} declined the call.`), 'yellow');
-                }
-            } else if (data.type === 'call_end') {
-                if (activePrompts.has('call-incoming') && (!id || id === callIncomingId)) {
-                    closePrompt('call-incoming'); renderCallUi();
-                    showToast(`Missed call from ${friend.name}`, 'yellow');
-                } else if (callState.active || callState.pending || callState.expecting) {
-                    endCall(false);
-                    showToast(`${friend.name} ended the call.`);
-                }
-            }
-        }
-
-        function handleCallReady(id, friend) {
-            // The friend answered and has their microphone ready: now place the media call.
-            const p = callState.pending;
-            if (!p || p.id !== id || !peer) { sendToConn({ type: 'call_end', id }); return; }
-            if (callState.timer) { clearTimeout(callState.timer); callState.timer = null; }
-            callState.stream = p.stream;
-            callState.pending = null;
-            const call = peer.call(friend.peerId, p.stream);
-            if (!call) { endCall(true); showToast("Couldn't start the call.", 'yellow'); return; }
-            wireMediaCall(call);
-            renderCallUi();
-        }
-
-        async function answerCall(id, friend) {
-            let stream;
-            try { stream = await getLocalMedia(); }
-            catch (err) { showToast(mediaErrorMessage(err), 'yellow', 6000); sendToConn({ type: 'call_decline', id }); renderCallUi(); return; }
-            if (!(activeConnection && activeConnection.open)) { stopStream(stream); renderCallUi(); return; }
-            callState.stream = stream;
-            callState.callId = id;
-            callState.expecting = { peerId: friend.peerId, id };
-            renderCallUi();
-            sendToConn({ type: 'call_ready', id });
-            setTimeout(() => { if (callState.expecting && callState.expecting.id === id && !callState.active) { endCall(false); showToast("The call didn't connect.", 'yellow'); } }, 20000);
-        }
-
-        function handleIncomingMediaCall(call) {
-            const exp = callState.expecting;
-            if (!exp || call.peer !== exp.peerId || !callState.stream) { try { call.close(); } catch (e) {} return; }
-            call.answer(callState.stream);
-            wireMediaCall(call);
-        }
-
-        function endCall(notifyPeer) {
-            const had = callState.active || callState.pending || callState.expecting || callState.call;
-            const id = callState.callId;
-            if (callState.timer) { clearTimeout(callState.timer); callState.timer = null; }
-            if (callState.tick) { clearInterval(callState.tick); callState.tick = null; }
-            const call = callState.call;
-            callState.call = null; // clear first so the close event can't re-enter
-            if (call) { try { call.close(); } catch (e) {} }
-            stopStream(callState.stream);
-            if (callState.pending) stopStream(callState.pending.stream);
-            callState = { active: false, pending: null, expecting: null, stream: null, call: null, callId: '', timer: null, startedAt: 0, tick: null };
-            const remote = document.getElementById('call-remote');
-            if (remote) remote.srcObject = null;
-            if (had && notifyPeer) sendToConn({ type: 'call_end', id });
-            renderCallUi();
-        }
-
-        function resetCallState() { closePrompt('call-incoming'); endCall(false); }
-
-        document.getElementById('btn-voice-call').addEventListener('click', () => startCall());
-        document.getElementById('call-hang').addEventListener('click', () => endCall(true));
-        document.getElementById('call-mute').addEventListener('click', () => {
-            const s = callState.stream || (callState.pending && callState.pending.stream);
-            if (!s) return;
-            const on = s.getAudioTracks().every(t => t.enabled);
-            s.getAudioTracks().forEach(t => { t.enabled = !on; });
-            renderCallUi();
-        });
-        window.addEventListener('beforeunload', () => { if (callState.active || callState.pending) sendToConn({ type: 'call_end', id: callState.callId }); });
 
         // ============================================================
         // CLIP TOOLS: trim to WebM, export as GIF (all in the browser)
@@ -4308,415 +4056,11 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         });
 
         function getActiveFriend() {
-            if (isGroupId(activeFriendId)) return groupAsContact(activeFriendId.slice(2));
             return activeFriendId ? friends.find(f => f.id === activeFriendId) : null;
         }
-        // ============================================================
-        // GROUP CHAT (3 or more people)
-        // Everyone links directly to everyone else (a mesh), over their own connections, so the
-        // one-to-one connection and everything built on it (gallery, calls, games) is untouched.
-        // Groups and their history live in each member's browser; a member who was away catches
-        // up from whoever is online when they reconnect.
-        // ============================================================
-        const GROUP_FILE_MAX = 50 * 1024 * 1024;
-        const GROUP_MAX_MEMBERS = 12;
-        function myPeerId() { return (peer && peer.id) || (() => { try { return localStorage.getItem('switch_hub_peer_id') || ''; } catch (e) { return ''; } })(); }
-        function saveGroups() { try { localStorage.setItem('switch_hub_groups', JSON.stringify(groups)); } catch (e) {} }
-        function groupById(contactId) { return isGroupId(contactId) ? groups[contactId.slice(2)] : null; }
-        function groupAsContact(gid) { const g = groups[gid]; return g ? { id: 'g:' + gid, name: g.name, avatar: '👥', status: '', presenceNsaId: null, peerId: null, isGroup: true } : null; }
-        function groupOthers(g) { const me = myPeerId(); return g.members.filter(m => m.peerId !== me); }
-        function groupMemberName(g, pid) {
-            if (pid === myPeerId()) return myProfile.name || 'You';
-            const m = g.members.find(x => x.peerId === pid); if (m && m.name) return m.name;
-            const f = friends.find(x => x.peerId === pid); return (f && f.name) || 'Someone';
-        }
-        function groupOnlineCount(g) { return groupOthers(g).filter(m => { const c = groupConns.get(m.peerId); return c && c.conn.open; }).length; }
+        function chatTyping(isTyping) { sendToConn({ type: 'typing', isTyping }); }
+        function chatConnected() { return !!(activeConnection && activeConnection.open); }
         function cleanText(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, max); }
-        function gsend(conn, payload) { try { if (conn && conn.open) { conn.send(payload); return true; } } catch (e) { console.warn('group send failed', e); } return false; }
-        function groupBroadcast(gid, payload) {
-            const g = groups[gid]; if (!g) return 0; let n = 0;
-            groupOthers(g).forEach(m => { const c = groupConns.get(m.peerId); if (c && gsend(c.conn, { ...payload, gid })) n++; });
-            return n;
-        }
-        function groupSendTo(pid, gid, payload) { const c = groupConns.get(pid); return c ? gsend(c.conn, { ...payload, gid }) : false; }
-
-        // ---- connections ----
-        function ensureGroupLinks() {
-            if (!peer || peer.destroyed || peer.disconnected || !peer.open) return;
-            const me = myPeerId(); if (!me) return;
-            const need = new Set();
-            Object.values(groups).forEach(g => g.members.forEach(m => { if (m.peerId && m.peerId !== me) need.add(m.peerId); }));
-            need.forEach(pid => {
-                const cur = groupConns.get(pid);
-                if (cur && cur.conn.open) return;
-                if (groupPending.has(pid)) return;
-                if (Date.now() - (groupLastTry.get(pid) || 0) < 8000) return;
-                groupLastTry.set(pid, Date.now()); groupPending.add(pid);
-                let conn; try { conn = peer.connect(pid, { metadata: { kind: 'group' }, reliable: true }); } catch (e) { groupPending.delete(pid); return; }
-                conn.on('open', () => { groupPending.delete(pid); registerGroupConn(conn, me); });
-                conn.on('error', () => groupPending.delete(pid));
-                setTimeout(() => groupPending.delete(pid), 15000);
-            });
-        }
-        setInterval(ensureGroupLinks, 10000);
-        function registerGroupConn(conn, initiatorId) {
-            const pid = conn.peer, cur = groupConns.get(pid);
-            if (cur && cur.conn !== conn && cur.conn.open) {
-                // Both sides may dial at once. Both keep the connection started by the smaller id, so they agree.
-                if (!(initiatorId < cur.initiator)) { try { conn.close(); } catch (e) {} return; }
-                try { cur.conn.close(); } catch (e) {}
-            }
-            groupConns.set(pid, { conn, initiator: initiatorId });
-            const gone = () => { const c = groupConns.get(pid); if (c && c.conn === conn) { groupConns.delete(pid); groupLastTry.set(pid, Date.now()); groupUiRefresh(); } };
-            conn.on('data', (d) => { try { handleGroupData(d, conn); } catch (e) { console.error('group data', e); } });
-            conn.on('close', gone); conn.on('error', gone);
-            sendGroupSync(conn);
-            groupUiRefresh();
-        }
-        function acceptGroupConn(conn) {
-            const pid = conn.peer;
-            const known = Object.values(groups).some(g => g.members.some(m => m.peerId === pid)) || friends.some(f => f.peerId === pid);
-            if (!known) { try { conn.close(); } catch (e) {} return; } // strangers can't open group links
-            const go = () => registerGroupConn(conn, pid);
-            if (conn.open) go(); else conn.on('open', go);
-        }
-        function groupUiRefresh() { renderGroupList(); if (isGroupId(activeFriendId)) { updateTopBar(); renderGroupInfoIfOpen(); } }
-
-        // ---- membership ----
-        function groupMeta(g) { return { id: g.id, name: g.name, members: g.members.map(m => ({ peerId: m.peerId, name: m.name })), ver: g.ver, created: g.created, creator: g.creator }; }
-        function validMeta(m) {
-            if (!m || typeof m !== 'object' || !/^[A-Za-z0-9_-]{4,40}$/.test(String(m.id || ''))) return null;
-            if (!Array.isArray(m.members) || m.members.length < 2 || m.members.length > GROUP_MAX_MEMBERS) return null;
-            const members = []; const seen = new Set();
-            for (const x of m.members) { const peerId = cleanText(x && x.peerId, 80); if (!peerId || seen.has(peerId)) continue; seen.add(peerId); members.push({ peerId, name: cleanText(x.name, 40) }); }
-            if (members.length < 2) return null;
-            return { id: m.id, name: cleanText(m.name, 60).trim() || 'Group', members, ver: Math.max(1, Math.min(1e6, +m.ver || 1)), created: +m.created || Date.now(), creator: cleanText(m.creator, 80) };
-        }
-        function adoptGroupMeta(raw, fromPid) {
-            const meta = validMeta(raw); if (!meta) return;
-            const me = myPeerId(); const cur = groups[meta.id];
-            const iAmIn = meta.members.some(x => x.peerId === me);
-            if (!cur) {
-                if (!iAmIn || !friends.some(f => f.peerId === fromPid)) return; // only friends can add you to a group
-                groups[meta.id] = meta; saveGroups(); renderGroupList(); ensureGroupLinks();
-                showToast(`You were added to the group "${meta.name}"`, 'purple'); playBlip();
-                return;
-            }
-            if (meta.ver <= cur.ver) return;
-            if (!iAmIn) { removeGroupLocally(meta.id); showToast(`You are no longer in "${cur.name}"`, 'yellow'); return; }
-            const oldNames = new Map(cur.members.map(m => [m.peerId, m.name]));
-            cur.name = meta.name; cur.ver = meta.ver; cur.members = meta.members.map(m => ({ peerId: m.peerId, name: m.name || oldNames.get(m.peerId) || '' }));
-            saveGroups(); groupUiRefresh(); ensureGroupLinks();
-        }
-        function removeGroupLocally(gid) {
-            delete groups[gid]; delete messagesByContact['g:' + gid]; saveGroups(); saveMessages();
-            if (activeFriendId === 'g:' + gid) { activeFriendId = null; showWelcomeOrLocal(); renderMySdCardRow(); }
-            renderGroupList(); renderFriendList();
-        }
-        function sendGroupSync(conn) {
-            const pid = conn.peer;
-            const shared = Object.values(groups).filter(g => g.members.some(m => m.peerId === pid));
-            const have = {}; shared.forEach(g => { have[g.id] = (messagesByContact['g:' + g.id] || []).slice(-300).map(m => m.id); });
-            gsend(conn, { type: 'g_sync', name: cleanText(myProfile.name, 40), groups: shared.map(groupMeta), have });
-        }
-        function broadcastGroupMeta(g) { groupBroadcast(g.id, { type: 'g_meta', meta: groupMeta(g) }); }
-
-        // ---- history catch-up ----
-        function msgToWire(m) {
-            return { id: m.id, from: m.mine ? myPeerId() : m.from, text: m.deleted ? '' : m.text, ts: m.ts, edited: !!m.edited, deleted: !!m.deleted, pinned: !!m.pinned, greact: m.greact || {},
-                replyTo: m.replyTo ? { id: m.replyTo.id, whoId: m.replyTo.whoId, whoName: m.replyTo.whoName, snippet: m.replyTo.snippet } : null,
-                attachment: m.attachment ? { name: m.attachment.name, mime: m.attachment.mime } : null };
-        }
-        function wireToMsg(w, g) {
-            if (!w || typeof w !== 'object' || !/^[A-Za-z0-9_-]{4,40}$/.test(String(w.id || ''))) return null;
-            const from = cleanText(w.from, 80); if (!from || !g.members.some(x => x.peerId === from)) return null;
-            const me = myPeerId(); const mine = from === me;
-            const greact = {}; if (w.greact && typeof w.greact === 'object') Object.keys(w.greact).slice(0, 30).forEach(e => { if (e.length <= 8 && Array.isArray(w.greact[e])) { const l = w.greact[e].map(x => cleanText(x, 80)).filter(x => g.members.some(m => m.peerId === x)).slice(0, GROUP_MAX_MEMBERS); if (l.length) greact[e] = [...new Set(l)]; } });
-            let replyTo = null;
-            if (w.replyTo && w.replyTo.id) replyTo = { id: cleanText(w.replyTo.id, 40), whoId: cleanText(w.replyTo.whoId, 80), who: w.replyTo.whoId === me ? 'me' : 'them', whoName: cleanText(w.replyTo.whoName, 40), snippet: cleanText(w.replyTo.snippet, 140) };
-            const att = w.attachment && w.attachment.name ? { name: cleanText(w.attachment.name, 120), mime: cleanText(w.attachment.mime, 80), url: null, pending: false, progress: 100 } : null;
-            return { id: w.id, mine, from, senderName: groupMemberName(g, from), g: true, text: cleanText(w.text, 4000), ts: +w.ts || Date.now(), status: mine ? 'sent' : 'delivered', reactions: { mine: [], theirs: [] }, greact, acks: { delivered: [], seen: [] }, edited: !!w.edited, deleted: !!w.deleted, replyTo, pinned: !!w.pinned, attachment: att };
-        }
-        function mergeGroupMsgs(gid, list) {
-            const g = groups[gid]; if (!g || !Array.isArray(list)) return 0;
-            const thread = ensureThread('g:' + gid); const byId = new Map(thread.map(m => [m.id, m])); let added = 0, changed = false;
-            list.slice(0, 400).forEach(w => {
-                const m = wireToMsg(w, g); if (!m) return;
-                const ex = byId.get(m.id);
-                if (!ex) { thread.push(m); byId.set(m.id, m); added++; changed = true; return; }
-                if (m.deleted && !ex.deleted) { ex.deleted = true; ex.attachment = null; changed = true; }
-                if (m.edited && !ex.edited && !ex.deleted) { ex.text = m.text; ex.edited = true; changed = true; }
-                Object.keys(m.greact).forEach(e => { ex.greact = ex.greact || {}; const l = ex.greact[e] || (ex.greact[e] = []); m.greact[e].forEach(p => { if (!l.includes(p)) { l.push(p); changed = true; } }); });
-            });
-            if (changed) { thread.sort((a, b) => a.ts - b.ts); saveMessages(); if (activeFriendId === 'g:' + gid && activeView === 'chat') renderMessagesSoon(); renderFriendList(); }
-            return added;
-        }
-
-        // ---- incoming ----
-        function groupMsgFor(gid, id) { return (messagesByContact['g:' + gid] || []).find(x => x.id === id); }
-        function handleGroupData(d, conn) {
-            if (!d || typeof d.type !== 'string' || !d.type.startsWith('g_')) return;
-            const pid = conn.peer;
-            if (d.type === 'g_sync') {
-                const nm = cleanText(d.name, 40);
-                let changed = false;
-                if (nm) Object.values(groups).forEach(g => { const m = g.members.find(x => x.peerId === pid); if (m && m.name !== nm) { m.name = nm; changed = true; } });
-                (Array.isArray(d.groups) ? d.groups : []).slice(0, 50).forEach(meta => adoptGroupMeta(meta, pid));
-                if (changed) saveGroups();
-                // send what they are missing, for groups we are both in
-                if (d.have && typeof d.have === 'object') Object.keys(d.have).slice(0, 50).forEach(gid => {
-                    const g = groups[gid]; if (!g || !g.members.some(x => x.peerId === pid) || !Array.isArray(d.have[gid])) return;
-                    const have = new Set(d.have[gid].slice(0, 400)); const mine = (messagesByContact['g:' + gid] || []).slice(-300).filter(m => !have.has(m.id));
-                    if (mine.length) for (let i = 0; i < mine.length; i += 40) gsend(conn, { type: 'g_history', gid, msgs: mine.slice(i, i + 40).map(msgToWire) });
-                });
-                groupUiRefresh();
-                return;
-            }
-            const gid = String(d.gid || ''); const g = groups[gid];
-            if (!g || !g.members.some(x => x.peerId === pid)) return; // not a group we share with them
-            const cid = 'g:' + gid; const viewing = activeFriendId === cid && activeView === 'chat';
-            if (d.type === 'g_meta') { adoptGroupMeta(d.meta, pid); return; }
-            if (d.type === 'g_history') { mergeGroupMsgs(gid, d.msgs); return; }
-            if (d.type === 'g_msg') {
-                const thread = ensureThread(cid);
-                if (!/^[A-Za-z0-9_-]{4,40}$/.test(String(d.id || '')) || thread.some(x => x.id === d.id)) return;
-                const text = cleanText(d.text, 4000); if (!text) return;
-                const replyTo = d.replyTo && d.replyTo.id ? { id: cleanText(d.replyTo.id, 40), whoId: cleanText(d.replyTo.whoId, 80), who: d.replyTo.whoId === myPeerId() ? 'me' : 'them', whoName: cleanText(d.replyTo.whoName, 40), snippet: cleanText(d.replyTo.snippet, 140) } : null;
-                const m = { id: d.id, mine: false, from: pid, senderName: groupMemberName(g, pid), g: true, text, ts: Math.min(+d.ts || Date.now(), Date.now() + 60000), status: 'delivered', reactions: { mine: [], theirs: [] }, greact: {}, acks: { delivered: [], seen: [] }, edited: false, deleted: false, replyTo, pinned: false };
-                thread.push(m); thread.sort((a, b) => a.ts - b.ts); saveMessages();
-                gsend(conn, { type: 'g_ack', gid, id: m.id, kind: 'delivered' });
-                const focused = viewing && !document.hidden;
-                if (viewing) renderMessagesSoon();
-                renderFriendList();
-                if (activeFriendId === cid) { const b = document.getElementById('chat-tab-badge'); b.classList.toggle('hidden', activeView === 'chat' || unreadCount(cid) === 0); b.textContent = Math.min(unreadCount(cid), 9) || ''; }
-                if (focused) markVisibleMessagesSeen(); else notifyNewMessage({ name: g.name }, `${m.senderName}: ${text}`);
-                const tm = groupTyping.get(gid); if (tm && tm.has(pid)) { clearTimeout(tm.get(pid)); tm.delete(pid); if (viewing) renderTypingIndicator(); }
-                return;
-            }
-            if (d.type === 'g_ack') {
-                const m = groupMsgFor(gid, d.id); if (!m || !m.mine) return;
-                m.acks = m.acks || { delivered: [], seen: [] };
-                const k = d.kind === 'seen' ? 'seen' : 'delivered';
-                if (!m.acks[k].includes(pid)) m.acks[k].push(pid);
-                if (k === 'seen' && !m.acks.delivered.includes(pid)) m.acks.delivered.push(pid);
-                const others = groupOthers(g).length;
-                m.status = m.acks.seen.length >= others ? 'seen' : (m.acks.delivered.length ? 'delivered' : 'sent');
-                saveMessages(); if (viewing) renderMessagesSoon(); return;
-            }
-            if (d.type === 'g_typing') {
-                let tm = groupTyping.get(gid); if (!tm) { tm = new Map(); groupTyping.set(gid, tm); }
-                if (tm.has(pid)) clearTimeout(tm.get(pid));
-                if (d.isTyping) tm.set(pid, setTimeout(() => { tm.delete(pid); if (activeFriendId === cid && activeView === 'chat') renderTypingIndicator(); }, 4500)); else tm.delete(pid);
-                if (viewing) renderTypingIndicator(); return;
-            }
-            const m = groupMsgFor(gid, d.messageId);
-            if (d.type === 'g_react') {
-                if (!m || typeof d.emoji !== 'string' || d.emoji.length > 8 || !d.emoji) return;
-                m.greact = m.greact || {}; const l = m.greact[d.emoji] || (m.greact[d.emoji] = []); const i = l.indexOf(pid);
-                if (d.on && i < 0) l.push(pid); else if (!d.on && i >= 0) l.splice(i, 1);
-                if (!l.length) delete m.greact[d.emoji];
-                saveMessages(); if (viewing) renderMessagesSoon(); return;
-            }
-            if (d.type === 'g_edit') { if (m && m.from === pid && !m.deleted) { m.text = cleanText(d.newText, 4000); m.edited = true; saveMessages(); if (viewing) renderMessagesSoon(); } return; }
-            if (d.type === 'g_delete') { if (m && m.from === pid) { m.deleted = true; m.attachment = null; saveMessages(); if (viewing) renderMessagesSoon(); } return; }
-            if (d.type === 'g_pin') { if (m) { m.pinned = !!d.pinned; saveMessages(); if (viewing) renderMessagesSoon(); } return; }
-            if (d.type === 'g_leave') {
-                g.members = g.members.filter(x => x.peerId !== pid); g.ver++; saveGroups();
-                showToast(`${groupMemberName({ members: [] }, pid) === 'Someone' ? 'Someone' : 'A member'} left "${g.name}"`, 'yellow');
-                groupUiRefresh(); return;
-            }
-            if (d.type === 'g_file_start' || d.type === 'g_file_chunk' || d.type === 'g_file_end') { handleGroupFile(d, pid, g); return; }
-        }
-
-        // ---- files ----
-        function handleGroupFile(d, pid, g) {
-            const cid = 'g:' + g.id, key = pid + ':' + d.id, viewing = activeFriendId === cid && activeView === 'chat';
-            if (d.type === 'g_file_start') {
-                if (!/^[A-Za-z0-9_-]{4,40}$/.test(String(d.id || '')) || !(d.size > 0) || d.size > GROUP_FILE_MAX || !(d.totalChunks > 0) || d.totalChunks > 4000) return;
-                const thread = ensureThread(cid); if (thread.some(x => x.id === d.id)) return;
-                groupIncoming.set(key, { name: cleanText(d.name, 120), mime: cleanText(d.mime, 80), size: d.size, chunks: new Array(d.totalChunks), got: 0 });
-                thread.push({ id: d.id, mine: false, from: pid, senderName: groupMemberName(g, pid), g: true, text: cleanText(d.caption, 1000), ts: +d.ts || Date.now(), status: 'delivered', reactions: { mine: [], theirs: [] }, greact: {}, acks: { delivered: [], seen: [] }, edited: false, deleted: false, replyTo: null, pinned: false, attachment: { name: cleanText(d.name, 120), mime: cleanText(d.mime, 80), url: null, pending: true, progress: 0 } });
-                thread.sort((a, b) => a.ts - b.ts); if (viewing) renderMessagesSoon(); return;
-            }
-            const tr = groupIncoming.get(key); if (!tr) return;
-            if (d.type === 'g_file_chunk') {
-                if (!(d.chunkIndex >= 0 && d.chunkIndex < tr.chunks.length) || !d.data || tr.chunks[d.chunkIndex]) return;
-                tr.chunks[d.chunkIndex] = d.data; tr.got += d.data.byteLength || 0;
-                if (tr.got > tr.size * 1.05) { groupIncoming.delete(key); return; }
-                const m = groupMsgFor(g.id, d.id); const pct = Math.min(100, Math.round(tr.got / tr.size * 100));
-                if (m && m.attachment) { m.attachment.progress = pct; if (viewing) updateAttachmentProgressUI(d.id, pct); }
-                return;
-            }
-            groupIncoming.delete(key);
-            const m = groupMsgFor(g.id, d.id);
-            if (m) m.attachment = { name: tr.name, mime: tr.mime, url: URL.createObjectURL(new Blob(tr.chunks, { type: tr.mime })), pending: false, progress: 100 };
-            saveMessages(); groupSendTo(pid, g.id, { type: 'g_ack', id: d.id, kind: 'delivered' });
-            if (viewing) { renderMessages(); markVisibleMessagesSeen(); } else notifyNewMessage({ name: g.name }, `${groupMemberName(g, pid)} sent a file: ${tr.name}`);
-            renderFriendList();
-        }
-        async function groupSendFile(file, caption, meta) {
-            const gid = activeFriendId.slice(2), g = groups[gid]; if (!g) return;
-            if (file.size > GROUP_FILE_MAX) { showToast('Files in groups can be up to 50 MB (it is sent to everyone).', 'yellow'); return; }
-            const thread = ensureThread(activeFriendId), id = uid();
-            const msg = { id, mine: true, from: myPeerId(), senderName: myProfile.name, g: true, text: caption || '', ts: Date.now(), status: 'sent', reactions: { mine: [], theirs: [] }, greact: {}, acks: { delivered: [], seen: [] }, edited: false, deleted: false, replyTo: null, pinned: false, attachment: { name: file.name, mime: file.type || 'application/octet-stream', url: URL.createObjectURL(file), pending: false, progress: 100, size: file.size, key: (meta && meta.key) || null, fid: (meta && meta.fid) || null } };
-            thread.push(msg); renderMessagesSoon(); renderFriendList();
-            const buffer = await file.arrayBuffer(); const total = buffer.byteLength, n = Math.max(1, Math.ceil(total / FILE_CHUNK_SIZE));
-            const targets = groupOthers(g).map(m => groupConns.get(m.peerId)).filter(c => c && c.conn.open);
-            await Promise.all(targets.map(async (t) => {
-                const c = t.conn; const base = { gid, id };
-                if (!gsend(c, { ...base, type: 'g_file_start', name: file.name, mime: file.type || 'application/octet-stream', size: total, totalChunks: n, ts: msg.ts, caption: caption || '' })) return;
-                for (let i = 0; i < n; i++) {
-                    if (!c.open) return;
-                    await waitForBufferedAmountLow(c);
-                    gsend(c, { ...base, type: 'g_file_chunk', chunkIndex: i, data: buffer.slice(i * FILE_CHUNK_SIZE, Math.min((i + 1) * FILE_CHUNK_SIZE, total)) });
-                }
-                gsend(c, { ...base, type: 'g_file_end' });
-            }));
-            saveMessages();
-        }
-
-        // ---- sending ----
-        function groupSendText(text) {
-            const gid = activeFriendId.slice(2), g = groups[gid]; if (!g) return;
-            const thread = ensureThread(activeFriendId);
-            const rp = (replyingTo && replyingTo.friendId === activeFriendId) ? { id: replyingTo.id, who: replyingTo.who, whoId: replyingTo.whoId, whoName: replyingTo.whoName, snippet: replyingTo.snippet } : null;
-            const msg = { id: uid(), mine: true, from: myPeerId(), senderName: myProfile.name, g: true, text, ts: Date.now(), status: 'sent', reactions: { mine: [], theirs: [] }, greact: {}, acks: { delivered: [], seen: [] }, edited: false, deleted: false, replyTo: rp, pinned: false };
-            thread.push(msg); cancelReply(); saveMessages(); renderMessages(); renderFriendList();
-            groupBroadcast(gid, { type: 'g_msg', id: msg.id, text, ts: msg.ts, replyTo: rp ? { id: rp.id, whoId: rp.whoId, whoName: rp.whoName, snippet: rp.snippet } : null });
-            groupBroadcast(gid, { type: 'g_typing', isTyping: false });
-        }
-        function groupToggleReaction(messageId, emoji) {
-            const gid = activeFriendId.slice(2), m = groupMsgFor(gid, messageId); if (!m) return;
-            const me = myPeerId(); m.greact = m.greact || {}; const l = m.greact[emoji] || (m.greact[emoji] = []); const i = l.indexOf(me); const on = i < 0;
-            if (on) l.push(me); else l.splice(i, 1); if (!l.length) delete m.greact[emoji];
-            saveMessages(); renderMessages(); groupBroadcast(gid, { type: 'g_react', messageId, emoji, on });
-        }
-        // One place decides where a chat action goes: the group, or the single friend connection.
-        function chatTyping(isTyping) { if (isGroupId(activeFriendId)) groupBroadcast(activeFriendId.slice(2), { type: 'g_typing', isTyping }); else sendToConn({ type: 'typing', isTyping }); }
-        function chatConnected() { return isGroupId(activeFriendId) ? !!groups[activeFriendId.slice(2)] : !!(activeConnection && activeConnection.open); }
-        function groupAckSeen(m) { if (m.from) groupSendTo(m.from, activeFriendId.slice(2), { type: 'g_ack', id: m.id, kind: 'seen' }); }
-        function groupTypingNames(cid) {
-            const g = groupById(cid), tm = g && groupTyping.get(g.id); if (!tm || !tm.size) return '';
-            const names = [...tm.keys()].map(p => groupMemberName(g, p));
-            return names.length === 1 ? `${names[0]} is typing` : names.length === 2 ? `${names[0]} and ${names[1]} are typing` : 'Several people are typing';
-        }
-        function senderColor(pid) { let h = 0; for (let i = 0; i < pid.length; i++) h = (h * 31 + pid.charCodeAt(i)) >>> 0; return `hsl(${h % 360}, 70%, 70%)`; }
-        function groupTicks(m, g) {
-            const others = g ? groupOthers(g).length : 0, seen = (m.acks && m.acks.seen.length) || 0, del = (m.acks && m.acks.delivered.length) || 0;
-            if (!del && !seen) return '✓';
-            const cnt = others ? ` ${Math.max(seen, del === seen ? seen : del)}/${others}` : '';
-            return seen >= others && others ? `<span style="color:var(--switch-cyan);">✓✓ all seen</span>` : (seen ? `<span style="color:var(--switch-cyan);">✓✓ seen by ${seen}/${others}</span>` : `✓✓ delivered ${del}/${others}`);
-        }
-
-        // ---- sidebar ----
-        function renderGroupList() {
-            const list = document.getElementById('group-list'); if (!list) return;
-            const note = document.getElementById('groups-empty-note');
-            list.innerHTML = '';
-            const arr = Object.values(groups).sort((a, b) => ((messagesByContact['g:' + b.id] || []).slice(-1)[0] || { ts: b.created }).ts - ((messagesByContact['g:' + a.id] || []).slice(-1)[0] || { ts: a.created }).ts);
-            if (note) note.classList.toggle('hidden', arr.length > 0);
-            arr.forEach(g => {
-                const cid = 'g:' + g.id, unread = unreadCount(cid), online = groupOnlineCount(g);
-                const row = el('div', 'friend-row' + (activeFriendId === cid ? ' active' : ''));
-                row.dataset.group = g.id;
-                row.innerHTML = `<div class="avatar-circle" style="width:2.25rem;height:2.25rem;font-size:1rem;">👥<span class="presence-dot ${online ? 'online' : ''}"></span></div><div class="row-info"><div class="row-name"></div><div class="row-sub"></div></div>${unread > 0 ? `<span class="unread-pill">${unread > 9 ? '9+' : unread}</span>` : ''}`;
-                row.querySelector('.row-name').textContent = g.name;
-                row.querySelector('.row-sub').textContent = `${g.members.length} members · ${online} online`;
-                row.addEventListener('click', () => selectGroup(cid));
-                list.appendChild(row);
-            });
-        }
-        function showGalleryTab(show) { const vt = document.getElementById('view-tabs'); if (vt) vt.style.display = show ? '' : 'none'; /* groups are chat only, so the Gallery/Chat switch has nothing to switch */ const t = document.getElementById('tab-gallery'); if (t) t.style.display = show ? '' : 'none'; const b = document.getElementById('btn-group-info'); if (b) b.style.display = show ? 'none' : ''; }
-        function selectGroup(cid) {
-            const g = groupById(cid); if (!g) return;
-            activeFriendId = cid;
-            document.getElementById('welcome-view').classList.add('hidden');
-            document.getElementById('view-tabs').classList.remove('hidden');
-            showGalleryTab(false);
-            activeView = 'chat';
-            switchView('chat');
-            renderFriendList();
-            ensureGroupLinks();
-            document.getElementById('chat-tab-badge').classList.add('hidden');
-            renderMySdCardRow();
-        }
-        function updateGroupInfoButton() { showGalleryTab(!isGroupId(activeFriendId)); }
-
-        // ---- dialogs ----
-        function showNewGroupModal() {
-            if (!myPeerId()) { showToast('Still getting your ID ready. Try again in a moment.', 'yellow'); return; }
-            const cands = friends.filter(f => f.peerId);
-            const { card, close } = openToolModal('group-new-modal', 'min(480px, 96vw)');
-            card.appendChild(el('div', 'tool-title', '👥 New group chat'));
-            if (cands.length < 2) { card.appendChild(el('div', 'tool-hint', 'You need at least two friends added to make a group (that makes three of you). Add friends with your invite link first.')); card.appendChild(toolBtn('Close', close)); return; }
-            card.appendChild(el('div', 'tool-hint', 'Pick two or more friends. Everyone in the group connects to everyone else directly, and chats are saved in each person\'s own browser.'));
-            const name = document.createElement('input'); name.type = 'text'; name.placeholder = 'Group name'; name.maxLength = 60;
-            name.style.cssText = 'width:100%;background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.45rem 0.6rem;font-size:0.85rem;margin-bottom:0.5rem;';
-            card.appendChild(name);
-            const box = el('div', 'reel-list'); box.style.maxHeight = '36vh'; const picked = new Set();
-            const create = toolBtn('Create group', null, 'tool-btn primary');
-            const refresh = () => { create.disabled = !(name.value.trim() && picked.size >= 2 && picked.size < GROUP_MAX_MEMBERS); };
-            cands.forEach(f => {
-                const lab = el('label', 'tool-hint'); lab.style.cssText = 'display:flex;align-items:center;gap:0.5rem;color:white;padding:0.35rem 0.2rem;cursor:pointer;';
-                const c = document.createElement('input'); c.type = 'checkbox'; c.value = f.id;
-                c.addEventListener('change', () => { if (c.checked) picked.add(f.id); else picked.delete(f.id); refresh(); });
-                lab.appendChild(c); lab.appendChild(document.createTextNode(f.name)); box.appendChild(lab);
-            });
-            card.appendChild(box); name.addEventListener('input', refresh);
-            const bar = el('div', 'tool-bar');
-            create.disabled = true;
-            create.addEventListener('click', () => {
-                const id = uid() + Math.random().toString(36).slice(2, 6);
-                const members = [{ peerId: myPeerId(), name: myProfile.name }].concat([...picked].map(fid => { const f = friends.find(x => x.id === fid); return { peerId: f.peerId, name: f.name }; }));
-                groups[id] = { id, name: name.value.trim().slice(0, 60), members, ver: 1, created: Date.now(), creator: myPeerId() };
-                saveGroups(); close(); renderGroupList(); ensureGroupLinks(); selectGroup('g:' + id);
-                showToast('Group created. Members get it when they are online.', 'purple');
-            });
-            bar.appendChild(create); bar.appendChild(toolBtn('Cancel', close)); card.appendChild(bar);
-            name.focus();
-        }
-        function renderGroupInfoIfOpen() { const m = document.getElementById('group-info-modal'); if (m && m.__render) m.__render(); }
-        function showGroupInfoModal() {
-            const g = groupById(activeFriendId); if (!g) return;
-            const { modal, card, close } = openToolModal('group-info-modal', 'min(480px, 96vw)');
-            const render = () => {
-                const cur = groups[g.id]; if (!cur) { close(); return; }
-                card.innerHTML = '';
-                card.appendChild(el('div', 'tool-title', '👥 ' + cur.name));
-                const nameIn = document.createElement('input'); nameIn.type = 'text'; nameIn.value = cur.name; nameIn.maxLength = 60;
-                nameIn.style.cssText = 'flex:1;background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.4rem 0.6rem;font-size:0.85rem;';
-                const rn = el('div', 'tool-bar'); rn.appendChild(nameIn);
-                rn.appendChild(toolBtn('Rename', () => { const v = nameIn.value.trim().slice(0, 60); if (!v || v === cur.name) return; cur.name = v; cur.ver++; saveGroups(); broadcastGroupMeta(cur); groupUiRefresh(); render(); }));
-                card.appendChild(rn);
-                card.appendChild(el('div', 'tool-hint', `${cur.members.length} members`));
-                const list = el('div', 'reel-list'); list.style.maxHeight = '28vh';
-                cur.members.forEach(m => {
-                    const me = m.peerId === myPeerId(); const c = groupConns.get(m.peerId); const on = me || (c && c.conn.open);
-                    const row = el('div', 'tool-hint'); row.style.cssText = 'color:white;display:flex;align-items:center;gap:0.5rem;padding:0.25rem 0;';
-                    const dot = el('span', '', on ? '🟢' : '⚪'); row.appendChild(dot); row.appendChild(document.createTextNode(me ? `${myProfile.name || 'You'} (you)` : groupMemberName(cur, m.peerId))); list.appendChild(row);
-                });
-                card.appendChild(list);
-                const addable = friends.filter(f => f.peerId && !cur.members.some(m => m.peerId === f.peerId));
-                if (addable.length && cur.members.length < GROUP_MAX_MEMBERS) {
-                    card.appendChild(el('div', 'tool-hint', 'Add someone'));
-                    const sel = document.createElement('select'); sel.style.cssText = 'background:var(--switch-light);color:white;border:1px solid rgba(77,77,77,0.6);border-radius:0.4rem;padding:0.35rem;font-size:0.8rem;';
-                    addable.forEach(f => { const o = document.createElement('option'); o.value = f.peerId; o.textContent = f.name; sel.appendChild(o); });
-                    const ab = el('div', 'tool-bar'); ab.appendChild(sel);
-                    ab.appendChild(toolBtn('Add to group', () => { const f = addable.find(x => x.peerId === sel.value); if (!f) return; cur.members.push({ peerId: f.peerId, name: f.name }); cur.ver++; saveGroups(); broadcastGroupMeta(cur); ensureGroupLinks(); groupUiRefresh(); render(); }));
-                    card.appendChild(ab);
-                }
-                const bar = el('div', 'tool-bar');
-                bar.appendChild(toolBtn('Leave group', () => {
-                    showPrompt('group-leave-' + cur.id, { title: `Leave "${cur.name}"?`, text: 'You will stop getting its messages and your copy of the chat is deleted. Others keep the group.', acceptLabel: 'Leave', declineLabel: 'Stay', onAccept: () => { groupBroadcast(cur.id, { type: 'g_leave' }); close(); removeGroupLocally(cur.id); } });
-                }, 'tool-btn danger'));
-                bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
-            };
-            modal.__render = render; render();
-            modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-        }
-        document.getElementById('btn-new-group').addEventListener('click', showNewGroupModal);
-        document.getElementById('btn-group-info').addEventListener('click', showGroupInfoModal);
-        renderGroupList();
 
         // ============================================================
         // CHAT: attachment chunked transfer (receiving)
@@ -4759,7 +4103,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         const restoreSending = new Set();    // message ids being sent back right now
         const incomingRestores = new Map();  // message id -> { chunks, received, size, mime, name }
         function offerRestoresTo(friend) {
-            if (!friend || isGroupId(friend.id) || !(activeConnection && activeConnection.open && connectedFriendId === friend.id)) return;
+            if (!friend || !(activeConnection && activeConnection.open && connectedFriendId === friend.id)) return;
             (messagesByContact[friend.id] || []).forEach(m => {
                 if (!m.mine || m.deleted || !m.attachment || !relinkedFiles.has(m.id)) return;
                 sendToConn({ type: 'file_restore_offer', id: m.id, name: m.attachment.name, mime: m.attachment.mime, size: relinkedFiles.get(m.id).size });
@@ -4934,7 +4278,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (pendingAttachment) {
                 const file = pendingAttachment.file, meta = pendingAttachment.srcMeta;
                 clearPendingAttachment();
-                if (isGroupId(activeFriendId)) groupSendFile(file, text, meta); else sendFile(file, text, undefined, meta);
+                sendFile(file, text, undefined, meta);
                 composerInput.value = '';
                 composerInput.style.height = 'auto';
                 chatTyping(false);
@@ -4942,7 +4286,6 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 return;
             }
             if (!text) return;
-            if (isGroupId(activeFriendId)) { groupSendText(text); composerInput.value = ''; composerInput.style.height = 'auto'; updateSendButtonState(); return; }
             const thread = ensureThread(activeFriendId);
             const replyTo = (replyingTo && replyingTo.friendId === activeFriendId)
                 ? { id: replyingTo.id, who: replyingTo.who, snippet: replyingTo.snippet } : null;
@@ -5144,7 +4487,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const thread = messagesByContact[activeFriendId] || [];
             const m = thread.find(x => x.id === messageId);
             if (!m || m.deleted) return;
-            replyingTo = { friendId: activeFriendId, id: m.id, who: m.mine ? 'me' : 'them', snippet: replySnippetFor(m), whoId: m.g ? (m.from || myPeerId()) : undefined, whoName: m.g ? (m.mine ? myProfile.name : m.senderName) : undefined };
+            replyingTo = { friendId: activeFriendId, id: m.id, who: m.mine ? 'me' : 'them', snippet: replySnippetFor(m) };
             renderReplyPreview();
             composerInput.focus();
         }
@@ -5165,7 +4508,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const text = document.createElement('div');
             text.className = 'reply-preview-text';
             const who = document.createElement('b');
-            who.textContent = 'Replying to ' + (replyingTo.who === 'me' ? 'yourself' : (replyingTo.whoName || (friend ? friend.name : 'them'))) + ': ';
+            who.textContent = 'Replying to ' + (replyingTo.who === 'me' ? 'yourself' : (friend ? friend.name : 'them')) + ': ';
             text.appendChild(who);
             text.appendChild(document.createTextNode(replyingTo.snippet));
             const close = document.createElement('button');
@@ -5194,7 +4537,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (!m || m.deleted) return;
             m.pinned = !m.pinned;
             saveMessages();
-            if (isGroupId(activeFriendId)) groupBroadcast(activeFriendId.slice(2), { type: 'g_pin', messageId: m.id, pinned: m.pinned }); else sendToConn({ type: 'pin', messageId: m.id, pinned: m.pinned });
+            sendToConn({ type: 'pin', messageId: m.id, pinned: m.pinned });
             renderMessages();
         }
 
@@ -5221,22 +4564,21 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             renderPinnedBar();
         });
 
-        // Who a message's little avatar should show: me, the friend I'm chatting with, or a group member.
+        // Who a message's little avatar should show: me, the friend I'm chatting with, or me.
         function chatAvatarEl(m) {
             const el = document.createElement('div');
             el.className = 'chat-av';
             let av = null, name = '';
             if (m.mine) { av = myProfile.avatar; name = myProfile.name; }
-            else if (m.g) { const f = friends.find(x => x.peerId && x.peerId === m.from); av = f ? f.avatar : null; name = m.senderName || (f && f.name) || ''; }
             else { const f = getActiveFriend(); av = f ? f.avatar : null; name = f ? f.name : ''; }
             if (avatarImageId(av)) { el.innerHTML = avatarHtml(av); }
             else {
                 el.textContent = (Array.from(String(name).trim())[0] || '?').toUpperCase();
-                el.style.background = m.g ? senderColor(m.from || name) : 'var(--switch-light)';
-                if (!m.g) el.style.color = 'white';
+                el.style.background = 'var(--switch-light)';
+                el.style.color = 'white';
             }
             el.title = name;
-            { const pf = m.mine ? null : (m.g ? friends.find(x => x.peerId && x.peerId === m.from) : getActiveFriend()); if (m.mine || pf) { el.style.cursor = 'pointer'; el.addEventListener('click', () => openProfileCard(pf || null)); } }
+            { const pf = m.mine ? null : getActiveFriend(); if (m.mine || pf) { el.style.cursor = 'pointer'; el.addEventListener('click', () => openProfileCard(pf || null)); } }
             return el;
         }
 
@@ -5248,7 +4590,6 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const bubbleWrap = document.createElement('div');
             bubbleWrap.className = 'msg-bubble-wrap';
             bubbleWrap.appendChild(chatAvatarEl(m));
-            if (m.g && !m.mine) { const s = document.createElement('div'); s.className = 'msg-sender'; s.textContent = m.senderName || 'Someone'; s.style.color = senderColor(m.from || ''); row.appendChild(s); }
             const bubble = document.createElement('div');
             bubble.className = 'msg-bubble' + (m.deleted ? ' deleted' : '');
             if (m.deleted) {
@@ -5270,7 +4611,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 const quoted = (messagesByContact[activeFriendId] || []).find(x => x.id === m.replyTo.id);
                 const quoteText = quoted ? (quoted.deleted ? 'This message was deleted' : (quoted.text || (quoted.attachment ? '📎 Attachment' : ''))) : m.replyTo.snippet;
                 const strong = document.createElement('strong');
-                strong.textContent = m.replyTo.who === 'me' ? 'You' : (m.replyTo.whoName || (getActiveFriend() ? getActiveFriend().name : 'Them'));
+                strong.textContent = m.replyTo.who === 'me' ? 'You' : (getActiveFriend() ? getActiveFriend().name : 'Them');
                 quote.appendChild(strong);
                 quote.appendChild(document.createTextNode(String(quoteText || '').slice(0, 140)));
                 quote.addEventListener('click', () => scrollToMessage(m.replyTo.id));
@@ -5319,7 +4660,6 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const allReactions = {};
             (m.reactions.mine || []).forEach(e => { allReactions[e] = allReactions[e] || { count: 0, mine: false }; allReactions[e].count++; allReactions[e].mine = true; });
             (m.reactions.theirs || []).forEach(e => { allReactions[e] = allReactions[e] || { count: 0, mine: false }; allReactions[e].count++; });
-            if (m.g && m.greact) { const me = myPeerId(); Object.keys(m.greact).forEach(e => { const l = m.greact[e]; allReactions[e] = { count: l.length, mine: l.includes(me) }; }); }
             if (Object.keys(allReactions).length > 0) {
                 const reactionsEl = document.createElement('div');
                 reactionsEl.className = 'msg-reactions';
@@ -5335,7 +4675,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (!m.deleted) {
                 const meta = document.createElement('div');
                 meta.className = 'msg-meta';
-                meta.innerHTML = `${m.edited ? '<span class="edited-tag">edited</span> · ' : ''}${timeLabel(m.ts)}${m.mine ? ' · ' + (m.g ? groupTicks(m, groupById(activeFriendId)) : statusTicks(m.status)) : ''}${m.pinned ? '<span class="pin-tag">📌 pinned</span>' : ''}`;
+                meta.innerHTML = `${m.edited ? '<span class="edited-tag">edited</span> · ' : ''}${timeLabel(m.ts)}${m.mine ? ' · ' + statusTicks(m.status) : ''}${m.pinned ? '<span class="pin-tag">📌 pinned</span>' : ''}`;
                 row.appendChild(meta);
             }
             return row;
@@ -5410,15 +4750,12 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         function renderTypingIndicator() {
             const area = document.getElementById('messages-area');
             let el = document.getElementById('typing-indicator-row');
-            const gtxt = isGroupId(activeFriendId) ? groupTypingNames(activeFriendId) : '';
-            if (isGroupId(activeFriendId) ? !!gtxt : peerTyping) {
-                if (el && isGroupId(activeFriendId)) el.remove(), el = null;
+            if (peerTyping) {
                 if (!el) {
                     el = document.createElement('div');
                     el.id = 'typing-indicator-row';
                     el.className = 'msg-row theirs';
-                    el.innerHTML = `<div class="typing-indicator"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>${gtxt ? `<span style="font-size:0.65rem;color:var(--switch-muted);margin-left:0.4rem;"></span>` : ''}`;
-                    if (gtxt) el.lastElementChild.textContent = gtxt;
+                    el.innerHTML = `<div class="typing-indicator"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div>`;
                     area.appendChild(el);
                     area.scrollTop = area.scrollHeight;
                 }
@@ -5449,7 +4786,6 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             }, 0);
         }
         function toggleMyReaction(messageId, emoji) {
-            if (isGroupId(activeFriendId)) { groupToggleReaction(messageId, emoji); return; }
             const thread = messagesByContact[activeFriendId] || [];
             const m = thread.find(x => x.id === messageId);
             if (!m) return;
@@ -5476,7 +4812,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 const newText = input.value.trim();
                 if (newText && newText !== m.text) {
                     m.text = newText; m.edited = true; saveMessages();
-                    if (m.g) groupBroadcast(activeFriendId.slice(2), { type: 'g_edit', messageId, newText }); else sendToConn({ type: 'edit', messageId, newText });
+                    sendToConn({ type: 'edit', messageId, newText });
                 }
                 renderMessages();
             };
@@ -5491,7 +4827,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const m = thread.find(x => x.id === messageId);
             if (!m) return;
             m.deleted = true; m.attachment = null; saveMessages(); renderMessages();
-            if (m.g) groupBroadcast(activeFriendId.slice(2), { type: 'g_delete', messageId }); else sendToConn({ type: 'delete', messageId });
+            sendToConn({ type: 'delete', messageId });
         }
 
         // ============================================================
@@ -5540,7 +4876,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const friend = getActiveFriend();
             const thread = messagesByContact[activeFriendId] || [];
             const lines = thread.map(m => {
-                const nm = m.mine ? myProfile.name : (m.senderName || friend.name);
+                const nm = m.mine ? myProfile.name : friend.name;
                 if (m.deleted) return `[${new Date(m.ts).toLocaleString()}] ${nm}: (message deleted)`;
                 const who = nm;
                 const body = m.attachment ? `[attachment: ${m.attachment.name}]${m.text ? ' ' + m.text : ''}` : m.text;
@@ -7694,7 +7030,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         function updateGameTheme() {
             const view = document.getElementById('chat-view'); if (!view) return;
-            const friend = activeFriendId && !isGroupId(activeFriendId) && activeView === 'chat' ? friends.find(f => f.id === activeFriendId) : null;
+            const friend = activeFriendId && activeView === 'chat' ? friends.find(f => f.id === activeFriendId) : null;
             const g = friend ? npFriendGame(friend) : null;
             if (g && npOn('npTheme')) { view.style.setProperty('--game-accent', npAccentFor(g)); view.classList.add('game-themed'); }
             else { view.classList.remove('game-themed'); view.style.removeProperty('--game-accent'); }
@@ -7704,7 +7040,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ---- the game's shots ----
         function renderGameShots(force) {
             const strip = document.getElementById('game-shots-strip'); if (!strip) return;
-            const friend = activeFriendId && !isGroupId(activeFriendId) && activeView === 'chat' ? friends.find(f => f.id === activeFriendId) : null;
+            const friend = activeFriendId && activeView === 'chat' ? friends.find(f => f.id === activeFriendId) : null;
             const g = friend && npOn('npShots') ? npFriendGame(friend) : null, ownGame = false;
             if (!g || np.hidden.has(g.norm)) { if (!strip.classList.contains('hidden')) strip.classList.add('hidden'); np.shotsSig = ''; return; }
             const sort = (a, b) => (mediaSortTime(b) || 0) - (mediaSortTime(a) || 0);
@@ -7740,7 +7076,6 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         const WELCOME_TIPS = [
             'Type a month in the gallery search, like "march 2024", to see just those shots.',
             'Tap 🎮 Games while you\'re connected to play Guess the game, Guess the date or Best shot vote.',
-            'Make a group chat from the Groups section: pick 2 or more friends and you\'re set.',
             'Mark a game as a spoiler and it stays hidden from friends in your gallery.',
             'Add your Switch NSA ID in Settings so friends can see what you\'re playing.',
             'Load your SD card, then open 🎬 Reel to turn your best clips into a highlight reel.',
@@ -7764,8 +7099,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         function welcomeUnread() {
             const rows = [];
             friends.forEach(f => { const n = unreadCount(f.id); if (n) rows.push({ id: f.id, name: f.name, n, group: false }); });
-            Object.values(groups).forEach(g => { const n = unreadCount('g:' + g.id); if (n) rows.push({ id: 'g:' + g.id, name: g.name, n, group: true }); });
-            rows.forEach(r => { const th = messagesByContact[r.id] || []; const last = th[th.length - 1]; r.last = last ? (last.deleted ? '' : (last.text || (last.attachment ? '📎 Attachment' : ''))) : ''; r.who = last && last.g && !last.mine ? last.senderName : ''; r.ts = last ? last.ts : 0; });
+            rows.forEach(r => { const th = messagesByContact[r.id] || []; const last = th[th.length - 1]; r.last = last ? (last.deleted ? '' : (last.text || (last.attachment ? '📎 Attachment' : ''))) : ''; r.who = ''; r.ts = last ? last.ts : 0; });
             return rows.sort((a, b) => b.ts - a.ts);
         }
         function renderWelcome() {
@@ -7778,7 +7112,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const lg = welcomeLastGame(); if (lg && lg.name) chip('🎮', `Last played ${lg.name}, ${welcomeAgo(lg.at)}`);
             const playing = Object.keys(np.playing).filter(k => k !== 'me').map(k => friends.find(f => f.id === k)).filter(Boolean);
             if (playing.length) chip('🟢', playing.length === 1 ? `${playing[0].name} is playing ${np.playing[playing[0].id].name}` : `${playing.length} friends are playing right now`);
-            if (friends.length) chip('👥', `${friends.length} friend${friends.length === 1 ? '' : 's'}${Object.keys(groups).length ? ` · ${Object.keys(groups).length} group${Object.keys(groups).length === 1 ? '' : 's'}` : ''}`);
+            if (friends.length) chip('👥', `${friends.length} friend${friends.length === 1 ? '' : 's'}`);
             chips.style.display = chips.children.length ? '' : 'none';
             const cards = document.getElementById('wl-cards'); cards.innerHTML = '';
             const unread = welcomeUnread();
@@ -7789,7 +7123,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                     row.appendChild(el('span', 'wl-unread-name', (r.group ? '👥 ' : '') + r.name));
                     row.appendChild(el('span', 'wl-unread-text', ((r.who ? r.who + ': ' : '') + r.last).slice(0, 80)));
                     row.appendChild(el('span', 'wl-unread-n', String(r.n > 9 ? '9+' : r.n)));
-                    row.addEventListener('click', () => { if (r.group) selectGroup(r.id); else { activeView = 'chat'; selectFriend(r.id); } });
+                    row.addEventListener('click', () => { activeView = 'chat'; selectFriend(r.id); });
                     cards.appendChild(row);
                 });
             }
@@ -7807,8 +7141,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             { target: '#my-profile-card', title: 'This is you', text: 'Click here to set your name, status and avatar. You can also add your Switch NSA ID so friends see what game you\'re playing, and switch on the little extras like game banners.' },
             { target: '#btn-copy-invite-link', pad: 8, title: 'Add a friend', text: 'Copy your invite link and send it to a friend. When they open it, you\'re connected and added to each other\'s friends list. Your link stays the same, so it keeps working.' },
             { target: '#friend-list', pad: 4, title: 'Your friends', text: 'Click a friend to connect. Once you\'re connected you can browse their gallery, chat, and see what they\'re playing. Both of you need the tab open to connect.' },
-            { target: '#btn-new-group', pad: 8, title: 'Group chats', text: 'Pick 2 or more friends and make a group. Everyone connects directly to everyone else, and the chat is saved in each person\'s browser.' },
-            { title: 'When you\'re connected', text: 'A Peer Activity box appears in the sidebar with Watch together, Voice call, a shared Session album and 🎮 Games (Guess the game, Guess the date and Best shot vote). Chats also show a shots strip when a friend is playing a game you have captures of.' },
+            { title: 'When you\'re connected', text: 'A Peer Activity box appears in the sidebar with Watch together, a shared Session album and 🎮 Games (Guess the game, Guess the date and Best shot vote). Chats also show a shots strip when a friend is playing a game you have captures of.' },
             { target: '#btn-open-settings', pad: 6, title: 'Settings', text: 'Notifications, sounds, thumbnail size, Discord presence and the Now Playing extras all live here. You can replay this tour from there any time.' },
             { title: 'You\'re all set 🎉', text: 'Load your SD card or send an invite link to get going. Have fun!' }
         ];
@@ -8604,7 +7937,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // BACKUP AND RESTORE: everything Hub keeps in this browser, as one file
         // ============================================================
-        const BACKUP_KEYS = ['switch_hub_profile', 'switch_hub_captions', 'switch_gallery_favorites', 'switch_hub_albums', 'switch_hub_bestof', 'switch_gallery_spoilers', 'switch_gallery_games', 'switch_hub_game_accents', 'switch_hub_journal', 'switch_hub_media_reactions', 'switch_hub_puzzle_best', 'switch_hub_memory_best', 'switch_hub_rivalry', 'switch_hub_groups', 'switch_hub_friends', 'switch_hub_messages', 'switch_hub_visits', 'switch_gallery_received_stars'];
+        const BACKUP_KEYS = ['switch_hub_profile', 'switch_hub_captions', 'switch_gallery_favorites', 'switch_hub_albums', 'switch_hub_bestof', 'switch_gallery_spoilers', 'switch_gallery_games', 'switch_hub_game_accents', 'switch_hub_journal', 'switch_hub_media_reactions', 'switch_hub_puzzle_best', 'switch_hub_memory_best', 'switch_hub_rivalry', 'switch_hub_friends', 'switch_hub_messages', 'switch_hub_visits', 'switch_gallery_received_stars'];
         // Not included on purpose: your peer ID (so a restore on a second device can't clash with this one) and anything to do with Discord sign-in.
         const backupKeyOk = (k) => BACKUP_KEYS.indexOf(k) >= 0 || k.indexOf('switch_hub_practice_best') === 0;
         function buildBackup() {
@@ -10996,7 +10329,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
         // ---- what to show -------------------------------------------------------
         const dhShowNames = () => localStorage.getItem('hub_dc_names') === '1';
-        const dhShowMore = () => localStorage.getItem('hub_dc_more') !== '0';   // other Hub activities (tour, calls, games...), on unless switched off
+        const dhShowMore = () => localStorage.getItem('hub_dc_more') !== '0';   // other Hub activities (tour, games...), on unless switched off
         function dhSchedule() { try { clearTimeout(_dc.rt); _dc.rt = setTimeout(dhRefresh, 700); } catch (e) { /* still starting */ } }
 
         function dhGameLabel(hash) {
@@ -11020,7 +10353,6 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (more) {
                 // What you're doing in Hub itself. Never includes game names, captions or message text.
                 if (typeof tourState !== 'undefined' && tourState) return make('Taking the welcome tour', `Step ${tourState.i + 1} of ${TOUR_STEPS.length}`, 'tour');
-                if (callState && callState.active) return make('On a voice call', withWho, 'call');
                 if (wt && wt.active) return make('Watching together', withWho, 'watch');
                 if (gdate && (gdate.phase === 'playing' || gdate.phase === 'final')) return make('Playing Guess the date', `${gdate.phase === 'final' ? 'Finished' : `Round ${Math.max(1, gdate.n)} of ${gdate.total}`} · ${withWho}`, 'game:date');
                 if (guess && (guess.phase === 'playing' || guess.phase === 'final')) return make('Playing Guess the game', `${guess.phase === 'final' ? 'Finished' : `Round ${Math.max(1, guess.n)} of ${guess.total}`} · ${withWho}`, 'game:guess');
@@ -11047,7 +10379,6 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 };
             }
             if (activeView === 'chat') {
-                if (isGroupId(activeFriendId)) return make('Chatting', 'in a group chat', 'chat:group');
                 if (!friend) return null;
                 return { key: 'chat', activity: { name: DH_ACTIVITY_NAME, type: DH_ACTIVITY_TYPE, application_id: DISCORD_APP_ID, details: 'Chatting', state: names ? 'with ' + friend.name : 'with a friend', assets: Object.assign({ large_text: DH_ACTIVITY_NAME }, art) } };
             }
@@ -11156,7 +10487,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         function dockSetTitle(node, text) { if (!node || node.hasAttribute('title')) return; node.setAttribute('title', text); dockState.titled.push(node); }
         function dockLabelRows() {
-            document.querySelectorAll('#friend-list .friend-row, #group-list .friend-row, #presence-list .presence-row').forEach(r => {
+            document.querySelectorAll('#friend-list .friend-row, #presence-list .presence-row').forEach(r => {
                 const n = r.querySelector('.row-name'), s = r.querySelector('.row-sub');
                 const t = (n ? n.textContent : '') + (s && s.textContent ? ' · ' + s.textContent : '') + (r.querySelector('.row-remove') ? '\nRight-click (or press and hold) to remove' : '');
                 if (r.getAttribute('title') !== t) { r.setAttribute('title', t); if (!dockState.titled.includes(r)) dockState.titled.push(r); }
@@ -11186,7 +10517,6 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             dockSetTitle(document.getElementById('btn-open-settings'), 'Settings');
             dockSetTitle(document.getElementById('btn-add-presence'), 'Add someone to watch on Switch presence');
             dockSetTitle(document.getElementById('btn-copy-invite-link'), 'Copy my invite link');
-            dockSetTitle(document.getElementById('btn-new-group'), 'New group chat');
             // friends, groups and presence scroll inside their own region, so the profile, Load, My SD Card and Settings stay put
             const scroll = document.createElement('div'); scroll.className = 'dk-rail-scroll'; scroll.id = 'dk-rail-scroll';
             document.getElementById('my-sdcard-row').parentElement.insertAdjacentElement('afterend', scroll);
@@ -11199,11 +10529,10 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             scroll.addEventListener('scroll', dockState.arrows, { passive: true });
             window.addEventListener('resize', dockState.arrows);
             const sec = (btnId) => document.getElementById(btnId).parentElement;
-            [sec('btn-add-presence'), document.getElementById('presence-list'), sec('btn-copy-invite-link'), document.getElementById('friend-list'), document.getElementById('friends-empty-note'),
-             sec('btn-new-group'), document.getElementById('group-list'), document.getElementById('groups-empty-note')].forEach(n => dockMove(n, scroll));
+            [sec('btn-add-presence'), document.getElementById('presence-list'), sec('btn-copy-invite-link'), document.getElementById('friend-list'), document.getElementById('friends-empty-note')].forEach(n => dockMove(n, scroll));
             dockLabelRows();
             dockState.obs = new MutationObserver(() => { dockLabelRows(); if (dockState.arrows) dockState.arrows(); });
-            ['friend-list', 'group-list', 'presence-list'].forEach(id => { const e = document.getElementById(id); if (e) dockState.obs.observe(e, { childList: true, subtree: true, characterData: true }); });
+            ['friend-list', 'presence-list'].forEach(id => { const e = document.getElementById(id); if (e) dockState.obs.observe(e, { childList: true, subtree: true, characterData: true }); });
             dockState.built = true;
             dockState.arrows(); setTimeout(() => { if (dockState.arrows) dockState.arrows(); }, 400);
         }
