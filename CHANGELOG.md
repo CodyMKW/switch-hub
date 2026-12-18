@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.44.0] - 2026-12-18
+
+### Removed
+- **Game palette** tool (the 🎨 Palette button and its Quick jump entry). You can still pick a game's colour from the gallery's game header.
+
+### Fixed
+- **Gallery views:** in Cards, List and Polaroid the little 💬 caption bubble no longer sits on top of the caption text it was pointing at. Emoji reactions still show, now at the top corner of the picture.
+
 ## [1.43.0] - 2026-12-18
 
 ### Added
