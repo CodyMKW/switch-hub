@@ -33,6 +33,10 @@
     <td width="50%"><img src="docs/screenshots/stats.png" alt="The all-time stats screen with captures per year and per game"><br><sub><b>Stats and Year in Review</b></sub></td>
     <td width="50%"><img src="docs/screenshots/reel-title-card.png" alt="A highlight reel title card with the Switch Hub logo"><br><sub><b>Highlight reels</b> with an optional title card</sub></td>
   </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screenshots/wrapped-story.png" alt="A Wrapped story slide listing the top five games" width="260"><br><sub><b>Wrapped</b>, your year as a story</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/wrapped-poster.png" alt="The Wrapped poster with stats, top games and a player type" width="260"><br><sub>...ending in a <b>poster</b> to save or send</sub></td>
+  </tr>
 </table>
 
 <sub>Screenshots use the made-up players Mario and Luigi.</sub>
