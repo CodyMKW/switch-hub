@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.42.0] - 2026-12-18
+
+### Removed
+- **Group chats and voice calls are gone.** Hub is back to what it does best: the gallery, one-on-one chat, watch together and the games. Any old group chats saved in your browser are cleaned up automatically the first time you open Hub, and the backup file no longer includes them.
+
+### Changed
+- Tidied the welcome tips, the tour, the quick-jump list, the Dock layout, the home page and the README so none of them mention groups or calls any more.
+- Hub loads a little faster and the page is smaller now that thousands of lines of group and call code aren't being carried around.
+
 ## [1.41.0] - 2026-12-17
 
 ### Added
