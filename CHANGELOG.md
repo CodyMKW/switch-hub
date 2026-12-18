@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.42.2] - 2026-12-18
+
+### Changed
+- **Wrapped:** the "New this year" slide now lists up to ten new games (was five) before showing "and N more".
+
 ## [1.42.1] - 2026-12-18
 
 ### Added
