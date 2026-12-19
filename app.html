@@ -362,6 +362,12 @@
         body.grid-large .media-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) !important; }
 
         /* ---- Gallery views (the Grid view is the default and has no extra rules) ---- */
+        #net-banner { position: fixed; left: 50%; bottom: 0.8rem; transform: translate(-50%, 140%); z-index: 55; display: flex; align-items: center; gap: 0.55rem; max-width: min(94vw, 34rem); padding: 0.4rem 0.8rem; border-radius: 999px; background: rgba(27,31,51,0.94); border: 1px solid rgba(255,190,60,0.55); color: #f1e6c8; font-size: 0.78rem; line-height: 1.25; box-shadow: 0 6px 20px rgba(0,0,0,0.45); transition: transform 0.28s ease; pointer-events: none; }
+        #net-banner.show { transform: translate(-50%, 0); }
+        #net-banner .nb-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #ffbe3c; flex: none; animation: nbPulse 1.8s ease-in-out infinite; }
+        @keyframes nbPulse { 50% { opacity: 0.35; } }
+        body.net-down #hub-update-bar { bottom: 3.4rem !important; }
+        @media (prefers-reduced-motion: reduce) { #net-banner .nb-dot { animation: none; } #net-banner { transition: none; } }
         .media-meta { display: none; }
         body[class*="view-"] .media-meta { display: block; min-width: 0; }
         .mm-title { font-weight: 700; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2288,11 +2294,54 @@
             return new URLSearchParams(window.location.search).get('peer');
         }
 
+        // Connection status: one quiet banner instead of a toast every time a retry fails.
+        let netState = 'ok', lastNetToast = 0, reconnectDelay = 1500, reconnectTimer = 0;
+        function setNetState(state) {
+            if (state === netState) return;
+            const was = netState; netState = state;
+            let b = document.getElementById('net-banner');
+            if (!b) {
+                b = document.createElement('div'); b.id = 'net-banner'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite');
+                const d = document.createElement('span'); d.className = 'nb-dot'; const t = document.createElement('span'); t.className = 'nb-text';
+                b.append(d, t); document.body.appendChild(b);
+            }
+            if (state === 'ok') {
+                b.classList.remove('show'); document.body.classList.remove('net-down');
+                if (was !== 'ok' && Date.now() - lastNetToast > 4000) { lastNetToast = Date.now(); showToast('Back online. Reconnecting to your friends…', 'purple', 2600); }
+            } else {
+                b.querySelector('.nb-text').textContent = state === 'offline'
+                    ? "You're offline. Your SD card gallery still works, and friends reconnect when you're back."
+                    : "Can't reach the connection server right now. Retrying quietly in the background.";
+                b.classList.add('show'); document.body.classList.add('net-down');
+            }
+        }
+        function scheduleReconnect() {
+            clearTimeout(reconnectTimer);
+            if (!navigator.onLine) return; // wait for the browser's 'online' event instead of retrying into the void
+            reconnectTimer = setTimeout(() => {
+                if (peer && peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} }
+            }, reconnectDelay);
+            reconnectDelay = Math.min(reconnectDelay * 2, 60000);
+        }
+        window.addEventListener('offline', () => setNetState('offline'));
+        window.addEventListener('online', () => {
+            reconnectDelay = 1500; setNetState('ok');
+            if (peer && !peer.destroyed && peer.disconnected) scheduleReconnect();
+            else if (!peer) {
+                if (typeof Peer !== 'undefined') initPeer(false);
+                else { // PeerJS couldn't load while offline: fetch it now that we're back
+                    const sc = document.createElement('script'); sc.src = 'https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js';
+                    sc.onload = () => initPeer(false); sc.onerror = () => setNetState('server'); document.head.appendChild(sc);
+                }
+            }
+        });
+        if (!navigator.onLine) setNetState('offline');
+
         function initPeer(useTemporaryId) {
             if (peer) return;
             if (typeof Peer === 'undefined') {
                 // PeerJS didn't load (usually: offline). Everything local still works.
-                showToast("Can't connect to friends right now (offline?). Your local gallery still works.", 'yellow', 5000);
+                if (navigator.onLine) showToast("Can't connect to friends right now. Your local gallery still works.", 'yellow', 5000); else setNetState('offline');
                 return;
             }
             const savedPeerId = useTemporaryId ? null : localStorage.getItem('switch_hub_peer_id');
@@ -2301,7 +2350,7 @@
             peer.on('open', (id) => {
                 if (!useTemporaryId) localStorage.setItem('switch_hub_peer_id', id);
                 document.getElementById('my-peer-id-display').value = id;
-                peerIdRetries = 0;
+                peerIdRetries = 0; reconnectDelay = 1500; setNetState('ok');
                 const invitedPeerId = getPeerIdFromUrl();
                 if (invitedPeerId) {
                     if (invitedPeerId !== id) autoConnectFromInvite(invitedPeerId);
@@ -2328,11 +2377,7 @@
             });
 
 
-            peer.on('disconnected', () => {
-                setTimeout(() => {
-                    if (peer && peer.disconnected && !peer.destroyed) peer.reconnect();
-                }, 1500);
-            });
+            peer.on('disconnected', () => { if (!navigator.onLine) setNetState('offline'); scheduleReconnect(); });
 
             peer.on('error', (err) => {
                 if (err.type === 'unavailable-id') {
@@ -2350,9 +2395,14 @@
                     renderFriendList();
                     updateTopBar();
                     showToast("Couldn't reach that friend. Are they online with the app open?");
+                } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err && err.type)) {
+                    // No internet or the signalling server is unreachable: show the quiet banner once, never a toast per retry.
+                    setNetState(navigator.onLine ? 'server' : 'offline');
+                    if (peer && peer.disconnected && !peer.destroyed) scheduleReconnect();
                 } else {
                     console.error('Peer error', err);
-                    showToast('Connection error: ' + (err && err.type ? err.type : err));
+                    const msg = 'Connection error: ' + (err && err.type ? err.type : err);
+                    if (Date.now() - lastNetToast > 30000) { lastNetToast = Date.now(); showToast(msg); } // at most one of these every 30 seconds
                 }
             });
         }

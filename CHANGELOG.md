@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.45.2] - 2026-12-19
+
+### Fixed
+- **Offline mode:** with no internet, Hub no longer pops up "Connection error: network" over and over. A small banner at the bottom of the screen now says you're offline (your SD card gallery still works), it never blocks anything, and it disappears by itself when you're back. Hub also stops retrying into the void while offline, reconnects as soon as the connection returns, and backs off quietly if the connection server itself can't be reached. Other connection errors are limited to one toast every 30 seconds.
+
 ## [1.45.1] - 2026-12-19
 
 ### Fixed
