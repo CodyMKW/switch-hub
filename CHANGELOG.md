@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.45.0] - 2026-12-19
+
+### Changed
+- **Faster gallery:** tiles now show a small cached thumbnail instead of decoding every full-size capture, and clips only start playing while you hover them. Thumbnails are made as tiles scroll into view, two at a time, and saved on your device, so the next visit paints from the cache and never has to touch the big files. This should make scrolling and paging noticeably lighter on slower computers and big libraries. If a thumbnail can't be made, Hub falls back to the original, and clips that can't play still show the "Preview unavailable" tile.
+- **Opens instantly:** the app is now kept on your device and opens straight from the saved copy while it checks for a newer one in the background. When a newer version is found, a small "A new version of Switch Hub is ready" bar offers a Reload. The notice page (maintenance mode) is still always checked live.
+
+### Added
+- **Reopen last folder:** Hub remembers the last folder you loaded (just the folder's address, never its contents). Next time there is a Reopen button on the welcome screen and in the sidebar, and if your browser still has permission it loads automatically. If the card was removed you will be asked to pick it again.
+
 ## [1.44.1] - 2026-12-18
 
 ### Changed
