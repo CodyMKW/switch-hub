@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.45.1] - 2026-12-19
+
+### Fixed
+- **Duplicate finder:** it used to show only a quick "Scanning for duplicates..." toast, then nothing until the scan ended, which on a big library looked like it hadn't done anything. A progress window now opens straight away with a progress bar, a running count of files compared and duplicate sets found, and a Cancel button. When it finishes it tells you clearly what it found, including a "no duplicates, all N files are unique" message.
+
 ## [1.45.0] - 2026-12-19
 
 ### Changed
