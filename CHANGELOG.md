@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.45.3] - 2026-12-19
+
+### Changed
+- **New users** now start with a random avatar from Mario, Luigi, Peach, Yoshi and Bowser only. Everyone can still pick any avatar in Settings, and existing profiles are not touched.
+
 ## [1.45.2] - 2026-12-19
 
 ### Fixed
