@@ -425,6 +425,11 @@
         }
         .media-item:hover { transform: scale(1.05); border-color: var(--switch-cyan); box-shadow: 0 0 0 2px var(--switch-dark), 0 0 12px 4px rgba(0, 195, 227, 0.5); z-index: 10; }
         .media-item video, .media-item img { width: 100%; height: 100%; object-fit: cover; }
+        .media-item video.hover-preview { position: absolute; inset: 0; width: 100%; height: 100%; }
+        body.view-cards .media-item > video.hover-preview, body.view-polaroid .media-item > video.hover-preview { bottom: auto; height: auto; aspect-ratio: 16 / 9; }
+        body.view-polaroid .media-item > video.hover-preview { top: 9px; left: 9px; width: calc(100% - 18px); }
+        body.view-list .media-item > video.hover-preview { right: auto; width: 132px; }
+        .media-item:not(.thumb-ready) img:not([src]) { visibility: hidden; }
         /* Compare + collage */
         .cmp-overlay { position: fixed; inset: 0; z-index: 9500; background: rgba(8,8,12,0.94); display: flex; flex-direction: column; padding: 0.75rem; gap: 0.6rem; }
         .cmp-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; color: white; }
@@ -837,6 +842,11 @@
         .layout-dock #btn-select-folder svg { width: 1.35rem; height: 1.35rem; margin: 0; }
         .layout-dock #btn-select-folder:hover:not(:disabled) { background: var(--dk-grad); color: #fff; }
         .layout-dock #btn-select-folder:hover:not(:disabled) svg { color: #fff; }
+        .layout-dock #btn-reopen-folder { width: 3.7rem !important; margin: 0 0 0.35rem !important; padding: 0.55rem 0; flex-direction: column; gap: 0.2rem; font-size: 0; line-height: 1; border-radius: 1rem; background: var(--dk-soft); border: 1px solid var(--dk-line); box-shadow: none; }
+        .layout-dock #btn-reopen-folder::after { content: 'Reopen'; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.02em; }
+        .layout-dock #btn-reopen-folder svg { width: 1.35rem; height: 1.35rem; margin: 0; }
+        .layout-dock #btn-reopen-folder #reopen-label { display: none; }
+        .layout-dock #btn-reopen-folder:hover { background: var(--dk-grad); color: #fff; }
         .layout-dock .sidebar > div[style*="padding: 0 0.6rem"] { width: 100%; padding: 0 0.4rem !important; }
         .layout-dock .section-title { padding: 0; margin: 0.8rem 0 0.35rem; flex-direction: column; gap: 0.3rem; align-items: center; width: 100%; position: relative; }
         .layout-dock .section-title::before { content: ''; width: 2rem; height: 1px; background: var(--dk-line); }
@@ -1142,6 +1152,10 @@
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"></path></svg>
             Load SD Card Folder
         </button>
+        <button id="btn-reopen-folder" class="btn-load hidden" style="width: calc(100% - 1.5rem); margin: 0 0.75rem 0.5rem; background: transparent; border: 1px dashed var(--switch-light, #555);">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h5M20 20v-5h-5M5.6 15a8 8 0 0013.6 2M18.4 9A8 8 0 004.8 7"/></svg>
+            <span id="reopen-label">Reopen last folder</span>
+        </button>
         <div style="padding: 0 0.6rem;">
             <div id="my-sdcard-row" class="friend-row active" style="margin-bottom: 0.25rem;">
                 <div class="avatar-circle" style="width:2.25rem;height:2.25rem;font-size:1rem;">💾</div>
@@ -1289,6 +1303,7 @@
                 <div class="wl-chips" id="wl-chips" style="display:none;"></div>
                 <div class="welcome-actions">
                     <button id="btn-welcome-load" class="btn-save" style="padding: 0.6rem 1.25rem;">📁 Load SD Card</button>
+                    <button id="btn-welcome-reopen" class="btn-save hidden" style="padding: 0.6rem 1.25rem; background: var(--switch-cyan); color: #04202a;">↻ Reopen last folder</button>
                     <button id="btn-welcome-invite" class="btn-save" style="padding: 0.6rem 1.25rem; background: var(--switch-purple); color: white;">📋 Copy My Invite Link</button>
                     <button id="btn-welcome-tour" class="btn-save wl-tour" style="padding: 0.6rem 1.25rem;">🧭 Take the tour</button>
                     <button id="btn-welcome-yirv" class="btn-save hidden" style="padding: 0.6rem 1.25rem; background: linear-gradient(90deg,#e60012,#ff9f1c); color: white;">🎆 Year in Review video</button>
@@ -3973,6 +3988,18 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker not registered', err));
             });
+            // Hub opens from its saved copy for speed, and checks for a newer one in the background.
+            navigator.serviceWorker.addEventListener('message', (e) => {
+                if (!e.data || e.data.type !== 'hub-update' || document.getElementById('hub-update-bar')) return;
+                const bar = document.createElement('div'); bar.id = 'hub-update-bar';
+                bar.style.cssText = 'position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:9999;display:flex;gap:0.8rem;align-items:center;padding:0.6rem 0.9rem;border-radius:0.8rem;background:#1b1f33;border:1px solid var(--switch-cyan);color:#fff;font-size:0.85rem;box-shadow:0 10px 30px rgba(0,0,0,0.5);max-width:94vw;';
+                const t = document.createElement('span'); t.textContent = 'A new version of Switch Hub is ready.';
+                const go = document.createElement('button'); go.textContent = 'Reload'; go.style.cssText = 'background:var(--switch-cyan);color:#04202a;font-weight:700;border:0;border-radius:0.5rem;padding:0.3rem 0.7rem;cursor:pointer;';
+                go.addEventListener('click', () => location.reload());
+                const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Dismiss'); x.style.cssText = 'background:none;border:0;color:#9aa3b2;cursor:pointer;';
+                x.addEventListener('click', () => bar.remove());
+                bar.append(t, go, x); document.body.appendChild(bar);
+            });
         }
 
         function spawnFloatingReaction(emoji) {
@@ -5141,12 +5168,146 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
         function cleanupUrls() {
             allMediaFiles.forEach(media => { if (media.url && media.url.startsWith('blob:')) URL.revokeObjectURL(media.url); });
+            Thumbs.reset(); Thumbs.free();
             allMediaFiles = [];
         }
 
-        btnSelectFolder.addEventListener('click', async () => {
+
+        // ============================================================
+        // SPEED: cached thumbnails and a remembered folder
+        // ============================================================
+        // Tiles show a small 480px JPEG instead of decoding every full-size capture. They are made as tiles come
+        // into view and kept in IndexedDB, so the next visit paints from the cache and never touches the big files.
+        const Thumbs = (() => {
+            const DB = 'switch_hub_thumbs', ST = 't', W = 480, MAX_KEEP = 6000;
+            let dbp = null; const mem = new Map(), stack = []; let running = 0; const LIMIT = 2;
+            function db() {
+                if (dbp) return dbp;
+                dbp = new Promise(res => {
+                    try {
+                        const r = indexedDB.open(DB, 1);
+                        r.onupgradeneeded = () => { const os = r.result.createObjectStore(ST); os.createIndex('t', 't'); };
+                        r.onsuccess = () => { res(r.result); setTimeout(() => prune(r.result), 4000); };
+                        r.onerror = r.onblocked = () => res(null);
+                    } catch (e) { res(null); }
+                });
+                return dbp;
+            }
+            function prune(d) { // keep the cache bounded: drop the least recently used when it grows past MAX_KEEP
+                try {
+                    const tx = d.transaction(ST, 'readwrite'), os = tx.objectStore(ST), c = os.count();
+                    c.onsuccess = () => {
+                        let extra = c.result - MAX_KEEP; if (extra <= 0) return; extra += 500;
+                        os.index('t').openCursor().onsuccess = (e) => { const cur = e.target.result; if (cur && extra-- > 0) { cur.delete(); cur.continue(); } };
+                    };
+                } catch (e) {}
+            }
+            const keyOf = (f) => `${f.name}|${f.size}|${f.lastModified}`;
+            async function idbGet(k) { const d = await db(); if (!d) return null; return new Promise(res => { try { const r = d.transaction(ST).objectStore(ST).get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); } }); }
+            async function idbPut(k, blob) { const d = await db(); if (!d) return; try { d.transaction(ST, 'readwrite').objectStore(ST).put({ b: blob, t: Date.now() }, k); } catch (e) {} }
+            async function idbTouch(k, rec) { const d = await db(); if (!d || !rec || Date.now() - rec.t < 864e5) return; try { rec.t = Date.now(); d.transaction(ST, 'readwrite').objectStore(ST).put(rec, k); } catch (e) {} }
+            function toBlob(cv) { return new Promise(res => cv.toBlob(res, 'image/jpeg', 0.76)); }
+            async function make(media) {
+                if (media.type === 'video') {
+                    const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true;
+                    try {
+                        await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video')); v.src = media.url; });
+                        if (v.duration > 0.6) { await new Promise((ok, no) => { v.onseeked = ok; v.onerror = () => no(new Error('video')); v.currentTime = 0.1; }); }
+                        const w = Math.min(W, v.videoWidth || W), h = Math.round(w * (v.videoHeight || 9) / (v.videoWidth || 16));
+                        const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(v, 0, 0, w, h);
+                        return await toBlob(cv);
+                    } finally { v.removeAttribute('src'); v.load(); }
+                }
+                let bmp;
+                try { bmp = await createImageBitmap(media.file, { resizeWidth: W, resizeQuality: 'medium' }); } catch (e) { bmp = await createImageBitmap(media.file); }
+                const w = Math.min(W, bmp.width), h = Math.round(w * bmp.height / bmp.width);
+                const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(bmp, 0, 0, w, h); bmp.close && bmp.close();
+                return await toBlob(cv);
+            }
+            // Resolves to an object URL for the thumbnail. Rejects when it can't be made (so the caller can fall back).
+            async function url(media) {
+                const f = media.file, k = keyOf(f);
+                if (mem.has(k)) return mem.get(k);
+                const rec = await idbGet(k);
+                let blob = rec && rec.b;
+                if (blob) idbTouch(k, rec);
+                else { blob = await make(media); if (!blob) throw new Error('no thumb'); idbPut(k, blob); }
+                const u = URL.createObjectURL(blob); mem.set(k, u); return u;
+            }
+            function pump() {
+                while (running < LIMIT && stack.length) {
+                    const job = stack.pop(); // most recently seen tile first
+                    if (!job.tile.isConnected || !job.tile.__thumbVisible) { job.tile.__thumbQueued = false; continue; }
+                    running++;
+                    url(job.media).then(u => { job.img.src = u; job.tile.classList.add('thumb-ready'); }, () => job.fail())
+                        .finally(() => { running--; job.tile.__thumbQueued = false; pump(); });
+                }
+            }
+            let io = null;
+            function observer() {
+                if (io) return io;
+                io = new IntersectionObserver((entries) => {
+                    for (const e of entries) {
+                        const t = e.target; t.__thumbVisible = e.isIntersecting;
+                        if (e.isIntersecting && !t.__thumbDone && !t.__thumbQueued) { t.__thumbQueued = true; stack.push(t.__thumbJob); }
+                    }
+                    pump();
+                }, { root: null, rootMargin: '500px 0px' });
+                return io;
+            }
+            return {
+                attach(tile, img, media, fail) {
+                    const job = { tile, img, media, fail: () => { tile.__thumbDone = true; fail(); } };
+                    img.addEventListener('load', () => { tile.__thumbDone = true; }, { once: true });
+                    tile.__thumbJob = job; observer().observe(tile);
+                },
+                reset() { if (io) io.disconnect(); io = null; stack.length = 0; },
+                free() { mem.forEach(u => URL.revokeObjectURL(u)); mem.clear(); }
+            };
+        })();
+
+        // The last folder you loaded is remembered (just the folder's handle, never its contents), so next time
+        // it is one click to reopen, or no click at all if the browser still remembers the permission.
+        const LastFolder = (() => {
+            const DB = 'switch_hub_folder';
+            const open = () => new Promise(res => { try { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = r.onblocked = () => res(null); } catch (e) { res(null); } });
+            return {
+                async get() { const d = await open(); if (!d) return null; return new Promise(res => { try { const r = d.transaction('h').objectStore('h').get('last'); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); } }); },
+                async set(handle, count) { const d = await open(); if (!d) return; try { d.transaction('h', 'readwrite').objectStore('h').put({ handle, name: handle.name, count, at: Date.now() }, 'last'); } catch (e) {} },
+                async clear() { const d = await open(); if (!d) return; try { d.transaction('h', 'readwrite').objectStore('h').delete('last'); } catch (e) {} }
+            };
+        })();
+        async function refreshReopenButtons() {
+            const a = document.getElementById('btn-reopen-folder'), b = document.getElementById('btn-welcome-reopen');
+            let rec = null;
+            if (window.showDirectoryPicker && !allMediaFiles.length) { try { rec = await LastFolder.get(); } catch (e) {} }
+            const label = rec ? (rec.name ? `Reopen “${rec.name}”` : 'Reopen last folder') : '';
+            [a, b].forEach(x => { if (x) x.classList.toggle('hidden', !rec); });
+            if (rec) { document.getElementById('reopen-label').textContent = label; if (b) b.textContent = '↻ ' + label; if (a) a.title = `Load ${rec.name || 'the last folder'} again (${rec.count || 'your'} files last time)`; }
+            return rec;
+        }
+        async function reopenLastFolder(fromClick) {
+            const rec = await LastFolder.get(); if (!rec || !rec.handle) return false;
             try {
-                const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+                let perm = await rec.handle.queryPermission({ mode: 'read' });
+                if (perm !== 'granted' && fromClick) perm = await rec.handle.requestPermission({ mode: 'read' });
+                if (perm !== 'granted') return false;
+                await loadFolder(rec.handle, true);
+                return true;
+            } catch (e) {
+                if (fromClick) { showToast('Couldn\'t reopen that folder. It may have moved or the card was removed. Pick it again.', 'yellow'); LastFolder.clear(); refreshReopenButtons(); }
+                return false;
+            }
+        }
+        btnSelectFolder.addEventListener('click', async () => {
+            let dirHandle;
+            try { dirHandle = await window.showDirectoryPicker({ mode: 'read' }); }
+            catch (error) { if (error.name !== 'AbortError') showToast('Could not open the folder picker: ' + error.message, 'yellow'); return; }
+            loadFolder(dirHandle, false);
+        });
+
+        async function loadFolder(dirHandle, quiet) {
+            try {
                 cleanupUrls();
                 // Note: .hidden and .flex are both !important, so leaving the
                 // 'flex' class on when re-adding 'hidden' let .flex win the
@@ -5185,15 +5346,21 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (yirvAfterLoad) { yirvAfterLoad = false; setTimeout(openYirv, 400); }
 
                 if (activeConnection && activeConnection.open) syncGallery(activeConnection);
+                LastFolder.set(dirHandle, allMediaFiles.length); refreshReopenButtons();
             } catch (error) {
                 yirvAfterLoad = false;
                 if (error.name === 'AbortError') { /* you closed the folder picker: nothing went wrong */ }
-                else { console.error(error); showToast('Could not read that folder: ' + error.message, 'yellow'); }
+                else { console.error(error); if (!quiet) showToast('Could not read that folder: ' + error.message, 'yellow'); }
                 loadingState.classList.add('hidden');
+                if (quiet) throw error;
             }
-        });
+        }
 
         document.getElementById('btn-welcome-load').addEventListener('click', () => btnSelectFolder.click());
+        document.getElementById('btn-reopen-folder').addEventListener('click', () => reopenLastFolder(true));
+        document.getElementById('btn-welcome-reopen').addEventListener('click', () => reopenLastFolder(true));
+        // On start-up: show the Reopen buttons, and load straight away when the browser still has permission.
+        setTimeout(async () => { if (await refreshReopenButtons()) { try { await reopenLastFolder(false); } catch (e) {} } }, 600);
 
         // ============================================================
         // GALLERY: media tiles, unsupported-video handling
@@ -5257,6 +5424,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         // Drop every tile's video before the grid is rebuilt, otherwise decoders linger until GC.
         function releaseGridMedia() {
+            Thumbs.reset();
             if (_videoObserver) _videoObserver.disconnect();
             mediaGrid.querySelectorAll('video').forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} });
         }
@@ -5279,23 +5447,29 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                         : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#111;color:var(--switch-muted);font-size:0.7rem;text-align:center;padding:0.5rem;">🖼️<br>No preview<br>Click to view</div>`;
                 }
             } else {
+                // A small cached thumbnail is shown in the grid (see Thumbs). Clips only start a real <video> while hovered.
+                const img = document.createElement('img'); img.alt = media.type === 'video' ? 'Clip' : 'Screenshot'; img.decoding = 'async';
+                container.appendChild(img);
+                Thumbs.attach(container, img, media, () => {
+                    if (media.type === 'video') showVideoUnsupportedTile(container, img, media);
+                    else img.src = media.url; // couldn't make a thumbnail: show the original
+                });
                 if (media.type === 'video') {
-                    const video = document.createElement('video');
-                    // The source is attached only while the tile is near the viewport (see videoTileObserver),
-                    // so a page of 60 clips doesn't keep 60 decoders alive.
-                    video.dataset.src = `${media.url}#t=0.001`;
-                    video.preload = 'metadata'; video.muted = true; video.loop = true;
-                    videoTileObserver().observe(video);
-                    video.addEventListener('mouseover', () => { const p = video.play(); if (p && p.catch) p.catch(() => {}); });
-                    video.addEventListener('mouseout', () => video.pause());
-                    video.addEventListener('error', () => showVideoUnsupportedTile(container, video, media));
-                    container.appendChild(video);
                     const overlay = document.createElement('div');
                     overlay.className = 'thumbnail-overlay';
                     overlay.innerHTML = `<div class="thumbnail-icon-wrapper"><svg fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>`;
                     container.appendChild(overlay);
-                } else {
-                    container.innerHTML = `<img src="${media.url}" loading="lazy" decoding="async" alt="Screenshot" />`;
+                    let hv = null, ht = 0;
+                    container.addEventListener('mouseenter', () => {
+                        clearTimeout(ht);
+                        ht = setTimeout(() => {
+                            if (hv || container.dataset.unsupported) return;
+                            hv = document.createElement('video'); hv.className = 'hover-preview'; hv.muted = true; hv.loop = true; hv.playsInline = true; hv.src = media.url;
+                            hv.addEventListener('error', () => { if (hv) { hv.remove(); hv = null; } });
+                            container.insertBefore(hv, overlay); const p = hv.play(); if (p && p.catch) p.catch(() => {});
+                        }, 220);
+                    });
+                    container.addEventListener('mouseleave', () => { clearTimeout(ht); if (hv) { hv.pause(); hv.removeAttribute('src'); hv.load(); hv.remove(); hv = null; } });
                 }
             }
 
