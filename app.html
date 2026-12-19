@@ -542,6 +542,42 @@
         .tool-hint { font-size: 0.75rem; color: var(--switch-muted); line-height: 1.4; }
         .editor-stage { position: relative; display: flex; justify-content: center; align-items: center; background: #000; border-radius: 0.5rem; overflow: hidden; touch-action: none; }
         .editor-stage canvas { max-width: min(88vw, 1100px); max-height: 62vh; cursor: crosshair; display: block; touch-action: none; }
+        /* Redact & annotate polish */
+        #editor-modal .tool-card { gap: 0.75rem; padding: 1.1rem 1.2rem 1.2rem; background: linear-gradient(180deg, #1d2036 0%, var(--switch-darker) 60%); border-color: rgba(255,255,255,0.1); }
+        #editor-modal .ed-title { font-size: 1.15rem; letter-spacing: -0.01em; background: linear-gradient(90deg, #fff, #9fe8f5 60%, #c9b8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        #editor-modal .ed-hint { padding: 0.5rem 0.7rem; border-radius: 0.6rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); }
+        .ed-bar { gap: 0.6rem; align-items: stretch; }
+        .ed-group { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.45rem 0.6rem 0.55rem; border-radius: 0.8rem; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+        .ed-label { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--switch-muted); }
+        .ed-row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; flex: 1; }
+        .ed-bar .ed-row button { transition: transform .12s, background .15s, box-shadow .15s; }
+        .ed-bar .ed-row button:hover:not(:disabled) { transform: translateY(-1px); background: #3a3d52; }
+        .ed-bar .ed-row button.active { box-shadow: 0 0 0 3px rgba(0,195,227,0.25), 0 4px 14px -4px rgba(0,195,227,0.7); }
+        .ed-bar .ed-row button.active:hover { background: var(--switch-cyan); }
+        .ed-style .ed-row { gap: 0.8rem; flex-wrap: wrap; }
+        .ed-color { position: relative; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--sw, #ff3b30); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.5), 0 3px 10px rgba(0,0,0,0.5); cursor: pointer; flex: none; overflow: hidden; }
+        .ed-color input[type=color] { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); opacity: 0; cursor: pointer; border: 0; }
+        .ed-colorbox { display: flex; align-items: center; gap: 0.5rem; padding-right: 0.7rem; border-right: 1px solid rgba(255,255,255,0.12); }
+        .ed-actions .tool-btn { white-space: nowrap; }
+        .ed-size { display: flex; align-items: center; gap: 0.55rem; }
+        .ed-size-name { font-size: 0.78rem; font-weight: 800; color: #fff; white-space: nowrap; }
+        .ed-size-preview { width: 2.2rem; height: 2.2rem; border-radius: 50%; background: #000; border: 1px solid rgba(255,255,255,0.15); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+        .ed-size-dot { display: block; border-radius: 50%; max-width: 100%; max-height: 100%; transition: width .1s, height .1s; box-shadow: 0 0 0 1px rgba(255,255,255,0.35); }
+        .ed-size input[type=range] { -webkit-appearance: none; appearance: none; width: 7.5rem; height: 6px; border-radius: 99px; outline: none; cursor: pointer; background: linear-gradient(90deg, var(--switch-cyan) var(--pct, 30%), rgba(255,255,255,0.18) var(--pct, 30%)); }
+        .ed-size input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--switch-cyan); box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+        .ed-size input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid var(--switch-cyan); }
+        .ed-size-val { font-size: 0.72rem; font-weight: 800; color: var(--switch-cyan); min-width: 2.6rem; font-variant-numeric: tabular-nums; }
+        #editor-modal .editor-stage { background: #000 repeating-conic-gradient(#14161f 0% 25%, #0b0c12 0% 50%) 50% / 18px 18px; border: 1px solid rgba(255,255,255,0.1); border-radius: 0.8rem; box-shadow: inset 0 0 40px rgba(0,0,0,0.5); }
+        .ed-actions { justify-content: flex-end; gap: 0.5rem; padding-top: 0.2rem; }
+        .ed-actions .tool-btn { padding: 0.5rem 1rem; font-size: 0.82rem; }
+        .ed-actions .tool-btn.primary { box-shadow: 0 6px 18px -6px rgba(34,197,94,0.8); }
+        .layout-dock .ed-group { border-color: var(--dk-line); background: var(--dk-soft); }
+        .layout-dock #editor-modal .tool-card { background: linear-gradient(180deg, rgba(30,34,60,0.98), rgba(21,25,44,0.97)); }
+        .layout-dock .ed-bar .ed-row button.active { box-shadow: 0 4px 16px -4px rgba(109,123,255,0.8); }
+        .layout-dock .ed-size input[type=range] { background: linear-gradient(90deg, #6d7bff var(--pct, 30%), rgba(255,255,255,0.18) var(--pct, 30%)); }
+        .layout-dock .ed-size input[type=range]::-webkit-slider-thumb { border-color: #6d7bff; }
+        .layout-dock .ed-size-val { color: #a9b2ff; }
+        @media (max-width: 560px) { .ed-actions { flex-wrap: wrap; } .ed-actions .tool-btn { padding: 0.5rem 0.6rem; font-size: 0.78rem; } .ed-group { width: 100%; } .ed-size input[type=range] { width: 100%; flex: 1; } .ed-size { flex: 1 1 100%; } .ed-size input[type=range] { min-width: 6rem; } .ed-colorbox { border-right: 0; } .ed-actions { justify-content: stretch; } .ed-actions .tool-btn { flex: 1; } }
         .editor-stage input.editor-text { position: absolute; background: rgba(0,0,0,0.75); color: #fff; border: 1px dashed var(--switch-cyan); border-radius: 0.3rem; padding: 0.15rem 0.4rem; font-weight: 800; outline: none; min-width: 6rem; z-index: 3; }
         .reel-list { display: flex; flex-direction: column; gap: 0.4rem; max-height: 38vh; overflow: auto; }
         .reel-row { display: flex; align-items: center; gap: 0.5rem; background: rgba(255,255,255,0.05); border-radius: 0.5rem; padding: 0.35rem 0.5rem; font-size: 0.78rem; color: white; }
@@ -5713,8 +5749,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const scale = Math.min(1, 3200 / Math.max(bmp.width, bmp.height));
             const W = Math.round(bmp.width * scale), H = Math.round(bmp.height * scale);
             const { modal, card, close } = openToolModal('editor-modal');
-            card.appendChild(el('div', 'tool-title', '🖍️ Redact & annotate'));
-            card.appendChild(el('div', 'tool-hint', 'Blur hides things like friend codes and names for good (it pixelates what is underneath). Your original is never changed: you send or save a copy.'));
+            card.appendChild(el('div', 'tool-title ed-title', '🖍️ Redact & annotate'));
+            card.appendChild(el('div', 'tool-hint ed-hint', 'Blur hides things like friend codes and names for good (it pixelates what is underneath). Your original is never changed: you send or save a copy.'));
 
             const committed = document.createElement('canvas'); committed.width = W; committed.height = H;
             const cctx = committed.getContext('2d');
@@ -5751,21 +5787,32 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             };
             const refreshButtons = () => { undoBtn.disabled = !ops.length; redoBtn.disabled = !redo.length; };
 
-            const bar = el('div', 'tool-bar');
+            const bar = el('div', 'tool-bar ed-bar');
+            const mkGroup = (label, cls) => { const g = el('div', 'ed-group' + (cls ? ' ' + cls : '')); g.appendChild(el('div', 'ed-label', label)); const r = el('div', 'ed-row'); g.appendChild(r); bar.appendChild(g); return r; };
+            const toolsRow = mkGroup('Tools');
             const toolDefs = [['pixel', '🔲 Blur'], ['box', '⬛ Black box'], ['pen', '✏️ Pen'], ['arrow', '➡️ Arrow'], ['ellipse', '⭕ Circle'], ['rect', '▭ Box'], ['text', '🔤 Text']];
             const toolBtns = {};
-            toolDefs.forEach(([id, label]) => { const b = toolBtn(label, () => { tool = id; sel = null; Object.entries(toolBtns).forEach(([k, v]) => v.classList.toggle('active', k === id)); cancelText(); paint(); }); toolBtns[id] = b; bar.appendChild(b); });
+            toolDefs.forEach(([id, label]) => { const b = toolBtn(label, () => { tool = id; sel = null; Object.entries(toolBtns).forEach(([k, v]) => v.classList.toggle('active', k === id)); cancelText(); paint(); }); toolBtns[id] = b; toolsRow.appendChild(b); });
             toolBtns.pixel.classList.add('active');
-            bar.appendChild(el('div', 'tool-sep'));
+            const styleRow = mkGroup('Style', 'ed-style');
+            const colorWrap = el('label', 'ed-color'); colorWrap.title = 'Colour';
             const colorIn = document.createElement('input'); colorIn.type = 'color'; colorIn.value = color; colorIn.title = 'Colour'; colorIn.addEventListener('input', () => { color = colorIn.value; });
-            bar.appendChild(colorIn);
-            const sizeIn = document.createElement('input'); sizeIn.type = 'range'; sizeIn.min = '1'; sizeIn.max = '8'; sizeIn.value = String(size); sizeIn.title = 'Thickness / text size'; sizeIn.addEventListener('input', () => { size = +sizeIn.value; });
-            bar.appendChild(sizeIn);
-            bar.appendChild(el('div', 'tool-sep'));
+            colorWrap.style.setProperty('--sw', color); colorWrap.appendChild(colorIn);
+            const colorBox = el('div', 'ed-colorbox'); colorBox.appendChild(colorWrap); colorBox.appendChild(el('span', 'ed-size-name', 'Colour')); styleRow.appendChild(colorBox);
+            const sizeIn = document.createElement('input'); sizeIn.type = 'range'; sizeIn.min = '1'; sizeIn.max = '8'; sizeIn.value = String(size); sizeIn.title = 'Brush size (also text size)'; sizeIn.setAttribute('aria-label', 'Brush size'); sizeIn.addEventListener('input', () => { size = +sizeIn.value; });
+            const sizeWrap = el('div', 'ed-size');
+            sizeWrap.appendChild(el('span', 'ed-size-name', 'Brush size'));
+            const sizeDot = el('span', 'ed-size-dot'); const sizeDotWrap = el('span', 'ed-size-preview'); sizeDotWrap.appendChild(sizeDot);
+            const sizeVal = el('span', 'ed-size-val');
+            const syncSize = () => { const d = 4 + (+sizeIn.value) * 3; sizeDot.style.width = sizeDot.style.height = d + 'px'; sizeDot.style.background = '#fff'; sizeVal.textContent = sizeIn.value + ' / 8'; sizeIn.style.setProperty('--pct', ((+sizeIn.value - 1) / 7 * 100) + '%'); colorWrap.style.setProperty('--sw', colorIn.value); };
+            sizeIn.addEventListener('input', syncSize); colorIn.addEventListener('input', syncSize); syncSize();
+            sizeWrap.appendChild(sizeDotWrap); sizeWrap.appendChild(sizeIn); sizeWrap.appendChild(sizeVal);
+            styleRow.appendChild(sizeWrap);
+            const histRow = mkGroup('History');
             const undoBtn = toolBtn('↶ Undo', () => { if (!ops.length) return; redo.push(ops.pop()); rebuild(); paint(); refreshButtons(); });
             const redoBtn = toolBtn('↷ Redo', () => { if (!redo.length) return; ops.push(redo.pop()); rebuild(); paint(); refreshButtons(); });
             const clearBtn = toolBtn('Reset', () => { ops = []; redo = []; sel = null; rebuild(); paint(); refreshButtons(); }, 'tool-btn danger');
-            bar.appendChild(undoBtn); bar.appendChild(redoBtn); bar.appendChild(clearBtn);
+            histRow.appendChild(undoBtn); histRow.appendChild(redoBtn); histRow.appendChild(clearBtn);
             card.appendChild(bar);
             card.appendChild(stage);
 
@@ -5873,7 +5920,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 const out = await canvasToBlob(committed, 'image/jpeg', 0.92);
                 return new File([out], finalName(), { type: 'image/jpeg' });
             };
-            const actions = el('div', 'tool-bar');
+            const actions = el('div', 'tool-bar ed-actions');
             actions.appendChild(toolBtn(opts.replacePending ? '✔ Use this version' : '💬 Send to chat', async () => {
                 const f = await exportFile();
                 closeAll();
