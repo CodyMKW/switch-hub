@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.45.4] - 2026-12-19
+
+### Changed
+- **Redact & annotate** got a glow-up. The toolbar is now grouped into Tools, Style and History, the slider is clearly labelled "Brush size" with a live preview dot and a value, the colour picker is a big swatch, active tools glow, and the image sits on a checkerboard backdrop. Everything works exactly as before, and it looks good on phones too.
+
 ## [1.45.3] - 2026-12-19
 
 ### Changed
