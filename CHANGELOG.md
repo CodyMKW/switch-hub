@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.46.4] - 2026-12-19
+
+### Added
+- Three more games recognised in the database: SEGA AGES Sonic The Hedgehog, SEGA AGES Sonic The Hedgehog 2 and Stellar Blade Complete Edition.
+
 ## [1.46.3] - 2026-12-19
 
 ### Added
