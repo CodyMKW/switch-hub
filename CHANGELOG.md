@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.48.3] - 2026-12-20
+
+### Changed
+- The Dock tour's "The icon column" highlight now hugs just the icons instead of the whole empty column.
+
 ## [1.48.2] - 2026-12-20
 
 ### Fixed
