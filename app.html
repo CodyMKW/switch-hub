@@ -8850,9 +8850,9 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             items.forEach(m => { if (m.timeKnown && m.capturedAt) { const h = new Date(m.capturedAt).getHours(); if (h < 5) night++; else if (h >= 5 && h < 8) early++; } });
             const nGames = st.games.filter(([g]) => isRealGameName(g)).length;
             const nAlbums = Object.keys(albums).length, nFavs = Object.keys(favorites).filter(k => favorites[k]).length, nCaps = Object.keys(captions).filter(k => captions[k]).length;
-            const tiers = (id, icon, name, descFn, value, goals) => goals.map((g, i) => ({ id: id + g, icon: i === goals.length - 1 ? '👑' : icon, name: `${name}${goals.length > 1 ? ' ' + ['I', 'II', 'III', 'IV'][i] : ''}`, desc: descFn(g).replace('1 captures', '1 capture').replace('1 friends added', '1 friend added'), value, goal: g }));
+            const tiers = (id, icon, name, descFn, value, goals) => goals.map((g, i) => ({ id: id + g, icon: i === goals.length - 1 ? '👑' : icon, name: `${name}${goals.length > 1 ? ' ' + ['I', 'II', 'III', 'IV', 'V'][i] : ''}`, desc: descFn(g).replace('1 captures', '1 capture').replace('1 friends added', '1 friend added'), value, goal: g }));
             return [
-                ...tiers('cap', '📸', 'Shutterbug', g => `${g.toLocaleString()} captures`, st.total, [1, 100, 1000, 5000]),
+                ...tiers('cap', '📸', 'Shutterbug', g => `${g.toLocaleString()} captures`, st.total, [1, 100, 1000, 5000, 10000]),
                 ...tiers('game', '🎮', 'Variety pack', g => `Captures from ${g} different games`, nGames, [10, 25, 50]),
                 ...tiers('streak', '🔥', 'Daily habit', g => `Captured ${g} days in a row`, st.longestStreak, [3, 7, 30]),
                 ...tiers('day', '⚡', 'Marathon', g => `${g} captures in a single day`, perDayMax, [20, 50]),
@@ -8864,7 +8864,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 ...tiers('alb', '📁', 'Curator', g => `${g} albums`, nAlbums, [3]),
                 ...tiers('fav', '❤️', 'Heart eyes', g => `${g} favorites`, nFavs, [20]),
                 ...tiers('cap2', '💬', 'Storyteller', g => `${g} captions`, nCaps, [10]),
-                ...tiers('fr', '🤝', 'Squad', g => `${g} friends added`, friends.length, [1, 5]),
+                ...tiers('fr', '🤝', 'Squad', g => `${g} friends added`, friends.length, [1]),
             ];
         }
         function showMilestonesModal() {

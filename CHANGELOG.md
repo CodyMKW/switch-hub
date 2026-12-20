@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.47.1] - 2026-12-20
+
+### Changed
+- **Milestones:** "Squad II" (5 friends) is gone. In its place Shutterbug gets a new top tier, Shutterbug V, for 10,000 captures. "Squad I" is now just "Squad".
+
 ## [1.47.0] - 2026-12-20
 
 ### Added
