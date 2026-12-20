@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.47.0] - 2026-12-20
+
+### Added
+- **Richer Discord activity.** The card now shows which gallery view you're using ("Browsing my gallery · Polaroid view"), how many captures and games you have, "Late-night browsing" after midnight, your best capture streak when you hover the image, and how many unread chat messages are waiting while you chat. It also knows when you're watching your Year in Review video (while it's actually playing) or making it, when you're watching a Year in Review recap, looking at a game profile, helping identify a game, or Hub is sorting through a big folder. Still counts only: no game names, captions or messages. Switching off "Show other Hub activities" gives you the old, simpler card.
+
 ## [1.46.4] - 2026-12-19
 
 ### Added
