@@ -934,26 +934,6 @@
         .layout-dock .btn-icon-sm { background: var(--dk-soft); border: 1px solid var(--dk-line); }
 
         /* toolbar (sort + tools) and the session strip, both made out of the old sidebar parts */
-        .dk-toolbar { display: none; align-items: center; gap: 0.6rem 1rem; flex-wrap: wrap; padding: 0.75rem 1.5rem 0.2rem; flex-shrink: 0; }
-        .layout-dock .dk-toolbar { display: flex; }
-        .layout-dock .dk-toolbar:not(:has(> #dk-sort > #nav-filters:not(.hidden))) { display: none; }
-        .dk-sort, .dk-tools { display: contents; }
-        .layout-dock #nav-filters { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.15rem; padding: 0.22rem; border-radius: 9999px; background: var(--dk-soft); border: 1px solid var(--dk-line); }
-        .layout-dock #nav-filters.hidden { display: none; }
-        .layout-dock #nav-filters .nav-item { width: auto; padding: 0.4rem 0.9rem; border-radius: 9999px; border: 0; font-size: 0.78rem; font-weight: 600; text-align: center; grid-column: auto; overflow: visible; }
-        .layout-dock #nav-filters .nav-item[data-sort="all"] { grid-column: auto; }
-        .layout-dock #nav-filters .nav-item:hover { color: #fff; background: rgba(255,255,255,0.06); }
-        .layout-dock #nav-filters .nav-item.active { background: var(--dk-grad); color: #fff; box-shadow: 0 6px 18px -8px rgba(0,195,227,0.9); }
-        .layout-dock .dk-tools > .tool-grid, .layout-dock .dk-tools > #local-tools .tool-grid, .layout-dock .dk-tools > #local-tools .collapse-body { display: flex !important; flex-wrap: wrap; gap: 0.35rem; padding: 0; }
-        .layout-dock .dk-tools > #local-tools:not([style*="none"]) { display: flex !important; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
-        .layout-dock .dk-tools .nav-section-title { display: none; }
-        .layout-dock .dk-tools .collapse-body.collapsed { display: flex !important; }
-        .layout-dock .dk-tools .tool-chip { padding: 0.42rem 0.85rem; border-radius: 9999px; background: var(--dk-soft); border-color: var(--dk-line); color: var(--switch-text); font-size: 0.76rem; white-space: nowrap; }
-        .layout-dock .dk-tools .tool-chip:hover { background: rgba(255,255,255,0.12); }
-        .layout-dock .dk-tools #albums-list { flex-direction: row !important; flex-wrap: wrap; padding: 0 !important; gap: 0.3rem !important; max-height: none; overflow: visible; }
-        .layout-dock .dk-tools .album-row { background: rgba(155,123,255,0.14); border: 1px solid rgba(155,123,255,0.35); border-radius: 9999px; padding: 0 0.45rem 0 0.2rem; }
-        .layout-dock .dk-tools .album-row .nav-item { width: auto; padding: 0.3rem 0.6rem; border: 0; border-radius: 9999px; font-size: 0.74rem; color: var(--switch-text); }
-        .layout-dock .dk-tools .album-row .nav-item.active { background: rgba(155,123,255,0.4); }
 
         .dk-peer { display: none; position: relative; flex-shrink: 0; }
         .layout-dock .dk-peer { display: block; }
@@ -1081,9 +1061,6 @@
         .layout-dock .top-bar::after { content: ''; position: absolute; left: 1.5rem; right: 1.5rem; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16) 20%, rgba(255,255,255,0.16) 80%, transparent); }
         .layout-dock .top-bar-title { background: linear-gradient(90deg, #fff 55%, #b9c4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
         .layout-dock #clock { background: linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03)); letter-spacing: 0.02em; }
-        .layout-dock #nav-filters { box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); }
-        .layout-dock .dk-tools .tool-chip { background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03)); transition: transform 0.15s, background 0.15s, border-color 0.15s, box-shadow 0.15s; }
-        .layout-dock .dk-tools .tool-chip:hover { transform: translateY(-1px); border-color: rgba(47,212,240,0.55); box-shadow: 0 8px 20px -10px rgba(0,195,227,0.7); }
         .layout-dock .type-filter-btn { transition: 0.15s; }
         .layout-dock .type-filter-btn:hover { border-color: rgba(47,212,240,0.55); }
         /* gallery and chat details */
@@ -1142,10 +1119,6 @@
             .layout-dock #gallery-search-wrap .search-bar-wrap { width: 100%; }
             .layout-dock .search-input { width: 100%; flex: 1; min-width: 0; }
             .layout-dock #clock { display: none; }
-            .layout-dock .dk-toolbar { flex-wrap: nowrap; overflow-x: auto; padding: 0.6rem 1rem 0.2rem; scrollbar-width: none; }
-            .layout-dock .dk-toolbar::-webkit-scrollbar { display: none; }
-            .layout-dock #nav-filters, .layout-dock .dk-tools > #local-tools:not([style*="none"]) { flex-wrap: nowrap; flex-shrink: 0; }
-            .layout-dock .dk-tools > .tool-grid, .layout-dock .dk-tools > #local-tools .tool-grid, .layout-dock .dk-tools > #local-tools .collapse-body { flex-wrap: nowrap; }
             .layout-dock #peer-activity-box { margin: 0.5rem 0.8rem 0.1rem; padding: 0.5rem 0.7rem; }
             .layout-dock #peer-activity-box > p:first-child, .layout-dock #peer-activity-box > label { display: none !important; }
             .layout-dock #peer-activity-text { flex: 1 0 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1159,6 +1132,85 @@
             .layout-dock .composer-area { padding: 0.4rem 0.8rem 0.8rem; }
             .layout-dock .select-bar { bottom: 6.5rem; }
             .layout-dock .modal-card { width: min(440px, 94vw); }
+        }
+        /* ===== Dock, Switch 2 style: no big panel, a column of big icons, a calm five-across grid, a footer with button hints ===== */
+        .layout-dock .main-area { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding-left: 4.9rem; animation: none; }
+        .layout-dock .main-area::before, .layout-dock .main-area::after { display: none; }
+        @media (min-width: 861px) { .layout-dock .top-bar { height: 4.6rem; padding: 0 0.4rem 0 0; margin-right: 0.8rem; } }
+        .layout-dock .top-bar::after { left: 0; right: 0; background: rgba(255,255,255,0.13); }
+        @media (min-width: 861px) { .layout-dock .settings-btn-container { display: none; } }
+        .layout-dock .top-bar-title { font-family: var(--dk-display); font-size: 1.5rem; font-weight: 500; letter-spacing: 0; background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #eef1ff; display: flex; align-items: center; gap: 0.6rem; }
+        .layout-dock .top-bar-title::before { content: ''; width: 1.5rem; height: 1.5rem; flex: none; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eef1ff' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2.5'/%3E%3Cpath d='M6 16l4-5 3 3.5 2-2.5 3 4' stroke-linecap='round'/%3E%3C/svg%3E"); }
+        .layout-dock .view-indicator { display: none; }
+        .layout-dock .top-bar-status { font-size: 0.8rem; color: #7f88a8; }
+        .layout-dock #clock { background: none; border: 0; padding: 0; font-size: 1rem; font-weight: 500 !important; color: #aab3d6 !important; letter-spacing: 0; margin-left: 0.4rem; }
+        .dk-meta { display: none; align-items: center; gap: 0.7rem; margin: 0 1rem 0 0.6rem; font-size: 0.95rem; color: #b4bcd8; white-space: nowrap; }
+        .layout-dock .dk-meta { display: flex; }
+        .dk-meta i { width: 1px; height: 1.05rem; background: rgba(255,255,255,0.28); display: inline-block; }
+        .layout-dock .top-bar-left { margin-right: auto; }
+        .layout-dock .gallery-container { padding: 1.2rem 0.4rem 1.2rem 0; }
+        .layout-dock .media-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.9rem; }
+        .layout-dock .media-item { border-radius: 0.45rem; background: #151a30; box-shadow: 0 1px 2px rgba(0,0,0,0.6), 0 10px 20px -10px rgba(0,0,0,0.85); transition: box-shadow 0.15s; }
+        .layout-dock .media-item:hover { transform: none; box-shadow: 0 0 0 2px rgba(255,255,255,0.35), 0 14px 26px -10px rgba(0,0,0,0.9); }
+        .layout-dock .media-item[data-accent], .layout-dock .media-item[data-accent]:hover { box-shadow: 0 1px 2px rgba(0,0,0,0.6), 0 10px 20px -10px rgba(0,0,0,0.85); }
+        .layout-dock .media-item.dk-cur, .layout-dock .media-item.dk-cur:hover { box-shadow: 0 0 0 3px #0b0d17, 0 0 24px 5px rgba(130,140,255,0.55); z-index: 12; }
+        .layout-dock .media-item.dk-cur::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 3px; background: linear-gradient(135deg, #2ec5ff 0%, #8d7bff 55%, #ff7ac8 100%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+        .layout-dock .thumbnail-icon-wrapper { display: none; }
+        .layout-dock .media-badge:not(.mb-video) { display: none; }
+        .layout-dock .media-badge.mb-video { opacity: 1; top: auto; right: 0.4rem; bottom: 0.35rem; background: rgba(12,14,24,0.82); color: #fff; font-size: 0.68rem; padding: 0.1rem 0.45rem; border-radius: 0.25rem; -webkit-backdrop-filter: none; backdrop-filter: none; letter-spacing: 0.03em; }
+        .layout-dock .media-badge.mb-video::before { content: '▶ '; font-size: 0.55rem; vertical-align: 1px; }
+        /* icon column */
+        .dk-icons { display: none; }
+        .layout-dock .dk-icons { display: flex; position: absolute; left: 0.8rem; top: 5.5rem; bottom: 0.9rem; width: 3.4rem; flex-direction: column; align-items: center; gap: 0.5rem; z-index: 6; }
+        .dk-icons button { width: 3rem; height: 3rem; border-radius: 0.95rem; border: 0; background: transparent; color: #eef1ff; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; transition: background 0.15s; flex: none; }
+        .dk-icons button svg { width: 1.65rem; height: 1.65rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+        .dk-icons button:hover { background: rgba(255,255,255,0.09); }
+        .dk-icons button.on { background: rgba(255,255,255,0.12); box-shadow: inset 0 0 0 2px #eef1ff; }
+        .dk-icons button.off { display: none; }
+        .dk-icons .dk-spacer { flex: 1; }
+        .dk-icons .dk-tip { position: absolute; left: 3.5rem; top: 50%; transform: translateY(-50%); background: rgba(8,10,18,0.95); border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 0.72rem; padding: 0.25rem 0.55rem; border-radius: 0.45rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.12s; z-index: 20; }
+        .dk-icons button:hover .dk-tip { opacity: 1; }
+        .dk-pop { position: absolute; left: 4.9rem; top: 5.5rem; z-index: 80; width: min(25rem, calc(100% - 6rem)); max-height: calc(100% - 7rem); overflow: auto; background: #11142a; border: 1px solid rgba(255,255,255,0.14); border-radius: 1.1rem; box-shadow: 0 24px 60px -16px rgba(0,0,0,0.85); padding: 0.55rem; display: none; }
+        .dk-pop.open { display: block; }
+        .dk-pop .nav-container { display: flex; flex-direction: column; gap: 0.15rem; padding: 0; }
+        .dk-pop #nav-filters.hidden { display: none; }
+        .dk-pop .nav-item { width: 100%; text-align: left; padding: 0.55rem 0.85rem; border: 0; border-radius: 0.65rem; background: transparent; color: var(--switch-text); font-size: 0.86rem; }
+        .dk-pop .nav-item:hover { background: rgba(255,255,255,0.08); }
+        .dk-pop .nav-item.active { background: rgba(255,255,255,0.14); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.7); }
+        .dk-pop .nav-section-title { display: flex; padding: 0.4rem 0.6rem 0.2rem; color: #7f88a8; }
+        .dk-pop .collapse-body { display: block !important; }
+        .dk-pop .tool-grid { display: flex !important; flex-wrap: wrap; gap: 0.35rem; padding: 0.2rem 0.3rem 0.5rem; }
+        .dk-pop .tool-chip { padding: 0.45rem 0.85rem; border-radius: 9999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--switch-text); font-size: 0.78rem; white-space: nowrap; width: auto; }
+        .dk-pop .tool-chip:hover { background: rgba(255,255,255,0.13); }
+        .dk-pop #albums-list { padding: 0.1rem 0.3rem 0.4rem !important; }
+        .dk-pop .album-row { background: rgba(155,123,255,0.14); border: 1px solid rgba(155,123,255,0.35); border-radius: 0.7rem; }
+        .dk-pop .dk-opt { display: block; width: 100%; text-align: left; padding: 0.55rem 0.85rem; border: 0; border-radius: 0.65rem; background: transparent; color: var(--switch-text); font-size: 0.86rem; cursor: pointer; }
+        .dk-pop .dk-opt:hover { background: rgba(255,255,255,0.08); }
+        .dk-pop .dk-opt.active { background: rgba(255,255,255,0.14); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.7); }
+        /* footer with the button hints */
+        .dk-foot { display: none; }
+        .layout-dock .dk-foot { display: flex; flex: none; height: 3.1rem; align-items: center; justify-content: space-between; margin: 0 0.8rem 0 0; border-top: 1px solid rgba(255,255,255,0.13); }
+        .layout-dock .dk-foot.off { display: none; }
+        .dk-foot .dk-joy { display: flex; align-items: center; gap: 0.5rem; }
+        .dk-foot .dk-dots { display: flex; flex-direction: column; gap: 3px; }
+        .dk-foot .dk-dots i { width: 5px; height: 5px; background: #4a5068; display: block; }
+        .dk-foot .dk-dots i.g { background: #3ddc84; box-shadow: 0 0 6px rgba(61,220,132,0.8); }
+        .dk-foot .dk-joy svg { width: 2.3rem; height: 1.65rem; }
+        .dk-foot .dk-hints { display: flex; gap: 1.6rem; }
+        .dk-foot .dk-hint { display: flex; align-items: center; gap: 0.5rem; font: inherit; font-size: 0.95rem; color: #eef1ff; cursor: pointer; background: none; border: 0; }
+        .dk-foot .dk-hint b { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #eef1ff; color: #0b0d17; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; }
+        .layout-dock #net-banner { bottom: 3.9rem; }
+        @media (max-width: 1180px) { .layout-dock .dk-meta { display: none; } }
+        @media (max-width: 860px) {
+            .layout-dock .main-area { padding-left: 0; }
+            .layout-dock .top-bar { margin-right: 0; }
+            .layout-dock .dk-icons { position: static; flex-direction: row; width: auto; height: auto; padding: 0.4rem 0.8rem 0; overflow-x: auto; gap: 0.3rem; justify-content: flex-start; }
+            .dk-icons .dk-spacer, .dk-icons .dk-tip { display: none; }
+            .dk-pop { position: fixed; left: 0.6rem; right: 0.6rem; top: auto; bottom: 5.8rem; width: auto; max-height: 55vh; }
+            .layout-dock .dk-foot { display: none; }
+            .layout-dock .gallery-container { padding: 0.8rem 0.6rem 6rem; }
+            .layout-dock .media-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.6rem; }
+            .layout-dock .top-bar-title { font-size: 1.2rem; }
         }
         /* Dock: game colours get a tinted header, a glowing bar and a soft coloured ring on that game's tiles */
         .layout-dock .group-header[data-accent] { background: linear-gradient(90deg, color-mix(in srgb, var(--game-accent) 20%, rgba(16,19,36,0.94)), rgba(16,19,36,0.8) 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--game-accent) 38%, transparent), 0 10px 30px -18px var(--game-accent); }
@@ -1525,7 +1577,7 @@
                 <label class="input-label cyan">Layout</label>
                 <div class="layout-picker" id="layout-picker">
                     <button type="button" class="layout-opt" data-layout="classic"><span class="lo-prev lo-classic"><i></i><i></i><i></i><i></i><i></i></span><b>Classic</b><small>Sidebar on the left. The original look.</small></button>
-                    <button type="button" class="layout-opt" data-layout="dock"><span class="lo-prev lo-dock"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Dock</b><small>Friends rail, toolbar on top, a floating glass look. Works on phones too.</small></button>
+                    <button type="button" class="layout-opt" data-layout="dock"><span class="lo-prev lo-dock"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Dock</b><small>Inspired by the Switch 2 album: friends rail, a column of big icons, a calm grid and button hints. Works on phones too.</small></button>
                 </div>
             </div>
 
@@ -5564,7 +5616,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
             { const cap = describeCaptured(media); if (cap) container.title = cap; }
             const badge = document.createElement('div');
-            badge.className = 'media-badge';
+            badge.className = 'media-badge' + (media.type === 'video' ? ' mb-video' : '');
             badge.textContent = media.type === 'video' ? 'MP4' : 'JPG';
             container.appendChild(badge);
 
@@ -10864,6 +10916,111 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (r.getAttribute('title') !== t) { r.setAttribute('title', t); if (!dockState.titled.includes(r)) dockState.titled.push(r); }
             });
         }
+        // ---- Dock, Switch 2 style: icon column, pop-overs, header numbers, footer with button hints ----
+        const dkSw2 = { cur: null, timer: null, keyH: null, docH: null, sideH: null, hov: null };
+        const DK_ICONS = {
+            tools: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
+            select: '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="14" height="14" rx="2"/><path d="M8 3h11a2 2 0 012 2v11"/><path d="M8 13l3 3 5-6"/></svg>',
+            filter: '<svg viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg>',
+            sort: '<svg viewBox="0 0 24 24"><path d="M8 20V5M4.5 8.5L8 5l3.5 3.5M16 4v15M12.5 15.5L16 19l3.5-3.5"/></svg>',
+            stats: '<svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>',
+            settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>'
+        };
+        function dkItems() { return [...document.querySelectorAll('#media-grid .media-item')].filter(e => e.offsetParent !== null); }
+        function dkSetCur(node, scroll) {
+            if (dkSw2.cur) dkSw2.cur.classList.remove('dk-cur');
+            dkSw2.cur = node || null;
+            if (node) { node.classList.add('dk-cur'); if (scroll) node.scrollIntoView({ block: 'nearest' }); }
+        }
+        function dkClosePops() { document.querySelectorAll('.dk-pop.open').forEach(p => p.classList.remove('open')); document.querySelectorAll('.dk-icons button.on').forEach(b => b.classList.remove('on')); }
+        function dkUpdate() {
+            const meta = document.getElementById('dk-meta'); if (!meta) return;
+            const act = document.querySelector('#nav-filters .nav-item.active');
+            const tf = document.querySelector('.type-filter-btn.active');
+            const fav = document.getElementById('btn-filter-favorites');
+            const typeLbl = fav && fav.classList.contains('active') ? 'Favorites' : tf && tf.dataset.type === 'image' ? 'Photos' : tf && tf.dataset.type === 'video' ? 'Videos' : 'All';
+            const n = dkItems().length;
+            const a = document.createElement('span'); a.textContent = act ? act.textContent.trim() : 'All Media';
+            const b = document.createElement('span'); b.textContent = `${typeLbl} (${n.toLocaleString()})`;
+            meta.replaceChildren(a, document.createElement('i'), b);
+            const gal = !document.getElementById('gallery-search-wrap').classList.contains('hidden'), have = allMediaFiles.length > 0;
+            meta.style.display = gal ? '' : 'none';
+            const set = (id, off) => { const x = document.getElementById(id); if (x) x.classList.toggle('off', off); };
+            set('dk-b-tools', false); set('dk-b-select', !have || !gal); set('dk-b-filter', !have || !gal); set('dk-b-sort', !have || !gal); set('dk-b-stats', !have);
+            const foot = document.getElementById('dk-foot'); if (foot) foot.classList.toggle('off', !gal);
+            const live = !!(typeof activeConnection !== 'undefined' && activeConnection && activeConnection.open);
+            document.querySelectorAll('#dk-dots i').forEach((d, i) => d.classList.toggle('g', live ? true : i === 0));
+            const selBtn = document.getElementById('dk-b-select'); if (selBtn) selBtn.classList.toggle('on', document.body.classList.contains('select-mode'));
+            if (dkSw2.cur && !dkSw2.cur.isConnected) dkSetCur(null);
+            const filt = document.getElementById('dk-pop-filter');
+            if (filt) filt.querySelectorAll('.dk-opt').forEach(o => o.classList.toggle('active', o.dataset.v === (typeLbl === 'Photos' ? 'image' : typeLbl === 'Videos' ? 'video' : typeLbl === 'Favorites' ? 'fav' : 'all')));
+        }
+        function dockSw2Build(main, top, peer) {
+            const created = dockState.created;
+            const meta = document.createElement('div'); meta.className = 'dk-meta'; meta.id = 'dk-meta';
+            top.insertBefore(meta, document.getElementById('clock')); created.push(meta);
+            const col = document.createElement('div'); col.className = 'dk-icons'; col.id = 'dk-icons'; top.insertAdjacentElement('afterend', col); created.push(col);
+            const mkPop = (id) => { const p = document.createElement('div'); p.className = 'dk-pop'; p.id = id; main.appendChild(p); created.push(p); return p; };
+            const popSort = mkPop('dk-pop-sort'), popFilter = mkPop('dk-pop-filter'), popTools = mkPop('dk-pop-tools');
+            dockMove(document.getElementById('nav-filters'), popSort);
+            dockMove(document.getElementById('discover-title'), popTools);
+            dockMove(document.getElementById('discover-buttons'), popTools);
+            dockMove(document.getElementById('local-tools'), popTools);
+            [['all', 'All'], ['image', '📷 Photos'], ['video', '🎬 Videos'], ['fav', '❤️ Favorites']].forEach(([v, label]) => {
+                const o = document.createElement('button'); o.type = 'button'; o.className = 'dk-opt'; o.dataset.v = v; o.textContent = label;
+                o.addEventListener('click', () => {
+                    const target = v === 'fav' ? document.getElementById('btn-filter-favorites') : document.querySelector(`.type-filter-btn[data-type="${v}"]`);
+                    const fav = document.getElementById('btn-filter-favorites');
+                    if (v !== 'fav' && fav && fav.classList.contains('active')) fav.click();   // switch favourites off first
+                    if (target && !(v !== 'fav' && target.classList.contains('active'))) target.click();
+                    setTimeout(() => { dkClosePops(); dkUpdate(); }, 60);
+                });
+                popFilter.appendChild(o);
+            });
+            const mk = (id, icon, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.setAttribute('aria-label', label); b.innerHTML = DK_ICONS[icon] + `<span class="dk-tip">${label}</span>`; b.addEventListener('click', fn); col.appendChild(b); return b; };
+            const toggle = (pop, btn) => { const was = pop.classList.contains('open'); dkClosePops(); if (!was) { pop.classList.add('open'); btn.classList.add('on'); } };
+            const bTools = mk('dk-b-tools', 'tools', 'Discover and tools', () => toggle(popTools, bTools));
+            mk('dk-b-select', 'select', 'Select', () => { dkClosePops(); const x = document.getElementById('btn-select-mode'); if (x) x.click(); });
+            const bFilter = mk('dk-b-filter', 'filter', 'Show photos, videos or favorites', () => toggle(popFilter, bFilter));
+            const bSort = mk('dk-b-sort', 'sort', 'Sort', () => toggle(popSort, bSort));
+            mk('dk-b-stats', 'stats', 'Stats and Year in Review', () => { dkClosePops(); const x = document.getElementById('btn-stats'); if (x) x.click(); });
+            col.appendChild(Object.assign(document.createElement('div'), { className: 'dk-spacer' }));
+            mk('dk-b-settings', 'settings', 'Settings', () => { dkClosePops(); const x = document.getElementById('btn-open-settings'); if (x) x.click(); });
+            popSort.addEventListener('click', e => { if (e.target.closest('.nav-item')) setTimeout(() => { dkClosePops(); dkUpdate(); }, 60); });
+            popTools.addEventListener('click', e => { if (e.target.closest('button')) setTimeout(dkClosePops, 60); });
+            document.addEventListener('mousedown', dkSw2.docH = (e) => { if (!e.target.closest('.dk-pop, .dk-icons')) dkClosePops(); });
+            // footer with the button hints
+            const foot = document.createElement('div'); foot.className = 'dk-foot'; foot.id = 'dk-foot'; created.push(foot);
+            foot.innerHTML = '<div class="dk-joy"><span class="dk-dots" id="dk-dots"><i class="g"></i><i></i><i></i></span><svg viewBox="0 0 38 27"><rect x="1" y="1" width="16" height="25" rx="7" fill="#eef1ff"/><rect x="21" y="1" width="16" height="25" rx="7" fill="#eef1ff"/><circle cx="9" cy="8" r="2.2" fill="#0b0d17"/><circle cx="29" cy="19" r="2.2" fill="#0b0d17"/></svg></div><div class="dk-hints"><button type="button" class="dk-hint" id="dk-hint-b"><b>B</b>Back</button><button type="button" class="dk-hint" id="dk-hint-a"><b>A</b>Open</button></div>';
+            main.appendChild(foot);
+            foot.querySelector('#dk-hint-b').addEventListener('click', () => { if (document.querySelector('.dk-pop.open')) dkClosePops(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+            foot.querySelector('#dk-hint-a').addEventListener('click', () => { const c = dkSw2.cur && dkSw2.cur.isConnected ? dkSw2.cur : dkItems()[0]; if (c) c.click(); });
+            // keyboard: arrows move the glowing tile, Enter opens it
+            document.addEventListener('keydown', dkSw2.keyH = (e) => {
+                if (!document.body.classList.contains('layout-dock') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+                if (/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable)) return;
+                if (overlayOpen() || document.querySelector('#lightbox:not(.hidden)') || document.querySelector('.dk-pop.open')) return;
+                const k = e.key; if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter'].includes(k)) return;
+                const items = dkItems(); if (!items.length) return;
+                const i = dkSw2.cur ? items.indexOf(dkSw2.cur) : -1;
+                if (k === 'Enter') { if (i >= 0) { e.preventDefault(); items[i].click(); } return; }
+                e.preventDefault();
+                if (i < 0) { dkSetCur(items[0], true); return; }
+                const t0 = items[0].offsetTop; let cols = 0; while (cols < items.length && items[cols].offsetTop === t0) cols++; cols = Math.max(1, cols);
+                const t = k === 'ArrowLeft' ? i - 1 : k === 'ArrowRight' ? i + 1 : k === 'ArrowUp' ? i - cols : i + cols;
+                if (t >= 0 && t < items.length) dkSetCur(items[t], true);
+            }, true);
+            const grid = document.getElementById('media-grid');
+            grid.addEventListener('mouseover', dkSw2.hov = (e) => { const it = e.target.closest('.media-item'); if (it && it !== dkSw2.cur) dkSetCur(it, false); });
+            dkSw2.timer = setInterval(dkUpdate, 700); dkUpdate();
+        }
+        function dockSw2Teardown() {
+            clearInterval(dkSw2.timer); dkSw2.timer = null;
+            if (dkSw2.keyH) { document.removeEventListener('keydown', dkSw2.keyH, true); dkSw2.keyH = null; }
+            if (dkSw2.docH) { document.removeEventListener('mousedown', dkSw2.docH); dkSw2.docH = null; }
+            const grid = document.getElementById('media-grid'); if (grid && dkSw2.hov) { grid.removeEventListener('mouseover', dkSw2.hov); dkSw2.hov = null; }
+            if (dkSw2.cur) { dkSw2.cur.classList.remove('dk-cur'); dkSw2.cur = null; }
+        }
         function dockBuild() {
             if (dockState.built) return;
             if (!dockState.font) {
@@ -10871,17 +11028,11 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap'; document.head.appendChild(l); } catch (e) {}
             }
             const main = document.querySelector('.main-area'), top = document.getElementById('top-bar');
-            const bar = document.createElement('div'); bar.className = 'dk-toolbar'; bar.id = 'dk-toolbar';
-            const sort = document.createElement('div'); sort.className = 'dk-sort'; sort.id = 'dk-sort';
-            const tools = document.createElement('div'); tools.className = 'dk-tools'; tools.id = 'dk-tools';
-            bar.appendChild(sort); bar.appendChild(tools);
             const peer = document.createElement('div'); peer.className = 'dk-peer'; peer.id = 'dk-peer';
-            top.insertAdjacentElement('afterend', bar); bar.insertAdjacentElement('afterend', peer);
-            dockState.created = [bar, peer];
-            dockMove(document.getElementById('nav-filters'), sort);
-            dockMove(document.getElementById('discover-buttons'), tools);
-            dockMove(document.getElementById('local-tools'), tools);
+            top.insertAdjacentElement('afterend', peer);
+            dockState.created = [peer];
             dockMove(document.getElementById('peer-activity-box'), peer);
+            dockSw2Build(main, top, peer);
             // tooltips for the icon-only controls in the rail
             dockSetTitle(document.getElementById('my-profile-card'), 'Your profile and settings');
             dockSetTitle(document.getElementById('btn-select-folder'), 'Load your SD card folder');
@@ -10909,6 +11060,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         function dockTeardown() {
             if (!dockState.built) return;
+            dockSw2Teardown();
             if (dockState.obs) { dockState.obs.disconnect(); dockState.obs = null; }
             if (dockState.arrows) { window.removeEventListener('resize', dockState.arrows); dockState.arrows = null; }
             dockState.moved.reverse().forEach(({ node, ph }) => { if (ph.parentNode) { ph.parentNode.insertBefore(node, ph); ph.remove(); } });

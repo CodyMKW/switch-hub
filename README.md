@@ -43,10 +43,10 @@
 
 ## Two layouts
 
-Hub opens in the **Classic** layout (sidebar on the left). If you'd like something different, open **Settings → Layout** and switch to **Dock**: a slim friends rail, a toolbar for sorting and tools, a session strip for watch together and games, and a softer glass look. It's the same app with every feature intact, it works on phones, and you can switch back any time. Your choice is remembered in your browser.
+Hub opens in the **Classic** layout (sidebar on the left). If you'd like something different, open **Settings → Layout** and switch to **Dock**, a dark layout inspired by the Nintendo Switch 2 album screen: a slim friends rail, a column of big icons (tools, select, filter, sort, stats), a calm five-across grid with a glowing highlight you can move with the arrow keys, and B / A button hints along the bottom. Chat keeps its session strip for watch together and games. It's the same app with every feature intact, it works on phones, and you can switch back any time. Your choice is remembered in your browser.
 
 <p align="center">
-  <img src="docs/screenshots/dock-gallery.png" alt="The Dock layout: friends rail on the left, sort and tool pills along the top, gallery below" width="100%">
+  <img src="docs/screenshots/dock-gallery.png" alt="The Dock layout: friends rail on the left, a column of icons, and the gallery with button hints below" width="100%">
 </p>
 
 <table>
@@ -115,7 +115,7 @@ First time here? A short tour walks you through the sidebar. You can replay it a
 
 - **Install it** as an app from the sidebar if your browser offers it. The shell works offline, so you can browse a locally loaded SD card without a connection.
 - **Discord activity.** Optionally show what you're up to in Hub on your Discord profile: browsing (with your gallery view and capture count), chatting, playing a game together, taking the tour, watching a Year in Review. It never shows game names, captions or messages. It's off until you connect Discord in Settings.
-- **Two layouts.** Classic, or the optional Dock layout with a friends rail, a toolbar and a mobile-friendly bottom bar (Settings → Layout). In Dock, right-click (or press and hold) a friend in the rail to remove them.
+- **Two layouts.** Classic, or the optional Dock layout with a friends rail, a Switch 2 style icon column, arrow-key navigation and a mobile-friendly bottom bar (Settings → Layout). In Dock, right-click (or press and hold) a friend in the rail to remove them.
 - **Picture avatars.** Pick a character picture as your avatar (Settings → Avatar); friends see it too. The pictures live in the `Avatars/` folder, so adding more is just dropping in a 256×256 WebP and listing it in `AVATAR_IMAGES`.
 - **Notifications and sound** for new messages, if you want them.
 

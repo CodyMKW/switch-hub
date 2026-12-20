@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.48.0] - 2026-12-20
+
+### Changed
+- **Dock layout got a Switch 2 album makeover.** The big glass panel is gone. In its place: a column of large icons next to your friends rail (Tools, Select, Filter, Sort, Stats, Settings), a thin header that shows the sort and count ("By Game | All (26)") plus the clock, a calmer five-across grid with small rounded tiles, a clip tag on videos, and a footer with Joy-Con status dots and B Back / A Open hints. Arrow keys now move a glowing highlight around the grid and Enter opens it; the B and A hints work as buttons too. On phones the icons become a row under the header. Everything still works the same; the sort list and tools just live in pop-overs behind their icons.
+
 ## [1.47.3] - 2026-12-20
 
 ### Changed
