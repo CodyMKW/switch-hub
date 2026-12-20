@@ -7597,9 +7597,15 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             { target: '#btn-copy-invite-link', pad: 8, title: 'Add a friend', text: 'Copy your invite link and send it to a friend. When they open it, you\'re connected and added to each other\'s friends list. Your link stays the same, so it keeps working.' },
             { target: '#friend-list', pad: 4, title: 'Your friends', text: 'Click a friend to connect. Once you\'re connected you can browse their gallery, chat, and see what they\'re playing. Both of you need the tab open to connect.' },
             { title: 'When you\'re connected', text: 'A Peer Activity box appears in the sidebar with Watch together, a shared Session album and 🎮 Games (Guess the game, Guess the date and Best shot vote). Chats also show a shots strip when a friend is playing a game you have captures of.' },
-            { target: '#btn-open-settings', pad: 6, title: 'Settings', text: 'Notifications, sounds, thumbnail size, Discord presence and the Now Playing extras all live here. You can replay this tour from there any time.' },
+            { dockOnly: true, target: '#dk-icons', pad: 6, title: 'The icon column', text: 'Tools (random shot, puzzles, memory, Quick jump), Select, Filter, Sort and Stats all live in this column and open as little pop-overs. Once your captures are loaded, the arrow keys move a glowing highlight around the grid and Enter opens it, just like on the Switch.' },
+            { dockTarget: '#dk-b-settings', target: '#btn-open-settings', pad: 6, title: 'Settings', text: 'Notifications, sounds, thumbnail size, Discord presence and the Now Playing extras all live here. You can replay this tour from there any time.' },
             { title: 'You\'re all set 🎉', text: 'Load your SD card or send an invite link to get going. Have fun!' }
         ];
+        // Dock has its own bits (the icon column, and Settings lives in that column), so the tour adapts to the layout
+        function tourSteps() {
+            const dock = layoutName === 'dock';
+            return TOUR_STEPS.filter(x => !x.dockOnly || dock).map(x => dock && x.dockTarget ? Object.assign({}, x, { target: x.dockTarget }) : x);
+        }
         let tourState = null;
         function startTour() {
             if (tourState) return;
@@ -7633,22 +7639,22 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         function tourShow(i) {
             if (!tourState) return;
             if (i < 0) i = 0;
-            if (i >= TOUR_STEPS.length) { endTour(); return; }
-            tourState.i = i; const s = TOUR_STEPS[i], card = tourState.card;
+            if (i >= tourSteps().length) { endTour(); return; }
+            const steps = tourSteps(); tourState.i = i; const s = steps[i], card = tourState.card;
             card.innerHTML = '';
             card.appendChild(el('div', 'tour-title', s.title)); card.appendChild(el('div', 'tour-text', layoutName === 'dock' ? s.text.replace('appears in the sidebar', 'appears under the top bar') : s.text));
-            const dots = el('div', 'tour-dots'); TOUR_STEPS.forEach((_, k) => dots.appendChild(el('i', k === i ? 'on' : ''))); card.appendChild(dots);
+            const dots = el('div', 'tour-dots'); tourSteps().forEach((_, k) => dots.appendChild(el('i', k === i ? 'on' : ''))); card.appendChild(dots);
             const bar = el('div', 'tour-bar');
-            const skip = el('button', 'tour-skip', i === TOUR_STEPS.length - 1 ? '' : 'Skip tour'); skip.type = 'button'; skip.addEventListener('click', endTour); if (i < TOUR_STEPS.length - 1) bar.appendChild(skip);
+            const skip = el('button', 'tour-skip', i === tourSteps().length - 1 ? '' : 'Skip tour'); skip.type = 'button'; skip.addEventListener('click', endTour); if (i < tourSteps().length - 1) bar.appendChild(skip);
             const right = el('div', 'tour-btns');
             if (i > 0) { const b = el('button', 'tour-back', 'Back'); b.type = 'button'; b.addEventListener('click', () => tourShow(i - 1)); right.appendChild(b); }
-            const nx = el('button', 'tour-next', i === TOUR_STEPS.length - 1 ? 'Done' : 'Next'); nx.type = 'button'; nx.addEventListener('click', () => tourShow(i + 1)); right.appendChild(nx);
+            const nx = el('button', 'tour-next', i === tourSteps().length - 1 ? 'Done' : 'Next'); nx.type = 'button'; nx.addEventListener('click', () => tourShow(i + 1)); right.appendChild(nx);
             bar.appendChild(right); card.appendChild(bar);
             tourPlace(); nx.focus(); try { dhSchedule(); } catch (e) {}
         }
         function tourPlace() {
             if (!tourState) return;
-            const { hole, dim, card } = tourState, s = TOUR_STEPS[tourState.i], r = tourTargetRect(s);
+            const { hole, dim, card } = tourState, s = tourSteps()[tourState.i], r = tourTargetRect(s);
             const pad = s.pad == null ? 6 : s.pad, margin = 14, cw = Math.min(340, innerWidth - 24);
             card.style.width = cw + 'px';
             if (!r) {
@@ -10783,7 +10789,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const make = (details, state, key) => ({ key, activity: { name: DH_ACTIVITY_NAME, type: DH_ACTIVITY_TYPE, application_id: DISCORD_APP_ID, details, state, assets: Object.assign({ large_text: DH_ACTIVITY_NAME }, art) } });
             if (more) {
                 // What you're doing in Hub itself. Never includes game names, captions or message text.
-                if (typeof tourState !== 'undefined' && tourState) return make('Taking the welcome tour', `Step ${tourState.i + 1} of ${TOUR_STEPS.length}`, 'tour');
+                if (typeof tourState !== 'undefined' && tourState) return make('Taking the welcome tour', `Step ${tourState.i + 1} of ${tourSteps().length}`, 'tour');
                 if (typeof loadingState !== 'undefined' && loadingState && !loadingState.classList.contains('hidden')) {
                     const n = parseInt(String(loadingCount.textContent).replace(/\D/g, ''), 10) || 0;
                     return make('Sorting through captures', n ? n.toLocaleString() + ' files found so far' : 'in Switch Hub', 'loading');

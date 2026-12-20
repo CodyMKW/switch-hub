@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.48.2] - 2026-12-20
+
+### Fixed
+- **Welcome tour in the Dock layout.** The Settings step now points at the gear in the new icon column (the old one in the friends rail is gone), and Dock gets an extra "The icon column" step explaining the pop-overs and arrow-key navigation. Classic's tour is unchanged.
+
 ## [1.48.1] - 2026-12-20
 
 ### Added
