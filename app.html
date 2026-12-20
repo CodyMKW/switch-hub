@@ -10679,6 +10679,19 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             return key.slice(0, 100);
         }
 
+        // Library numbers for the Discord card (counts only, never names). Cached per list because computeStats walks every file.
+        let _dhLib = { ref: null, len: -1, streak: 0, games: 0 };
+        function dhLibStats(list) {
+            if (_dhLib.ref === list && _dhLib.len === list.length) return _dhLib;
+            _dhLib = { ref: list, len: list.length, streak: 0, games: 0 };
+            try {
+                const st = computeStats(list);
+                _dhLib.streak = st.longestStreak || 0;
+                _dhLib.games = st.games.filter(([g]) => g && !/^(unsorted|unknown)?$/i.test(g) && !/^[A-F0-9]{16,32}$/i.test(g)).length;
+            } catch (e) { /* remote items can lack dates; just skip the extras */ }
+            return _dhLib;
+        }
+
         function dhDescribe() {
             const names  = dhShowNames();
             const friend0 = (connectedFriendId && friends.find(f => f.id === connectedFriendId)) || getActiveFriend();
@@ -10693,11 +10706,15 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (more) {
                 // What you're doing in Hub itself. Never includes game names, captions or message text.
                 if (typeof tourState !== 'undefined' && tourState) return make('Taking the welcome tour', `Step ${tourState.i + 1} of ${TOUR_STEPS.length}`, 'tour');
+                if (typeof loadingState !== 'undefined' && loadingState && !loadingState.classList.contains('hidden')) {
+                    const n = parseInt(String(loadingCount.textContent).replace(/\D/g, ''), 10) || 0;
+                    return make('Sorting through captures', n ? n.toLocaleString() + ' files found so far' : 'in Switch Hub', 'loading');
+                }
                 if (wt && wt.active) return make('Watching together', withWho, 'watch');
                 if (gdate && (gdate.phase === 'playing' || gdate.phase === 'final')) return make('Playing Guess the date', `${gdate.phase === 'final' ? 'Finished' : `Round ${Math.max(1, gdate.n)} of ${gdate.total}`} · ${withWho}`, 'game:date');
                 if (guess && (guess.phase === 'playing' || guess.phase === 'final')) return make('Playing Guess the game', `${guess.phase === 'final' ? 'Finished' : `Round ${Math.max(1, guess.n)} of ${guess.total}`} · ${withWho}`, 'game:guess');
                 if (vote && (vote.phase === 'voting' || vote.phase === 'locked' || vote.phase === 'result')) return make('Voting on the best shot', withWho, 'game:vote');
-                const busy = [['reel-modal', 'Making a highlight reel'], ['editor-modal', 'Redacting and annotating a screenshot'], ['journal-modal', 'Reading the play-time journal'], ['yearcard-modal', 'Making a Year in Review card'], ['stats-modal', 'Looking at screenshot stats'], ['dupes-modal', 'Tidying up duplicate files'], ['bestof-modal', 'Looking back at best shots']].find(([id]) => document.getElementById(id));
+                const busy = [['reel-modal', 'Making a highlight reel'], ['editor-modal', 'Redacting and annotating a screenshot'], ['journal-modal', 'Reading the play-time journal'], ['yearcard-modal', 'Making a Year in Review card'], ['stats-modal', 'Looking at screenshot stats'], ['dupes-modal', 'Tidying up duplicate files'], ['bestof-modal', 'Looking back at best shots'], ['wrapped', 'Watching a Year in Review'], ['gameprofile-modal', 'Looking at a game profile'], ['submitgame-modal', 'Helping identify a game']].find(([id]) => document.getElementById(id));
                 if (busy) return make(busy[1], 'in Switch Hub', 'modal:' + busy[0]);
             }
 
@@ -10720,14 +10737,24 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             }
             if (activeView === 'chat') {
                 if (!friend) return null;
-                return { key: 'chat', activity: { name: DH_ACTIVITY_NAME, type: DH_ACTIVITY_TYPE, application_id: DISCORD_APP_ID, details: 'Chatting', state: names ? 'with ' + friend.name : 'with a friend', assets: Object.assign({ large_text: DH_ACTIVITY_NAME }, art) } };
+                const totalUnread = friends.reduce((n, f) => n + unreadCount(f.id), 0);   // just a number, never the messages
+                return { key: 'chat', activity: { name: DH_ACTIVITY_NAME, type: DH_ACTIVITY_TYPE, application_id: DISCORD_APP_ID, details: 'Chatting', state: (names ? 'with ' + friend.name : 'with a friend') + (more && totalUnread > 0 ? ` · ${totalUnread} unread` : ''), assets: Object.assign({ large_text: DH_ACTIVITY_NAME }, art) } };
             }
             const remote = currentSource === 'remote';
             const count  = (remote ? remoteMediaFiles : allMediaFiles).length;
             if (!count) return more && !document.getElementById('welcome-view').classList.contains('hidden') ? make('Looking around Switch Hub', 'Just getting started', 'welcome') : null;
+            let details = 'Browsing ' + whose(remote), state = count + (count === 1 ? ' item' : ' items'), hover = DH_ACTIVITY_NAME;
+            if (more) {
+                const lib = dhLibStats(remote ? remoteMediaFiles : allMediaFiles);
+                const hr = new Date().getHours();
+                const vw = GALLERY_VIEWS.find(x => x.id === galleryView());
+                details = (hr < 5 ? 'Late-night browsing ' : 'Browsing ') + whose(remote) + (vw ? ' · ' + vw.name + ' view' : '');
+                state = count.toLocaleString() + (count === 1 ? ' capture' : ' captures') + (lib.games ? ` · ${lib.games} ${lib.games === 1 ? 'game' : 'games'}` : '');
+                if (lib.streak >= 2) hover = `${DH_ACTIVITY_NAME} · best streak ${lib.streak} days`;
+            }
             return {
                 key: gKey(remote),
-                activity: { name: DH_ACTIVITY_NAME, type: DH_ACTIVITY_TYPE, application_id: DISCORD_APP_ID, details: 'Browsing ' + whose(remote), state: count + (count === 1 ? ' item' : ' items'), assets: Object.assign({ large_text: DH_ACTIVITY_NAME }, art) }
+                activity: { name: DH_ACTIVITY_NAME, type: DH_ACTIVITY_TYPE, application_id: DISCORD_APP_ID, details: details.slice(0, 128), state, assets: Object.assign({ large_text: hover }, art) }
             };
         }
 
