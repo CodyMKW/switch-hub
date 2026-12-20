@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.47.3] - 2026-12-20
+
+### Changed
+- Removed the "NEW" label from the Dock layout in Settings, and the word "new" from the welcome-screen button.
+
 ## [1.47.2] - 2026-12-20
 
 ### Changed
