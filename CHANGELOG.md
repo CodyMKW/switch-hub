@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.47.2] - 2026-12-20
+
+### Changed
+- New users now get a random avatar from ten characters instead of five: Mario, Luigi, Peach, Yoshi, Bowser, Kirby, Ganon, Link, Inkling Girl and Donkey Kong. Existing profiles are unchanged.
+
 ## [1.47.1] - 2026-12-20
 
 ### Changed

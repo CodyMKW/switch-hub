@@ -1697,7 +1697,7 @@
         // Avatars/ and add its id here.
         const AVATAR_IMAGES = { mario: 'Mario', luigi: 'Luigi', peach: 'Peach', yoshi: 'Yoshi', bowser: 'Bowser', l: 'L', light: 'Light Yagami', monica: 'Monica', amelia: 'Amelia', jinshi: 'Jinshi', maomao: 'Maomao', myne: 'Myne', tanya: 'Tanya', ganon: 'Ganon', kirby: 'Kirby', link: 'Link', donkeykong: 'Donkey Kong', goku: 'Goku', inkling: 'Inkling Girl', kanna: 'Kanna', momo: 'Momo Yaoyorozu', octoling: 'Octoling Girl', pikachu: 'Pikachu', senku: 'Senku' };
         // New users start with one of these five. Everyone can still pick any avatar in Settings.
-        const STARTER_AVATARS = ['mario', 'luigi', 'peach', 'yoshi', 'bowser'];
+        const STARTER_AVATARS = ['mario', 'luigi', 'peach', 'yoshi', 'bowser', 'kirby', 'ganon', 'link', 'inkling', 'donkeykong'];
         const randomStarterAvatar = () => 'img:' + STARTER_AVATARS[Math.floor(Math.random() * STARTER_AVATARS.length)];
         function avatarImageId(av) { return (typeof av === 'string' && av.indexOf('img:') === 0 && Object.prototype.hasOwnProperty.call(AVATAR_IMAGES, av.slice(4))) ? av.slice(4) : null; }
         function avatarHtml(av, fallback) {
