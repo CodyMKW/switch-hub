@@ -21,21 +21,21 @@
 ## A look around
 
 <p align="center">
-  <img src="docs/screenshots/gallery.png" alt="The gallery sorted by game, with screenshots and clips from Animal Crossing, My Hero Ultra Rumble, Ni no Kuni and Pokémon" width="100%">
+  <img src="docs/screenshots/gallery.png?v=1.48.1" alt="The gallery sorted by game, with screenshots and clips from Animal Crossing, My Hero Ultra Rumble, Ni no Kuni and Pokémon" width="100%">
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/chat.png" alt="A chat between Mario and Luigi with read receipts and a reaction"><br><sub><b>Chat</b> with read receipts, reactions and replies</sub></td>
-    <td width="50%"><img src="docs/screenshots/guess-the-date.png" alt="Guess the date: a Ni no Kuni clip with four month choices"><br><sub><b>Guess the date</b>, one of the games you can play together</sub></td>
+    <td width="50%"><img src="docs/screenshots/chat.png?v=1.48.1" alt="A chat between Mario and Luigi with read receipts and a reaction"><br><sub><b>Chat</b> with read receipts, reactions and replies</sub></td>
+    <td width="50%"><img src="docs/screenshots/guess-the-date.png?v=1.48.1" alt="Guess the date: a Ni no Kuni clip with four month choices"><br><sub><b>Guess the date</b>, one of the games you can play together</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/stats.png" alt="The all-time stats screen with captures per year and per game"><br><sub><b>Stats and Year in Review</b></sub></td>
-    <td width="50%"><img src="docs/screenshots/reel-title-card.png" alt="A highlight reel title card with the Switch Hub logo"><br><sub><b>Highlight reels</b> with an optional title card</sub></td>
+    <td width="50%"><img src="docs/screenshots/stats.png?v=1.48.1" alt="The all-time stats screen with captures per year and per game"><br><sub><b>Stats and Year in Review</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/reel-title-card.png?v=1.48.1" alt="A highlight reel title card with the Switch Hub logo"><br><sub><b>Highlight reels</b> with an optional title card</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/wrapped-story.png" alt="A Wrapped story slide listing the top five games" width="260"><br><sub><b>Wrapped</b>, your year as a story</sub></td>
-    <td width="50%" align="center"><img src="docs/screenshots/wrapped-poster.png" alt="The Wrapped poster with stats, top games and a player type" width="260"><br><sub>...ending in a <b>poster</b> to save or send</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/wrapped-story.png?v=1.48.1" alt="A Wrapped story slide listing the top five games" width="260"><br><sub><b>Wrapped</b>, your year as a story</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/wrapped-poster.png?v=1.48.1" alt="The Wrapped poster with stats, top games and a player type" width="260"><br><sub>...ending in a <b>poster</b> to save or send</sub></td>
   </tr>
 </table>
 
@@ -46,13 +46,13 @@
 Hub opens in the **Classic** layout (sidebar on the left). If you'd like something different, open **Settings → Layout** and switch to **Dock**, a dark layout inspired by the Nintendo Switch 2 album screen: a slim friends rail, a column of big icons (tools, select, filter, sort, stats), a calm five-across grid with a glowing highlight you can move with the arrow keys, and B / A button hints along the bottom. Chat keeps its session strip for watch together and games. It's the same app with every feature intact, it works on phones, and you can switch back any time. Your choice is remembered in your browser.
 
 <p align="center">
-  <img src="docs/screenshots/dock-gallery.png" alt="The Dock layout: friends rail on the left, a column of icons, and the gallery with button hints below" width="100%">
+  <img src="docs/screenshots/dock-gallery.png?v=1.48.1" alt="The Dock layout: friends rail on the left, a column of icons, and the gallery with button hints below" width="100%">
 </p>
 
 <table>
   <tr>
-    <td width="68%"><img src="docs/screenshots/dock-chat.png" alt="The Dock layout in a chat, with the session strip for watch together and games"><br><sub><b>Dock</b> chat with the session strip</sub></td>
-    <td width="32%"><img src="docs/screenshots/dock-mobile.png" alt="The Dock layout on a phone, with the rail along the bottom"><br><sub><b>Dock</b> on a phone</sub></td>
+    <td width="68%"><img src="docs/screenshots/dock-chat.png?v=1.48.1" alt="The Dock layout in a chat, with the session strip for watch together and games"><br><sub><b>Dock</b> chat with the session strip</sub></td>
+    <td width="32%"><img src="docs/screenshots/dock-mobile.png?v=1.48.1" alt="The Dock layout on a phone, with the rail along the bottom"><br><sub><b>Dock</b> on a phone</sub></td>
   </tr>
 </table>
 

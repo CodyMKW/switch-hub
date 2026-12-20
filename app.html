@@ -1159,6 +1159,9 @@
         .layout-dock .media-badge:not(.mb-video) { display: none; }
         .layout-dock .media-badge.mb-video { opacity: 1; top: auto; right: 0.4rem; bottom: 0.35rem; background: rgba(12,14,24,0.82); color: #fff; font-size: 0.68rem; padding: 0.1rem 0.45rem; border-radius: 0.25rem; -webkit-backdrop-filter: none; backdrop-filter: none; letter-spacing: 0.03em; }
         .layout-dock .media-badge.mb-video::before { content: '▶ '; font-size: 0.55rem; vertical-align: 1px; }
+        .layout-dock .media-badge.mb-video[data-dur] { font-size: 0; }
+        .layout-dock .media-badge.mb-video[data-dur]::before { font-size: 0.55rem; }
+        .layout-dock .media-badge.mb-video[data-dur]::after { content: attr(data-dur); font-size: 0.7rem; font-weight: 700; }
         /* icon column */
         .dk-icons { display: none; }
         .layout-dock .dk-icons { display: flex; position: absolute; left: 0.8rem; top: 5.5rem; bottom: 0.9rem; width: 3.4rem; flex-direction: column; align-items: center; gap: 0.5rem; z-index: 6; }
@@ -5319,6 +5322,16 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // Tiles show a small 480px JPEG instead of decoding every full-size capture. They are made as tiles come
         // into view and kept in IndexedDB, so the next visit paints from the cache and never touches the big files.
+        function fmtDuration(sec) {
+            sec = Math.round(sec); if (!(sec > 0)) return '';
+            if (sec < 60) return sec + 's';
+            const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), r = sec % 60;
+            return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+        }
+        function applyDuration(tile, media) {
+            if (media.type !== 'video' || !(media.duration > 0)) return;
+            const b = tile.querySelector('.media-badge.mb-video'); if (b) b.dataset.dur = fmtDuration(media.duration);
+        }
         const Thumbs = (() => {
             const DB = 'switch_hub_thumbs', ST = 't', W = 480, MAX_KEEP = 6000;
             let dbp = null; const mem = new Map(), stack = []; let running = 0; const LIMIT = 2;
@@ -5345,9 +5358,18 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             }
             const keyOf = (f) => `${f.name}|${f.size}|${f.lastModified}`;
             async function idbGet(k) { const d = await db(); if (!d) return null; return new Promise(res => { try { const r = d.transaction(ST).objectStore(ST).get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); } }); }
-            async function idbPut(k, blob) { const d = await db(); if (!d) return; try { d.transaction(ST, 'readwrite').objectStore(ST).put({ b: blob, t: Date.now() }, k); } catch (e) {} }
+            async function idbPut(k, blob, dur) { const d = await db(); if (!d) return; try { d.transaction(ST, 'readwrite').objectStore(ST).put({ b: blob, t: Date.now(), d: dur }, k); } catch (e) {} }
             async function idbTouch(k, rec) { const d = await db(); if (!d || !rec || Date.now() - rec.t < 864e5) return; try { rec.t = Date.now(); d.transaction(ST, 'readwrite').objectStore(ST).put(rec, k); } catch (e) {} }
             function toBlob(cv) { return new Promise(res => cv.toBlob(res, 'image/jpeg', 0.76)); }
+            const durMem = new Map();
+            function probeDuration(media) {   // reads just the clip's header, not the whole file
+                return new Promise(res => {
+                    const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true;
+                    const done = (d) => { clearTimeout(t); v.removeAttribute('src'); v.load(); res(isFinite(d) && d > 0 ? d : 0); };
+                    const t = setTimeout(() => done(0), 8000);
+                    v.onloadedmetadata = () => done(v.duration); v.onerror = () => done(0); v.src = media.url;
+                });
+            }
             async function make(media) {
                 if (media.type === 'video') {
                     const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true;
@@ -5356,7 +5378,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                         if (v.duration > 0.6) { await new Promise((ok, no) => { v.onseeked = ok; v.onerror = () => no(new Error('video')); v.currentTime = 0.1; }); }
                         const w = Math.min(W, v.videoWidth || W), h = Math.round(w * (v.videoHeight || 9) / (v.videoWidth || 16));
                         const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(v, 0, 0, w, h);
-                        return await toBlob(cv);
+                        const out = await toBlob(cv); out.__dur = isFinite(v.duration) ? v.duration : 0; return out;
                     } finally { v.removeAttribute('src'); v.load(); }
                 }
                 let bmp;
@@ -5368,11 +5390,15 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             // Resolves to an object URL for the thumbnail. Rejects when it can't be made (so the caller can fall back).
             async function url(media) {
                 const f = media.file, k = keyOf(f);
-                if (mem.has(k)) return mem.get(k);
+                if (mem.has(k)) { if (media.type === 'video' && durMem.has(k)) media.duration = durMem.get(k); return mem.get(k); }
                 const rec = await idbGet(k);
-                let blob = rec && rec.b;
+                let blob = rec && rec.b, dur = rec && rec.d;
                 if (blob) idbTouch(k, rec);
-                else { blob = await make(media); if (!blob) throw new Error('no thumb'); idbPut(k, blob); }
+                else { blob = await make(media); if (!blob) throw new Error('no thumb'); dur = blob.__dur; idbPut(k, blob, dur); }
+                if (media.type === 'video') {
+                    if (dur == null) { dur = await probeDuration(media); idbPut(k, blob, dur); }   // thumbnails cached before clip lengths existed
+                    media.duration = dur || 0; durMem.set(k, media.duration);
+                }
                 const u = URL.createObjectURL(blob); mem.set(k, u); return u;
             }
             function pump() {
@@ -5380,7 +5406,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                     const job = stack.pop(); // most recently seen tile first
                     if (!job.tile.isConnected || !job.tile.__thumbVisible) { job.tile.__thumbQueued = false; continue; }
                     running++;
-                    url(job.media).then(u => { job.img.src = u; job.tile.classList.add('thumb-ready'); }, () => job.fail())
+                    url(job.media).then(u => { job.img.src = u; job.tile.classList.add('thumb-ready'); applyDuration(job.tile, job.media); }, () => job.fail())
                         .finally(() => { running--; job.tile.__thumbQueued = false; pump(); });
                 }
             }
