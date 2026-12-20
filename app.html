@@ -10714,6 +10714,9 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (gdate && (gdate.phase === 'playing' || gdate.phase === 'final')) return make('Playing Guess the date', `${gdate.phase === 'final' ? 'Finished' : `Round ${Math.max(1, gdate.n)} of ${gdate.total}`} · ${withWho}`, 'game:date');
                 if (guess && (guess.phase === 'playing' || guess.phase === 'final')) return make('Playing Guess the game', `${guess.phase === 'final' ? 'Finished' : `Round ${Math.max(1, guess.n)} of ${guess.total}`} · ${withWho}`, 'game:guess');
                 if (vote && (vote.phase === 'voting' || vote.phase === 'locked' || vote.phase === 'result')) return make('Voting on the best shot', withWho, 'game:vote');
+                const yv = document.querySelector('#yirv-modal video');          // the finished Year in Review video, while it's actually playing
+                if (yv && yv.src && !yv.paused && !yv.ended) return make('Watching my Year in Review video', 'in Switch Hub', 'yirv:watch');
+                if (document.getElementById('yirv-modal')) return make('Making a Year in Review video', 'in Switch Hub', 'yirv:make');
                 const busy = [['reel-modal', 'Making a highlight reel'], ['editor-modal', 'Redacting and annotating a screenshot'], ['journal-modal', 'Reading the play-time journal'], ['yearcard-modal', 'Making a Year in Review card'], ['stats-modal', 'Looking at screenshot stats'], ['dupes-modal', 'Tidying up duplicate files'], ['bestof-modal', 'Looking back at best shots'], ['wrapped', 'Watching a Year in Review'], ['gameprofile-modal', 'Looking at a game profile'], ['submitgame-modal', 'Helping identify a game']].find(([id]) => document.getElementById(id));
                 if (busy) return make(busy[1], 'in Switch Hub', 'modal:' + busy[0]);
             }
