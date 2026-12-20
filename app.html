@@ -7597,7 +7597,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             { target: '#btn-copy-invite-link', pad: 8, title: 'Add a friend', text: 'Copy your invite link and send it to a friend. When they open it, you\'re connected and added to each other\'s friends list. Your link stays the same, so it keeps working.' },
             { target: '#friend-list', pad: 4, title: 'Your friends', text: 'Click a friend to connect. Once you\'re connected you can browse their gallery, chat, and see what they\'re playing. Both of you need the tab open to connect.' },
             { title: 'When you\'re connected', text: 'A Peer Activity box appears in the sidebar with Watch together, a shared Session album and 🎮 Games (Guess the game, Guess the date and Best shot vote). Chats also show a shots strip when a friend is playing a game you have captures of.' },
-            { dockOnly: true, target: '#dk-icons', pad: 6, title: 'The icon column', text: 'Tools (random shot, puzzles, memory, Quick jump), Select, Filter, Sort and Stats all live in this column and open as little pop-overs. Once your captures are loaded, the arrow keys move a glowing highlight around the grid and Enter opens it, just like on the Switch.' },
+            { dockOnly: true, target: '#dk-icons', hug: 'button:not(#dk-b-settings)', pad: 6, title: 'The icon column', text: 'Tools (random shot, puzzles, memory, Quick jump), Select, Filter, Sort and Stats all live in this column and open as little pop-overs. Once your captures are loaded, the arrow keys move a glowing highlight around the grid and Enter opens it, just like on the Switch.' },
             { dockTarget: '#dk-b-settings', target: '#btn-open-settings', pad: 6, title: 'Settings', text: 'Notifications, sounds, thumbnail size, Discord presence and the Now Playing extras all live here. You can replay this tour from there any time.' },
             { title: 'You\'re all set 🎉', text: 'Load your SD card or send an invite link to get going. Have fun!' }
         ];
@@ -7632,7 +7632,11 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (!step.target) return null;
             const t = document.querySelector(step.target); if (!t) return null;
             try { t.scrollIntoView({ block: 'nearest' }); } catch (e) {}
-            const r = t.getBoundingClientRect();
+            let r = t.getBoundingClientRect();
+            if (step.hug) {   // wrap just the visible icons, not the empty stretch of the column
+                const bs = [...t.querySelectorAll(step.hug)].filter(b => b.offsetParent !== null).map(b => b.getBoundingClientRect());
+                if (bs.length) { const x0 = Math.min(...bs.map(q => q.left)), y0 = Math.min(...bs.map(q => q.top)), x1 = Math.max(...bs.map(q => q.right)), y1 = Math.max(...bs.map(q => q.bottom)); r = { left: x0, top: y0, right: x1, bottom: y1, width: x1 - x0, height: y1 - y0, x: x0, y: y0 }; }
+            }
             if (r.width < 4 || r.height < 4 || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight) return null; // hidden or off screen: explain it in the middle instead
             return r;
         }
