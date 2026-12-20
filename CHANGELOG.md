@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.46.2] - 2026-12-19
+
+### Changed
+- **Avatars:** Goku, Kanna, Momo and Senku now use new artwork with proper backgrounds.
+
 ## [1.46.1] - 2026-12-19
 
 ### Fixed
