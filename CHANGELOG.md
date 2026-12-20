@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.49.1] - 2026-12-20
+
+### Changed
+- Dock layout: the Settings icon is now a cog wheel instead of a sun-like icon, so it no longer looks like a theme switch.
+
 ## [1.49.0] - 2026-12-20
 
 ### Changed
