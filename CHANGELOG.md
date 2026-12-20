@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.49.0] - 2026-12-20
+
+### Changed
+- **Dock is now the default layout** for new visitors, and for anyone who never picked a layout. Anyone who chose Classic in Settings keeps Classic. You can switch any time in Settings → Layout.
+
 ## [1.48.3] - 2026-12-20
 
 ### Changed

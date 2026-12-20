@@ -43,7 +43,7 @@
 
 ## Two layouts
 
-Hub opens in the **Classic** layout (sidebar on the left). If you'd like something different, open **Settings → Layout** and switch to **Dock**, a dark layout inspired by the Nintendo Switch 2 album screen: a slim friends rail, a column of big icons (tools, select, filter, sort, stats), a calm five-across grid with a glowing highlight you can move with the arrow keys, and B / A button hints along the bottom. Chat keeps its session strip for watch together and games. It's the same app with every feature intact, it works on phones, and you can switch back any time. Your choice is remembered in your browser.
+Hub opens in the **Dock** layout, a dark layout inspired by the Nintendo Switch 2 album screen: a slim friends rail, a column of big icons (tools, select, filter, sort, stats), a calm five-across grid with a glowing highlight you can move with the arrow keys, and B / A button hints along the bottom. Chat keeps its session strip for watch together and games. It's the same app with every feature intact, it works on phones, and you can switch back any time. Prefer the original look? Open **Settings → Layout** and pick **Classic** (sidebar on the left). Your choice is remembered in your browser.
 
 <p align="center">
   <img src="docs/screenshots/dock-gallery.png?v=1.48.1" alt="The Dock layout: friends rail on the left, a column of icons, and the gallery with button hints below" width="100%">

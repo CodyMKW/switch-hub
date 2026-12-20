@@ -1227,7 +1227,7 @@
     </style>
 </head>
 <body>
-    <script>try { if (localStorage.getItem('switch_hub_layout') === 'dock') document.body.classList.add('layout-dock'); } catch (e) {}</script>
+    <script>try { if (localStorage.getItem('switch_hub_layout') !== 'classic') document.body.classList.add('layout-dock'); } catch (e) {}</script>
     <script src="notice.js"></script>
 
     <aside class="sidebar">
@@ -10939,7 +10939,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         const LAYOUT_KEY = 'switch_hub_layout';
         let layoutName = 'classic';
         const dockState = { built: false, moved: [], obs: null, titled: [], font: false };
-        function layoutStored() { try { return localStorage.getItem(LAYOUT_KEY) === 'dock' ? 'dock' : 'classic'; } catch (e) { return 'classic'; } }
+        function layoutStored() { try { return localStorage.getItem(LAYOUT_KEY) === 'classic' ? 'classic' : 'dock'; } catch (e) { return 'dock'; } }   // Dock is the default; Classic only if someone picked it
         function dockMove(node, parent) {
             if (!node || !parent) return;
             const ph = document.createComment('dock-origin'); node.parentNode.insertBefore(ph, node); dockState.moved.push({ node, ph }); parent.appendChild(node);
