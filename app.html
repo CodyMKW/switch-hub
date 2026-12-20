@@ -1695,7 +1695,7 @@
         // Picture avatars live in the Avatars/ folder. A profile stores "img:<id>" (never a path),
         // so friends only ever load files from this list. To add one, drop a 256x256 PNG into
         // Avatars/ and add its id here.
-        const AVATAR_IMAGES = { mario: 'Mario', luigi: 'Luigi', peach: 'Peach', yoshi: 'Yoshi', bowser: 'Bowser', l: 'L', light: 'Light Yagami', monica: 'Monica', amelia: 'Amelia', jinshi: 'Jinshi', maomao: 'Maomao', myne: 'Myne', tanya: 'Tanya', ganon: 'Ganon', kirby: 'Kirby', link: 'Link' };
+        const AVATAR_IMAGES = { mario: 'Mario', luigi: 'Luigi', peach: 'Peach', yoshi: 'Yoshi', bowser: 'Bowser', l: 'L', light: 'Light Yagami', monica: 'Monica', amelia: 'Amelia', jinshi: 'Jinshi', maomao: 'Maomao', myne: 'Myne', tanya: 'Tanya', ganon: 'Ganon', kirby: 'Kirby', link: 'Link', donkeykong: 'Donkey Kong', goku: 'Goku', inkling: 'Inkling Girl', kanna: 'Kanna', momo: 'Momo Yaoyorozu', octoling: 'Octoling Girl', pikachu: 'Pikachu', senku: 'Senku' };
         // New users start with one of these five. Everyone can still pick any avatar in Settings.
         const STARTER_AVATARS = ['mario', 'luigi', 'peach', 'yoshi', 'bowser'];
         const randomStarterAvatar = () => 'img:' + STARTER_AVATARS[Math.floor(Math.random() * STARTER_AVATARS.length)];

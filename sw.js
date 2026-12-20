@@ -6,7 +6,7 @@
 // differs, the page is told so it can offer a Reload. The notice page's
 // status.json is always network-first so a maintenance notice is never stale.
 const CACHE = 'switch-hub-v8';
-const SHELL = ['./', 'index.html', 'app.html', 'notice.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'favicon.svg', 'game_ids.json'].concat(['mario', 'luigi', 'peach', 'yoshi', 'bowser', 'l', 'light', 'monica', 'amelia', 'jinshi', 'maomao', 'myne', 'tanya', 'ganon', 'kirby', 'link'].map((id) => 'Avatars/' + id + '.webp'));
+const SHELL = ['./', 'index.html', 'app.html', 'notice.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png', 'favicon.svg', 'game_ids.json'].concat(['mario', 'luigi', 'peach', 'yoshi', 'bowser', 'l', 'light', 'monica', 'amelia', 'jinshi', 'maomao', 'myne', 'tanya', 'ganon', 'kirby', 'link', 'donkeykong', 'goku', 'inkling', 'kanna', 'momo', 'octoling', 'pikachu', 'senku'].map((id) => 'Avatars/' + id + '.webp'));
 // The one cross-origin script the app needs to start (PeerJS).
 const CDN_ALLOW = ['https://unpkg.com/peerjs@'];
 

@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.46.0] - 2026-12-19
+
+### Added
+- **8 new avatars:** Donkey Kong, Goku, Inkling Girl, Kanna, Momo Yaoyorozu, Octoling Girl, Pikachu and Senku. They're in the avatar picker in Settings (24 total). New users still only start with the five Mario characters.
+
 ## [1.45.4] - 2026-12-19
 
 ### Changed
