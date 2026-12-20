@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.48.1] - 2026-12-20
+
+### Added
+- **Clip lengths.** Videos in the Dock layout now show their length on the tile ("30s", or "1:05" for longer ones) instead of "MP4", like the Switch album. Hub reads the length while it makes the thumbnail and remembers it, so clips already in your thumbnail cache pick it up the next time you scroll past them. Classic still shows MP4.
+
+### Fixed
+- The home page and README screenshots now carry a version tag, so browsers (and the offline cache) fetch the new Dock screenshots instead of showing the old ones.
+
 ## [1.48.0] - 2026-12-20
 
 ### Changed
