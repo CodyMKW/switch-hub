@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.46.1] - 2026-12-19
+
+### Fixed
+- **New avatars:** Goku, Kanna, Momo, Octoling Girl, Senku and Inkling Girl now reach the bottom edge of the circle, so the background colour no longer peeks out underneath them.
+
 ## [1.46.0] - 2026-12-19
 
 ### Added
