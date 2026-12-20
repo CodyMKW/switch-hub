@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.46.3] - 2026-12-19
+
+### Added
+- Three more games recognised in the database: STAR WARS: Knights of the Old Republic, Super Mario Galaxy and Super Mario Galaxy 2 (thanks for the submissions!).
+
 ## [1.46.2] - 2026-12-19
 
 ### Changed
