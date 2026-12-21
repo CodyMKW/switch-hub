@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.49.2] - 2026-12-20
+
+### Changed
+- Dock layout: the Joy-Con icon at the bottom is redrawn with rounded Joy-Con bodies, sticks and buttons, and the page dots next to it are a little bigger (four of them).
+
 ## [1.49.1] - 2026-12-20
 
 ### Changed
