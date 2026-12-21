@@ -2,6 +2,13 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.0] - 2026-12-20
+
+### Added
+- **Share to Switch Hub.** On the installed app, share a screenshot or clip from another app (a phone's gallery, say) and pick Switch Hub. You choose a friend and it is ready to send in chat.
+- **Open with Switch Hub.** `.jpg` and `.mp4` captures can be opened with the installed app from your file manager. They are added to your gallery.
+- **Icon shortcuts.** Long-press the app icon for Chat, Gallery, Stats and Settings.
+
 ## [1.49.2] - 2026-12-20
 
 ### Changed
