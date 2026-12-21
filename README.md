@@ -113,7 +113,7 @@ First time here? A short tour walks you through the sidebar. You can replay it a
 
 ### Making it yours
 
-- **Install it** as an app from the sidebar if your browser offers it. The shell works offline, so you can browse a locally loaded SD card without a connection.
+- **Install it** as an app from the sidebar if your browser offers it. The shell works offline, so you can browse a locally loaded SD card without a connection. Once installed, you can also **share** a screenshot or clip to Switch Hub from another app to send it to a friend, **open** `.jpg` and `.mp4` captures with it from your file manager, and long-press the icon for **shortcuts** to Chat, Gallery, Stats and Settings.
 - **Discord activity.** Optionally show what you're up to in Hub on your Discord profile: browsing (with your gallery view and capture count), chatting, playing a game together, taking the tour, watching a Year in Review. It never shows game names, captions or messages. It's off until you connect Discord in Settings.
 - **Two layouts.** Classic, or the optional Dock layout with a friends rail, a Switch 2 style icon column, arrow-key navigation and a mobile-friendly bottom bar (Settings → Layout). In Dock, right-click (or press and hold) a friend in the rail to remove them.
 - **Picture avatars.** Pick a character picture as your avatar (Settings → Avatar); friends see it too. The pictures live in the `Avatars/` folder, so adding more is just dropping in a 256×256 WebP and listing it in `AVATAR_IMAGES`.

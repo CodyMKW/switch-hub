@@ -10928,6 +10928,78 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         setInterval(refreshAllPresence, 60000);
         try { renderWelcome(); } catch (e) { console.warn('welcome', e); }
         // First time on this device: start the tour. Not for people who already had Hub set up, and not while an invite link is connecting.
+        // ============================================================
+        // INSTALLED-APP EXTRAS: icon shortcuts, "Share to Switch Hub" and "Open with Switch Hub"
+        // ============================================================
+        // Opens files picked from outside (the file manager) in the gallery, added to whatever is already loaded.
+        function loadOpenedFiles(files) {
+            files = files.filter(f => /\.(jpe?g|mp4)$/i.test(f.name));
+            if (!files.length) { showToast('Switch Hub opens .jpg and .mp4 captures.', 'yellow'); return; }
+            const fresh = !allMediaFiles.length;
+            files.forEach(f => allMediaFiles.push(parseFileName(f, [])));
+            allMediaFiles.sort((a, b) => mediaSortTime(b) - mediaSortTime(a) || b.timestamp - a.timestamp);
+            markSharedKeys(allMediaFiles);
+            document.getElementById('welcome-view').classList.add('hidden');
+            document.getElementById('gallery-view').classList.remove('hidden');
+            mediaGrid.classList.remove('hidden');
+            statsContainer.classList.remove('hidden');
+            statCount.textContent = allMediaFiles.length; statStatus.textContent = 'Loaded'; statStatus.style.color = 'var(--cody-green)';
+            activeFriendId = null; currentSource = 'local';
+            renderMySdCardRow(); renderFriendList(); switchView('gallery'); relinkChatAttachments();
+            try { yirvRefreshButtons(); } catch (e) {}
+            if (activeConnection && activeConnection.open) syncGallery(activeConnection);
+            showToast(fresh ? `Opened ${files.length} capture${files.length === 1 ? '' : 's'}.` : `Added ${files.length} capture${files.length === 1 ? '' : 's'} to your gallery.`, 'purple');
+        }
+        if ('launchQueue' in window) {
+            launchQueue.setConsumer(async (p) => {
+                if (!p || !p.files || !p.files.length) return;
+                const files = [];
+                for (const h of p.files) { try { files.push(await h.getFile()); } catch (e) {} }
+                if (files.length) loadOpenedFiles(files);
+            });
+        }
+        // A file shared into the app arrives in a cache (see sw.js). Pick a friend and stage it as an attachment.
+        async function takeSharedFiles() {
+            let files = [];
+            try {
+                const c = await caches.open('switch-hub-share');
+                for (const k of await c.keys()) {
+                    const r = await c.match(k); const b = await r.blob();
+                    files.push(new File([b], decodeURIComponent(r.headers.get('x-name') || 'shared'), { type: b.type }));
+                    await c.delete(k);
+                }
+            } catch (e) {}
+            if (!files.length) { showToast('Nothing came through to share. Try sharing it again.', 'yellow'); return; }
+            const file = files[0];
+            if (files.length > 1) showToast('Sending one file at a time, so I took the first.', 'purple');
+            const proceed = (friend) => {
+                if (activeFriendId !== friend.id) {
+                    activeFriendId = friend.id;
+                    if (connectedFriendId !== friend.id) connectToFriend(friend);
+                    renderFriendList();
+                }
+                stageAttachment(file, 'Shared to Switch Hub');
+                switchView('chat');
+                showToast('Ready to send. Add a note and hit send!', 'purple');
+            };
+            if (friends.length === 0) showToast("You don't have any friends added yet. Copy your invite link from the sidebar and send it to someone first.", 'yellow');
+            else if (friends.length === 1) proceed(friends[0]);
+            else showFriendPickerModal(proceed);
+        }
+        // Icon shortcuts (long-press the app icon) and the share hand-off arrive as ?view= / ?shared=1.
+        setTimeout(() => {
+            let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+            const view = q.get('view'), shared = q.get('shared');
+            if (!view && !shared) return;
+            try { const u = new URL(location.href); ['view', 'shared', 'share', 'open'].forEach(k => u.searchParams.delete(k)); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {}
+            if (shared) { takeSharedFiles(); return; }
+            const needsMedia = () => { if (allMediaFiles.length) return false; showToast('Load your SD card first.', 'yellow'); return true; };
+            if (view === 'chat') switchView('chat');
+            else if (view === 'gallery') { if (!needsMedia()) switchView('gallery'); }
+            else if (view === 'stats') { if (!needsMedia()) document.getElementById('btn-stats').click(); }
+            else if (view === 'settings') openSettingsModal();
+        }, 1300);
+
         if (!HAD_PROFILE && !tourSeen() && !getPeerIdFromUrl()) setTimeout(() => { if (!document.getElementById('settings-modal') || document.getElementById('settings-modal').classList.contains('hidden')) startTour(); }, 900);
 
         // ============================================================
