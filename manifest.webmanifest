@@ -8,8 +8,74 @@
   "background_color": "#18181c",
   "theme_color": "#18181c",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "docs/screenshots/dock-gallery.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Your captures sorted by game"
+    },
+    {
+      "src": "docs/screenshots/dock-chat.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Chat with friends and watch together"
+    },
+    {
+      "src": "docs/screenshots/stats.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "All-time stats and Year in Review"
+    },
+    {
+      "src": "docs/screenshots/guess-the-date.png",
+      "sizes": "1440x900",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Games to play with friends"
+    },
+    {
+      "src": "docs/screenshots/dock-mobile.png",
+      "sizes": "780x1600",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Switch Hub on a phone"
+    },
+    {
+      "src": "docs/screenshots/wrapped-story.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Your year as a Wrapped story"
+    },
+    {
+      "src": "docs/screenshots/wrapped-poster.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "A Wrapped poster to save or share"
+    }
   ]
 }
