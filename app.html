@@ -1195,10 +1195,10 @@
         .layout-dock .dk-foot { display: flex; flex: none; height: 3.1rem; align-items: center; justify-content: space-between; margin: 0 0.8rem 0 0; border-top: 1px solid rgba(255,255,255,0.13); }
         .layout-dock .dk-foot.off { display: none; }
         .dk-foot .dk-joy { display: flex; align-items: center; gap: 0.5rem; }
-        .dk-foot .dk-dots { display: flex; flex-direction: column; gap: 3px; }
-        .dk-foot .dk-dots i { width: 5px; height: 5px; background: #4a5068; display: block; }
+        .dk-foot .dk-dots { display: flex; flex-direction: column; gap: 3px; margin-right: 0.15rem; }
+        .dk-foot .dk-dots i { width: 6px; height: 6px; background: #4a5068; display: block; }
         .dk-foot .dk-dots i.g { background: #3ddc84; box-shadow: 0 0 6px rgba(61,220,132,0.8); }
-        .dk-foot .dk-joy svg { width: 2.3rem; height: 1.65rem; }
+        .dk-foot .dk-joy svg { width: 2.7rem; height: 1.85rem; }
         .dk-foot .dk-hints { display: flex; gap: 1.6rem; }
         .dk-foot .dk-hint { display: flex; align-items: center; gap: 0.5rem; font: inherit; font-size: 0.95rem; color: #eef1ff; cursor: pointer; background: none; border: 0; }
         .dk-foot .dk-hint b { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #eef1ff; color: #0b0d17; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; }
@@ -11027,7 +11027,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             document.addEventListener('mousedown', dkSw2.docH = (e) => { if (!e.target.closest('.dk-pop, .dk-icons')) dkClosePops(); });
             // footer with the button hints
             const foot = document.createElement('div'); foot.className = 'dk-foot'; foot.id = 'dk-foot'; created.push(foot);
-            foot.innerHTML = '<div class="dk-joy"><span class="dk-dots" id="dk-dots"><i class="g"></i><i></i><i></i></span><svg viewBox="0 0 38 27"><rect x="1" y="1" width="16" height="25" rx="7" fill="#eef1ff"/><rect x="21" y="1" width="16" height="25" rx="7" fill="#eef1ff"/><circle cx="9" cy="8" r="2.2" fill="#0b0d17"/><circle cx="29" cy="19" r="2.2" fill="#0b0d17"/></svg></div><div class="dk-hints"><button type="button" class="dk-hint" id="dk-hint-b"><b>B</b>Back</button><button type="button" class="dk-hint" id="dk-hint-a"><b>A</b>Open</button></div>';
+            foot.innerHTML = '<div class="dk-joy"><span class="dk-dots" id="dk-dots"><i class="g"></i><i></i><i></i><i></i></span><svg viewBox="0 0 44 30"><path d="M16 1H11A10 10 0 0 0 1 11V19A10 10 0 0 0 11 29H16A2 2 0 0 0 18 27V3A2 2 0 0 0 16 1Z" fill="#eef1ff"/><path d="M28 1H33A10 10 0 0 1 43 11V19A10 10 0 0 1 33 29H28A2 2 0 0 1 26 27V3A2 2 0 0 1 28 1Z" fill="#eef1ff"/><circle cx="9.5" cy="10" r="3.8" fill="#0b0d17"/><circle cx="9.5" cy="10" r="1.6" fill="#eef1ff" opacity=".35"/><circle cx="9.5" cy="22" r="1.5" fill="#0b0d17"/><circle cx="34.5" cy="20" r="3.8" fill="#0b0d17"/><circle cx="34.5" cy="20" r="1.6" fill="#eef1ff" opacity=".35"/><circle cx="34.5" cy="8" r="1.5" fill="#0b0d17"/></svg></div><div class="dk-hints"><button type="button" class="dk-hint" id="dk-hint-b"><b>B</b>Back</button><button type="button" class="dk-hint" id="dk-hint-a"><b>A</b>Open</button></div>';
             main.appendChild(foot);
             foot.querySelector('#dk-hint-b').addEventListener('click', () => { if (document.querySelector('.dk-pop.open')) dkClosePops(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
             foot.querySelector('#dk-hint-a').addEventListener('click', () => { const c = dkSw2.cur && dkSw2.cur.isConnected ? dkSw2.cur : dkItems()[0]; if (c) c.click(); });
