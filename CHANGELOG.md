@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.1] - 2026-12-22
+
+### Added
+- Three more games recognised in the database: Crush Crush, Cat Girl Without Salad: Amuse-Bouche and NARUTO SHIPPUDEN: Ultimate Ninja Storm Trilogy.
+
 ## [1.50.0] - 2026-12-20
 
 ### Added
