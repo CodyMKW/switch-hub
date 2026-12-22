@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.6] - 2026-12-22
+
+### Added
+- Four more games recognised in the database: SEGA Genesis - Nintendo Switch Online, MotoGP™19, Catherine: Full Body and Monster Energy Supercross - The Official Videogame 2.
+
+### Changed
+- The Nintendo Classics entries now use the names from the official eShop listings (for example "Super Nintendo Entertainment System - Nintendo Classics"). The built-in offline list was refreshed to match.
+
 ## [1.50.5] - 2026-12-22
 
 ### Changed
