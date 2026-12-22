@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.8] - 2026-12-22
+
+### Added
+- Six more games recognised in the database: Knockout City™, Knockout City™ Cross-Play Beta, Tray Racers!, Timberman VS, Cities: Skylines - Nintendo Switch Edition and WBSC eBASEBALL: POWER PROS.
+
 ## [1.50.7] - 2026-12-22
 
 ### Added
