@@ -2149,7 +2149,7 @@
         async function refreshGameDatabase(statusEl, manual) {
             if (statusEl) statusEl.textContent = 'Checking for updates…';
             try {
-                const res = await fetch('https://raw.githubusercontent.com/CodyMKW/switch-hub/master/game_ids.json', { cache: 'no-store' });
+                const res = await fetch('https://raw.githubusercontent.com/CodyMKW/switch-hub/main/game_ids.json', { cache: 'no-store' });
                 if (!res.ok) throw new Error('Request failed: ' + res.status);
                 // Parse leniently: a stray trailing comma in the hand-edited
                 // game_ids.json shouldn't be able to break the whole update.
@@ -2192,11 +2192,17 @@
                 if (manual) showToast("Couldn't reach the game database. Using the built-in list.", 'yellow');
             }
         }
-        // Check on load if it's been a while, and keep checking while the app stays open.
+        // Check on load if it's been a while, and keep checking while the app stays open. When some of your
+        // captures are still unnamed, check much sooner (a new game may have just been added to the list).
         const DB_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+        const DB_CHECK_UNNAMED_MS = 10 * 60 * 1000;
+        function hasUnnamedGames() {
+            return allMediaFiles.some(m => !m.hash.startsWith('UNSORTED-') && !hashToGameMap[m.hash] && !autoGameName(m.hash) && !folderGameName(m.hash));
+        }
         function maybeAutoRefreshGameDb() {
             const lastFetch = parseInt(localStorage.getItem('switch_gallery_live_db_ts') || '0', 10);
-            if (Date.now() - lastFetch > DB_CHECK_INTERVAL_MS) refreshGameDatabase(null, false);
+            const wait = hasUnnamedGames() ? DB_CHECK_UNNAMED_MS : DB_CHECK_INTERVAL_MS;
+            if (Date.now() - lastFetch > wait) refreshGameDatabase(null, false);
         }
         window.addEventListener('load', () => {
             maybeAutoRefreshGameDb();
@@ -5514,6 +5520,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
                 if (activeConnection && activeConnection.open) syncGallery(activeConnection);
                 LastFolder.set(dirHandle, allMediaFiles.length); refreshReopenButtons();
+                try { maybeAutoRefreshGameDb(); } catch (e) {}
             } catch (error) {
                 yirvAfterLoad = false;
                 if (error.name === 'AbortError') { /* you closed the folder picker: nothing went wrong */ }
