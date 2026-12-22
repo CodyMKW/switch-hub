@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.3] - 2026-12-22
+
+### Changed
+- Settings: "Request High-Res Thumbnails" is now "Load full-size files from friends", with a line explaining it. It never changed the thumbnails in the grid; it only decides whether a friend's capture opens at full quality or as a small preview in the viewer.
+
 ## [1.50.2] - 2026-12-22
 
 ### Fixed
