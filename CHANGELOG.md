@@ -2,6 +2,12 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.2] - 2026-12-22
+
+### Fixed
+- New games from the community list now show up on their own much sooner. Before, the list was only re-checked every 6 hours, so newly added games stayed "unknown" until you pressed Refresh in Settings. Now, if any of your captures are still unnamed, Hub re-checks (at most every 10 minutes) and also checks right after you load your SD card.
+- The game list is now fetched from the `main` branch (the repository no longer has a `master` one).
+
 ## [1.50.1] - 2026-12-22
 
 ### Added
