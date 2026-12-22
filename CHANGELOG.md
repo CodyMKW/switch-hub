@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.5] - 2026-12-22
+
+### Changed
+- The built-in game list (used offline, or before the first online check) is now a full copy of the live list: about 100 more games recognised offline, plus the newer names such as Nintendo Classics.
+
 ## [1.50.4] - 2026-12-22
 
 ### Added
