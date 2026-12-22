@@ -2,6 +2,12 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.4] - 2026-12-22
+
+### Added
+- Two more games recognised in the database: Resident Evil and My Hero One's Justice.
+- The built-in game list now has the Mega Man Battle Network Legacy Collection Vol. 1 and Vol. 2 the right way round, matching the live list.
+
 ## [1.50.3] - 2026-12-22
 
 ### Changed
