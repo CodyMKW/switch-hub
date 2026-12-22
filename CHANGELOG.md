@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.7] - 2026-12-22
+
+### Added
+- Two more games recognised in the database: Growtopia and Overwatch.
+
+### Changed
+- Both "Fortnite for Nintendo Switch" entries are now just "Fortnite", so all Fortnite captures group under one game. The built-in offline list was refreshed to match.
+
 ## [1.50.6] - 2026-12-22
 
 ### Added
