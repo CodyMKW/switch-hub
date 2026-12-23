@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.52.1] - 2026-12-23
+
+### Fixed
+- The "Can't reach the connection server" notice could stay on screen forever. If the very first connection attempt failed, the connection library gave up for good and Hub never tried again. Hub now starts a fresh connection after a short wait (1.5 seconds, then longer each time, up to a minute), tries again straight away when you come back to the tab, and you can also tap the notice to retry. The notice goes away as soon as it connects.
+
 ## [1.52.0] - 2026-12-23
 
 ### Added
