@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.51.0] - 2026-12-23
+
+### Added
+- **Hub now notices unidentified games.** After you load your SD card, Hub quietly checks the newest game list. If some of your games still aren't in it, it asks once: "2 unidentified games found. Identify them?" Pressing Yes opens a list with a few pictures of each game, where you type the title and press Submit to open a ready-filled GitHub issue. "Not now" skips it, and "Don't ask me again" turns the question off. Hub never asks about the same game twice, and stays quiet when you're offline.
+
+### Changed
+- Games → Submit an unidentified game now opens that same list when you have more than one, instead of a pick-one menu limited to 8.
+
 ## [1.50.9] - 2026-12-22
 
 ### Added
