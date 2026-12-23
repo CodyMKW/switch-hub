@@ -5522,6 +5522,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (activeConnection && activeConnection.open) syncGallery(activeConnection);
                 LastFolder.set(dirHandle, allMediaFiles.length); refreshReopenButtons();
                 try { maybeAutoRefreshGameDb(); } catch (e) {}
+                setTimeout(() => { try { checkUnidentifiedOnLoad(); } catch (e) {} }, 2500);
             } catch (error) {
                 yirvAfterLoad = false;
                 if (error.name === 'AbortError') { /* you closed the folder picker: nothing went wrong */ }
@@ -8534,8 +8535,76 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const list = unidentifiedGames();
             if (!list.length) { showToast('Every game in your library is already in the database. 🎉', 'green'); return; }
             if (list.length === 1) { openSubmitGame(list[0].hash, hashToGameMap[list[0].hash]); return; }
-            const label = (x) => `${isRealGameName(hashToGameMap[x.hash]) ? hashToGameMap[x.hash] : x.hash.slice(0, 8) + '…'} · ${x.n} capture${x.n === 1 ? '' : 's'}`;
-            showChoiceModal('Which game do you want to submit?', list.slice(0, 8).map(x => ({ label: label(x), value: x.hash })), (h) => openSubmitGame(h, hashToGameMap[h]), list.length > 8 ? `Showing the 8 with the most captures (${list.length} unidentified in total).` : `${list.length} games aren't in the database yet.`);
+            openUnidentifiedList(list);
+        }
+
+        // After you load your library, quietly look for games the database doesn't know. If there are any (that we
+        // haven't already asked about), ask once; "yes" opens a list where each one can be named and submitted.
+        const GAME_PROMPT_KEY = 'switch_hub_game_prompt';
+        let gamePromptRunning = false;
+        function gamePromptState() { try { return JSON.parse(localStorage.getItem(GAME_PROMPT_KEY) || '{}') || {}; } catch (e) { return {}; } }
+        function saveGamePromptState(s) { try { localStorage.setItem(GAME_PROMPT_KEY, JSON.stringify(s)); } catch (e) {} }
+        async function checkUnidentifiedOnLoad() {
+            if (gamePromptRunning) return;
+            const st = gamePromptState();
+            if (st.off || !allMediaFiles.length || currentSource !== 'local') return;
+            gamePromptRunning = true;
+            try {
+                // Fetch the newest list first, so we only ask about games that really aren't known yet.
+                const before = localStorage.getItem('switch_gallery_live_db_ts');
+                await refreshGameDatabase(null, false);
+                if (localStorage.getItem('switch_gallery_live_db_ts') === before) return;   // offline: can't be sure, so stay quiet
+                const seen = new Set(st.seen || []);
+                const fresh = unidentifiedGames().filter(g => !seen.has(g.hash));
+                if (!fresh.length) return;
+                if (document.querySelector('.tool-modal, #choice-modal, .custom-modal:not(.hidden)')) return;   // don't interrupt something else; try again next load
+                st.seen = [...seen, ...fresh.map(g => g.hash)].slice(-500); saveGamePromptState(st);
+                const n = fresh.length;
+                showChoiceModal(`${n} unidentified game${n === 1 ? '' : 's'} found`, [
+                    { label: n === 1 ? 'Yes, identify it' : 'Yes, identify them', value: 'yes' },
+                    { label: 'Not now', value: 'no' },
+                    { label: "Don't ask me again", value: 'off' }
+                ], (v) => {
+                    if (v === 'yes') openUnidentifiedList(unidentifiedGames());
+                    else if (v === 'off') { const s = gamePromptState(); s.off = true; saveGamePromptState(s); showToast('Okay, I will stop asking. You can still use Games \u2192 Submit an unidentified game any time.', 'purple'); }
+                }, `${n === 1 ? 'One game in your library is' : n + ' games in your library are'} not in the game database yet. Want to name ${n === 1 ? 'it' : 'them'} so ${n === 1 ? 'it' : 'they'} can be added for everyone? You can also do this later from Games \u2192 Submit an unidentified game.`);
+            } finally { gamePromptRunning = false; }
+        }
+        // One list of every unidentified game: a few of its pictures, how many captures, a name box and a Submit button each.
+        function openUnidentifiedList(list) {
+            list = list || unidentifiedGames();
+            if (!list.length) { showToast('Every game in your library is already in the database. \uD83C\uDF89', 'green'); return; }
+            const { card, close } = openToolModal('unidentified-modal', 'min(620px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '\uD83D\uDCEE Unidentified games'));
+            card.appendChild(el('div', 'tool-hint', "These games aren't in the database yet. Type each one's exact title and press Submit: Hub opens a GitHub issue with everything filled in, ready for you to send. You need a GitHub account to post it. Skip any you're not sure about."));
+            const box = el('div'); box.style.cssText = 'max-height:min(55vh,480px);overflow:auto;margin:0.7rem 0 0;padding-right:2px;';
+            card.appendChild(box);
+            const msg = el('div', 'tool-hint'); msg.style.cssText = 'margin-top:0.5rem;min-height:1.1rem;';
+            list.forEach((info) => {
+                const row = el('div'); row.style.cssText = 'border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:0.6rem;margin-bottom:0.55rem;';
+                const top = el('div'); top.style.cssText = 'display:flex;gap:0.6rem;align-items:center;';
+                const strip = el('div'); strip.style.cssText = 'display:flex;gap:3px;flex:none;';
+                info.files.slice(0, 3).forEach(f => { const im = document.createElement('img'); im.src = f.url; im.alt = ''; im.style.cssText = 'width:64px;height:40px;object-fit:cover;border-radius:6px;'; strip.appendChild(im); });
+                const meta = el('div'); meta.style.cssText = 'min-width:0;font-size:0.78rem;color:var(--switch-muted);line-height:1.35;';
+                meta.textContent = `${info.n} capture${info.n === 1 ? '' : 's'}${info.first ? ` \u00B7 ${info.first}${info.last && info.last !== info.first ? ' to ' + info.last : ''}` : ''} \u00B7 ID ${info.hash.slice(0, 8)}\u2026`;
+                top.append(strip, meta); row.appendChild(top);
+                const line = el('div'); line.style.cssText = 'display:flex;gap:0.5rem;margin-top:0.5rem;';
+                const nin = document.createElement('input'); nin.type = 'text'; nin.className = 'input-field'; nin.maxLength = 120; nin.placeholder = 'Exact title, e.g. Animal Crossing: New Horizons'; nin.style.flex = '1';
+                const hint = hashToGameMap[info.hash]; if (isRealGameName(hint)) nin.value = hint;
+                const go = toolBtn('\uD83D\uDC19 Submit', () => {
+                    const n = nin.value.replace(/\s+/g, ' ').trim();
+                    if (n.length < 2 || isGameHash(n) || !isRealGameName(n)) { msg.textContent = "Type the game's name first."; msg.style.color = '#ff6b6b'; nin.focus(); return; }
+                    msg.style.color = '';
+                    const detail = `Seen in ${info.n} capture${info.n === 1 ? '' : 's'}${info.first ? `, ${info.first}${info.last && info.last !== info.first ? ' to ' + info.last : ''}` : ''}.`;
+                    const w = window.open(buildGameIssueUrl(info.hash, n, '', detail), '_blank', 'noopener');
+                    msg.textContent = w ? 'Opened GitHub in a new tab. Press "Submit new issue" there to send it.' : 'Your browser blocked the new tab. Allow pop-ups for this site and try again.';
+                    if (w) { go.textContent = 'Opened \u2713'; row.style.opacity = '.7'; }
+                }, 'tool-btn primary');
+                line.append(nin, go); row.appendChild(line); box.appendChild(row);
+            });
+            card.appendChild(msg);
+            const bar = el('div', 'tool-bar'); bar.style.marginTop = '0.7rem';
+            bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
         }
 
         // ---- Sidebar: collapsible sections and the Games menu ----
