@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.50.9] - 2026-12-22
+
+### Added
+- Seven more games recognised in the database: Moving Out 2, The Four Kings Casino and Slots, Resident Evil Village Cloud, Warframe, Apex Legends™, Root Letter: Last Answer and Fishing Planet.
+
 ## [1.50.8] - 2026-12-22
 
 ### Added
