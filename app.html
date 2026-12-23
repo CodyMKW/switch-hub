@@ -2409,7 +2409,7 @@
             if (!b) {
                 b = document.createElement('div'); b.id = 'net-banner'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite');
                 const d = document.createElement('span'); d.className = 'nb-dot'; const t = document.createElement('span'); t.className = 'nb-text';
-                b.append(d, t); document.body.appendChild(b);
+                b.append(d, t); document.body.appendChild(b); b.addEventListener('click', retryConnectionNow);
             }
             if (state === 'ok') {
                 b.classList.remove('show'); document.body.classList.remove('net-down');
@@ -2429,6 +2429,27 @@
             }, reconnectDelay);
             reconnectDelay = Math.min(reconnectDelay * 2, 60000);
         }
+        // If the very first connection to the server failed, PeerJS destroys that Peer and nothing would ever retry. Make a new one.
+        let reinitTimer = 0;
+        function scheduleReinit() {
+            clearTimeout(reinitTimer);
+            if (!navigator.onLine) return;   // the 'online' event below starts it again
+            const wait = reconnectDelay; reconnectDelay = Math.min(reconnectDelay * 2, 60000);
+            reinitTimer = setTimeout(() => {
+                if (peer && !peer.destroyed && peer.id) return;           // it recovered by itself
+                try { if (peer) peer.destroy(); } catch (e) {}
+                peer = null; if (typeof Peer !== 'undefined') initPeer(false);
+            }, wait);
+        }
+        // Coming back to the tab (or tapping the notice) tries again right away instead of waiting out the backoff.
+        function retryConnectionNow() {
+            if (netState === 'ok' || !navigator.onLine) return;
+            reconnectDelay = 1500;
+            if (peer && !peer.destroyed && peer.disconnected) { clearTimeout(reconnectTimer); try { peer.reconnect(); } catch (e) {} }
+            else if (!peer || peer.destroyed || !peer.id) { clearTimeout(reinitTimer); try { if (peer) peer.destroy(); } catch (e) {} peer = null; if (typeof Peer !== 'undefined') initPeer(false); }
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) retryConnectionNow(); });
+        window.addEventListener('focus', retryConnectionNow);
         window.addEventListener('offline', () => setNetState('offline'));
         window.addEventListener('online', () => {
             reconnectDelay = 1500; setNetState('ok');
@@ -2505,6 +2526,7 @@
                     // No internet or the signalling server is unreachable: show the quiet banner once, never a toast per retry.
                     setNetState(navigator.onLine ? 'server' : 'offline');
                     if (peer && peer.disconnected && !peer.destroyed) scheduleReconnect();
+                    else if (!peer || peer.destroyed || !peer.id) scheduleReinit();   // PeerJS gives up for good when it never got connected, so start a fresh one
                 } else {
                     console.error('Peer error', err);
                     const msg = 'Connection error: ' + (err && err.type ? err.type : err);
@@ -4122,7 +4144,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.52.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.52.1';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
