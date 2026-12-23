@@ -10,3 +10,5 @@ assignees: ''
 **Hash ID:** 
 
 **Game Name:**
+
+<!-- Got more than one game? Add a block like the one above for each game and separate them with a line containing only --- . Hub does this for you when you submit from its unidentified games list. -->
