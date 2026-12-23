@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.52.0] - 2026-12-23
+
+### Added
+- **Version label.** The version number now sits next to the clock (on phones it only appears when an update is ready). Clicking it checks for updates.
+
+### Changed
+- **Quiet updates.** The "A new version is ready" pop-up with the Reload button is gone. When a new version has been downloaded, the version label turns into a small "Update ready" button. If nothing would be lost (no library loaded, no friend connected, nothing half-typed in chat), Hub reloads itself, either when you switch away or right as it opens. Otherwise the new version simply takes over the next time you open Hub, or when you click the label.
+
 ## [1.51.1] - 2026-12-23
 
 ### Changed

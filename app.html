@@ -930,6 +930,10 @@
         .layout-dock .search-input:focus { border-color: var(--switch-cyan); box-shadow: 0 0 0 3px rgba(47,212,240,0.18); }
         .layout-dock .type-filter-btn { border-radius: 9999px; background: var(--dk-soft); border-color: var(--dk-line); padding: 0.45rem 0.7rem; }
         .layout-dock .type-filter-btn.active { background: rgba(47,212,240,0.16); border-color: var(--switch-cyan); }
+        .hub-version { flex: none; margin-left: 0.5rem; padding: 0.15rem 0.5rem; border: 0; border-radius: 9999px; background: none; color: #7f88a8; font: 600 0.7rem inherit; letter-spacing: 0.02em; cursor: default; white-space: nowrap; }
+        .hub-version.ready { background: var(--switch-cyan); color: #04202a; cursor: pointer; animation: hubVerPulse 2.4s ease-in-out 3; }
+        @keyframes hubVerPulse { 50% { box-shadow: 0 0 0 4px rgba(0, 220, 255, 0.25); } }
+        @media (max-width: 860px) { .hub-version:not(.ready) { display: none; } }
         .layout-dock #clock { padding: 0.4rem 0.9rem; border-radius: 9999px; background: var(--dk-soft); border: 1px solid var(--dk-line); font-size: 0.8rem; }
         .layout-dock .btn-icon-sm { background: var(--dk-soft); border: 1px solid var(--dk-line); }
 
@@ -1382,6 +1386,7 @@
                 <button class="btn-icon-sm danger" id="btn-clear-chat" title="Clear conversation"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
             </div>
             <span id="clock" style="font-weight: 700; letter-spacing: 0.025em; color: white; flex-shrink: 0;">12:00 AM</span>
+            <button type="button" id="hub-version" class="hub-version" aria-live="polite"></button>
         </header>
 
         <div class="chat-search-bar" id="chat-search-bar">
@@ -4115,6 +4120,42 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         });
 
         // ============================================================
+        // VERSION LABEL + QUIET UPDATES
+        // ============================================================
+        const HUB_VERSION = '1.52.0';   // keep in step with the newest entry in CHANGELOG.md
+        let hubUpdatePending = false, hubUpdateChecking = false;
+        const hubVerEl = document.getElementById('hub-version');
+        function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
+        hubVersionIdle();
+        function hubSafeToReload() {
+            if (allMediaFiles.length || (activeConnection && activeConnection.open)) return false;
+            if (document.querySelector('.tool-modal, #choice-modal, .custom-modal:not(.hidden), .modal-overlay:not(.hidden)')) return false;
+            const c = document.getElementById('composer-input'); if (c && c.value.trim()) return false;
+            return true;
+        }
+        function hubReloadNow() {
+            try { const t = parseInt(sessionStorage.getItem('hub_auto_reload') || '0', 10); if (Date.now() - t < 60000) return; sessionStorage.setItem('hub_auto_reload', String(Date.now())); } catch (e) {}
+            location.reload();
+        }
+        function hubUpdateReady() {
+            hubUpdateChecking = false;
+            hubUpdatePending = true;
+            hubVerEl.classList.add('ready'); hubVerEl.textContent = '\u21BB Update ready';
+            hubVerEl.title = 'A new version of Switch Hub is ready. Click to reload now, or it updates by itself the next time you open Hub.';
+            if (hubSafeToReload() && (document.hidden || performance.now() < 20000)) hubReloadNow();
+        }
+        document.addEventListener('visibilitychange', () => { if (document.hidden && hubUpdatePending && hubSafeToReload()) hubReloadNow(); });
+        hubVerEl.addEventListener('click', () => {
+            if (hubUpdatePending) { location.reload(); return; }
+            if (hubUpdateChecking || !('serviceWorker' in navigator)) return;
+            hubUpdateChecking = true; showToast('Checking for updates\u2026', 'purple');
+            navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+            // Switch Hub re-fetches itself in the background; if nothing newer shows up shortly, you're current.
+            fetch(location.pathname, { cache: 'no-store' }).catch(() => {});
+            setTimeout(() => { if (hubUpdateChecking) { hubUpdateChecking = false; showToast('You are on the latest version (v' + HUB_VERSION + ').', 'green'); } }, 3500);
+        });
+
+        // ============================================================
         // INSTALLABLE APP (PWA)
         // ============================================================
         let deferredInstallPrompt = null;
@@ -4140,16 +4181,12 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker not registered', err));
             });
             // Hub opens from its saved copy for speed, and checks for a newer one in the background.
+            // No pop-up. A newer copy is already saved by the time we hear about it, so the next time Hub opens it is the new
+            // version. The little version label next to the clock says "Update ready". If nothing would be lost (no library
+            // loaded, no friend connected, nothing half-typed) Hub also reloads itself, when you're away or right at startup.
             navigator.serviceWorker.addEventListener('message', (e) => {
-                if (!e.data || e.data.type !== 'hub-update' || document.getElementById('hub-update-bar')) return;
-                const bar = document.createElement('div'); bar.id = 'hub-update-bar';
-                bar.style.cssText = 'position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);z-index:9999;display:flex;gap:0.8rem;align-items:center;padding:0.6rem 0.9rem;border-radius:0.8rem;background:#1b1f33;border:1px solid var(--switch-cyan);color:#fff;font-size:0.85rem;box-shadow:0 10px 30px rgba(0,0,0,0.5);max-width:94vw;';
-                const t = document.createElement('span'); t.textContent = 'A new version of Switch Hub is ready.';
-                const go = document.createElement('button'); go.textContent = 'Reload'; go.style.cssText = 'background:var(--switch-cyan);color:#04202a;font-weight:700;border:0;border-radius:0.5rem;padding:0.3rem 0.7rem;cursor:pointer;';
-                go.addEventListener('click', () => location.reload());
-                const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Dismiss'); x.style.cssText = 'background:none;border:0;color:#9aa3b2;cursor:pointer;';
-                x.addEventListener('click', () => bar.remove());
-                bar.append(t, go, x); document.body.appendChild(bar);
+                if (!e.data || e.data.type !== 'hub-update') return;
+                hubUpdateReady();
             });
         }
 
