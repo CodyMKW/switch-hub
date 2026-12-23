@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.51.1] - 2026-12-23
+
+### Changed
+- The unidentified games list now has one Submit button. Type a title (and an optional note) for each game you know, leave the rest blank, and everything goes into a single GitHub issue instead of one per game. The button shows how many games it will send, and there is a Copy details button too. With just one unidentified game it works like before. The GitHub issue form now says how to add more than one game.
+
 ## [1.51.0] - 2026-12-23
 
 ### Added

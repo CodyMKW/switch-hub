@@ -8570,16 +8570,18 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 }, `${n === 1 ? 'One game in your library is' : n + ' games in your library are'} not in the game database yet. Want to name ${n === 1 ? 'it' : 'them'} so ${n === 1 ? 'it' : 'they'} can be added for everyone? You can also do this later from Games \u2192 Submit an unidentified game.`);
             } finally { gamePromptRunning = false; }
         }
-        // One list of every unidentified game: a few of its pictures, how many captures, a name box and a Submit button each.
+        // One list of every unidentified game: a few pictures, how many captures, a name box and an optional note each.
+        // One Submit button sends every game you named as a single GitHub issue; games left blank are skipped.
         function openUnidentifiedList(list) {
             list = list || unidentifiedGames();
             if (!list.length) { showToast('Every game in your library is already in the database. \uD83C\uDF89', 'green'); return; }
             const { card, close } = openToolModal('unidentified-modal', 'min(620px, 96vw)');
             card.appendChild(el('div', 'tool-title', '\uD83D\uDCEE Unidentified games'));
-            card.appendChild(el('div', 'tool-hint', "These games aren't in the database yet. Type each one's exact title and press Submit: Hub opens a GitHub issue with everything filled in, ready for you to send. You need a GitHub account to post it. Skip any you're not sure about."));
-            const box = el('div'); box.style.cssText = 'max-height:min(55vh,480px);overflow:auto;margin:0.7rem 0 0;padding-right:2px;';
+            card.appendChild(el('div', 'tool-hint', "These games aren't in the database yet. Type each one's exact title (and a note if it helps), then press Submit once: Hub opens a single GitHub issue with every game you named, ready for you to send. You need a GitHub account to post it. Leave a game blank to skip it."));
+            const box = el('div'); box.style.cssText = 'max-height:min(50vh,440px);overflow:auto;margin:0.7rem 0 0;padding-right:2px;';
             card.appendChild(box);
             const msg = el('div', 'tool-hint'); msg.style.cssText = 'margin-top:0.5rem;min-height:1.1rem;';
+            const rows = [];
             list.forEach((info) => {
                 const row = el('div'); row.style.cssText = 'border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:0.6rem;margin-bottom:0.55rem;';
                 const top = el('div'); top.style.cssText = 'display:flex;gap:0.6rem;align-items:center;';
@@ -8588,23 +8590,44 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 const meta = el('div'); meta.style.cssText = 'min-width:0;font-size:0.78rem;color:var(--switch-muted);line-height:1.35;';
                 meta.textContent = `${info.n} capture${info.n === 1 ? '' : 's'}${info.first ? ` \u00B7 ${info.first}${info.last && info.last !== info.first ? ' to ' + info.last : ''}` : ''} \u00B7 ID ${info.hash.slice(0, 8)}\u2026`;
                 top.append(strip, meta); row.appendChild(top);
-                const line = el('div'); line.style.cssText = 'display:flex;gap:0.5rem;margin-top:0.5rem;';
-                const nin = document.createElement('input'); nin.type = 'text'; nin.className = 'input-field'; nin.maxLength = 120; nin.placeholder = 'Exact title, e.g. Animal Crossing: New Horizons'; nin.style.flex = '1';
+                const nin = document.createElement('input'); nin.type = 'text'; nin.className = 'input-field'; nin.maxLength = 120; nin.placeholder = 'Exact title, e.g. Animal Crossing: New Horizons'; nin.style.cssText = 'width:100%;margin-top:0.5rem;';
                 const hint = hashToGameMap[info.hash]; if (isRealGameName(hint)) nin.value = hint;
-                const go = toolBtn('\uD83D\uDC19 Submit', () => {
-                    const n = nin.value.replace(/\s+/g, ' ').trim();
-                    if (n.length < 2 || isGameHash(n) || !isRealGameName(n)) { msg.textContent = "Type the game's name first."; msg.style.color = '#ff6b6b'; nin.focus(); return; }
-                    msg.style.color = '';
-                    const detail = `Seen in ${info.n} capture${info.n === 1 ? '' : 's'}${info.first ? `, ${info.first}${info.last && info.last !== info.first ? ' to ' + info.last : ''}` : ''}.`;
-                    const w = window.open(buildGameIssueUrl(info.hash, n, '', detail), '_blank', 'noopener');
-                    msg.textContent = w ? 'Opened GitHub in a new tab. Press "Submit new issue" there to send it.' : 'Your browser blocked the new tab. Allow pop-ups for this site and try again.';
-                    if (w) { go.textContent = 'Opened \u2713'; row.style.opacity = '.7'; }
-                }, 'tool-btn primary');
-                line.append(nin, go); row.appendChild(line); box.appendChild(row);
+                const tin = document.createElement('input'); tin.type = 'text'; tin.className = 'input-field'; tin.maxLength = 200; tin.placeholder = 'Note (optional): region, eShop or physical, demo or beta...'; tin.style.cssText = 'width:100%;margin-top:0.4rem;';
+                row.append(nin, tin); box.appendChild(row);
+                rows.push({ info, nin, tin });
             });
             card.appendChild(msg);
+            const detail = (info) => `Seen in ${info.n} capture${info.n === 1 ? '' : 's'}${info.first ? `, ${info.first}${info.last && info.last !== info.first ? ' to ' + info.last : ''}` : ''}.`;
+            const squash = (s) => s.replace(/\s+/g, ' ').trim();
+            // Gathers every row that has a title. Returns null (with a message) if a title is invalid or none were filled in.
+            const gather = () => {
+                const named = []; msg.style.color = '';
+                for (const r of rows) {
+                    const n = squash(r.nin.value); if (!n) continue;
+                    if (n.length < 2 || isGameHash(n) || !isRealGameName(n)) { msg.textContent = `"${n.slice(0, 40)}" doesn't look like a game title. Fix it or clear it to skip that game.`; msg.style.color = '#ff6b6b'; r.nin.focus(); return null; }
+                    named.push({ hash: r.info.hash, name: n, note: squash(r.tin.value), info: r.info });
+                }
+                if (!named.length) { msg.textContent = 'Type at least one game title first.'; msg.style.color = '#ff6b6b'; return null; }
+                return named;
+            };
+            const bodyFor = (named) => named.map(g => `**Hash ID:** ${g.hash}\n\n**Game Name:** ${g.name}\n` + (g.note ? `\n**Notes:** ${g.note}\n` : '') + `\n_${detail(g.info)}_\n`).join('\n---\n\n');
             const bar = el('div', 'tool-bar'); bar.style.marginTop = '0.7rem';
+            const submit = toolBtn('\uD83D\uDC19 Submit', () => {
+                const named = gather(); if (!named) return;
+                const title = '[Game Submission] ' + (named.length === 1 ? named[0].name : `${named.length} games: ${named.slice(0, 2).map(g => g.name).join(', ')}${named.length > 2 ? ' and more' : ''}`);
+                const url = `${GAME_SUBMIT_REPO}/issues/new?template=game-id-submissions.md&title=${encodeURIComponent(title.slice(0, 200))}&body=${encodeURIComponent(bodyFor(named))}`;
+                if (url.length > 7500) { msg.textContent = `That's too many games for one link. Use "Copy details" and paste it into a new issue, or name fewer games.`; msg.style.color = '#ff6b6b'; return; }
+                const w = window.open(url, '_blank', 'noopener');
+                msg.textContent = w ? `Opened GitHub in a new tab with ${named.length} game${named.length === 1 ? '' : 's'}. Press "Submit new issue" there to send it.` : 'Your browser blocked the new tab. Use "Copy details" instead.';
+            }, 'tool-btn primary');
+            bar.appendChild(submit);
+            bar.appendChild(toolBtn('\uD83D\uDCCB Copy details', async () => {
+                const named = gather(); if (!named) return;
+                try { await navigator.clipboard.writeText(bodyFor(named)); msg.textContent = 'Copied.'; } catch (e) { msg.textContent = "Couldn't copy. Try the Submit button instead."; }
+            }));
             bar.appendChild(toolBtn('Close', close)); card.appendChild(bar);
+            const refresh = () => { const n = rows.filter(r => squash(r.nin.value)).length; submit.textContent = n > 1 ? `\uD83D\uDC19 Submit ${n} games` : '\uD83D\uDC19 Submit'; };
+            rows.forEach(r => r.nin.addEventListener('input', refresh)); refresh();
         }
 
         // ---- Sidebar: collapsible sections and the Games menu ----
