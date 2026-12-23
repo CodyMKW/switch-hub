@@ -2,6 +2,14 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.53.0] - 2026-12-23
+
+### Added
+- **Your captions in highlight reels.** If you wrote a caption for a screenshot or clip, the reel now shows it in quotes (up to two lines) in a box just above the game and date, like in Year in Review. It is part of the "Game, date & my captions" option, so untick that to hide both.
+
+### Changed
+- In the reel maker, clips now default to their full length instead of 6 seconds. Lower the "for" number if you only want part of a clip.
+
 ## [1.52.1] - 2026-12-23
 
 ### Fixed
