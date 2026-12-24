@@ -589,6 +589,22 @@
         .reel-row .reel-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .reel-row input[type=number] { width: 4rem; background: var(--switch-light); color: white; border: 1px solid rgba(77,77,77,0.6); border-radius: 0.3rem; padding: 0.15rem 0.3rem; }
         .reel-row button { padding: 0.15rem 0.5rem; border-radius: 0.3rem; border: 1px solid rgba(77,77,77,0.5); background: var(--switch-light); color: white; cursor: pointer; }
+        .cap-input { width: 100%; box-sizing: border-box; padding: 0.55rem 0.8rem; margin: 0.2rem 0 0.5rem; border-radius: 0.5rem; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.35); color: white; font-size: 0.95rem; }
+        .cap-box { padding: 0.5rem 0.75rem; border-radius: 0.6rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); margin: 0.35rem 0; }
+        .cap-box.mine { border-color: rgba(34,197,94,0.5); }
+        .cap-who { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--switch-muted); }
+        .cap-text { color: white; font-size: 1rem; font-weight: 700; word-break: break-word; }
+        .cap-rate { display: flex; gap: 0.4rem; margin: 0.4rem 0; }
+        .cap-rate button { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0.4rem 0; font-size: 1.5rem; line-height: 1; border-radius: 0.6rem; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.06); cursor: pointer; }
+        .cap-rate button small { font-size: 0.65rem; color: var(--switch-muted); margin-top: 0.2rem; }
+        .cap-rate button:hover { background: rgba(34,197,94,0.25); border-color: #22c55e; }
+        .pic-canvas { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 0.6rem; background: #f6f3ea; touch-action: none; cursor: crosshair; margin: 0.3rem 0; }
+        .pic-ref { display: block; width: 9rem; height: auto; border-radius: 0.4rem; margin: 0.2rem 0; border: 1px solid rgba(255,255,255,0.2); }
+        .pic-tools { margin: 0.3rem 0; }
+        .pic-color { width: 1.7rem; height: 1.7rem; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); cursor: pointer; font-size: 0.9rem; line-height: 1; }
+        .pic-color.on, .pic-size.on { outline: 2px solid #22c55e; outline-offset: 1px; }
+        .pic-size { width: 1.9rem; height: 1.9rem; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .pic-size i { display: block; flex: none; border-radius: 50%; background: white; }
         .vote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.5rem; max-height: 52vh; overflow: auto; }
         .vote-tile { position: relative; border-radius: 0.5rem; overflow: hidden; border: 2px solid transparent; cursor: pointer; background: #000; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; color: white; }
         .vote-tile img { width: 100%; height: 100%; object-fit: cover; }
@@ -1377,6 +1393,8 @@
                 <button id="btn-guess" class="peer-chip" title="Guess the game from a blurred crop">🎯 Guess the game</button>
                 <button id="btn-gdate" class="peer-chip" title="Guess when a capture was taken">📅 Guess the date</button>
                 <button id="btn-mmduel" class="peer-chip" title="Flip cards and match pairs, taking turns">🃏 Memory match</button>
+                <button id="btn-caption" class="peer-chip" title="Write captions for a picture and rate each other's">💬 Caption battle</button>
+                <button id="btn-sketch" class="peer-chip" title="Draw a screenshot while your friend guesses the game">✏️ Sketch it</button>
             </div>
             <button id="btn-jump-peer-viewing" style="display:none; margin-top: 0.5rem; width: 100%; padding: 0.35rem 0.6rem; border: 1px solid #a855f7; color: #a855f7; background: rgba(168,85,247,0.08); border-radius: 0.25rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.03em; cursor: pointer;">▶ Jump to what they're viewing</button>
             <label style="display: flex; align-items: center; gap: 0.4rem; margin-top: 0.6rem; font-size: 0.7rem; color: var(--switch-muted); cursor: pointer;">
@@ -2796,6 +2814,8 @@
                 resetGuessState();
                 closeGdate();
                 closeMmDuel();
+                closeCap();
+                closePic();
                 sessionPile = [];
                 updateSessionButton();
                 showToast(`${friend.name} went offline`);
@@ -2904,6 +2924,8 @@
             else if (typeof data.type === 'string' && data.type.startsWith('guess_')) { handleGuessMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('gdate_')) { handleGdateMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('mm_')) { handleMmMessage(data, friend); }
+            else if (typeof data.type === 'string' && data.type.startsWith('cap_')) { handleCapMessage(data, friend); }
+            else if (typeof data.type === 'string' && data.type.startsWith('pic_')) { handlePicMessage(data, friend); }
             else if (data.type === 'sess_add') {
                 const thumb = (typeof data.thumb === 'string' && data.thumb.startsWith('data:image/') && data.thumb.length < 200000) ? data.thumb : '';
                 const entry = {
@@ -4227,7 +4249,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.55.1';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.56.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -7202,6 +7224,352 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         document.getElementById('btn-guess').addEventListener('click', startGuessGame);
 
         // ============================================================
+        // CAPTION BATTLE
+        // You take turns supplying a picture (one of your own captures, game name hidden). You both write a caption
+        // for it, then each rate the other's caption from 1 to 5 laughs. More laughs wins the round; the totals
+        // decide the game. Captions only live inside the game: they are never saved or put in Discord status.
+        // ============================================================
+        let cap = null;
+        const CAP_MAX_LEN = 80, CAP_FACES = ['😐', '🙂', '😄', '😂', '🤣'];
+        function capPool() { return allMediaFiles.filter(m => m.file && !isGameSpoiled(m.hash)); }
+        function capSupplies(g, n) { return g.initiator === (n % 2 === 1); }
+        function startCaptionBattle() {
+            if (!(activeConnection && activeConnection.open)) { showToast('Connect to a friend first to play.', 'yellow'); return; }
+            if (cap) { renderCapModal(); return; }
+            if (capPool().length < 1) { showToast('Load your SD card first: Caption battle uses one of your captures for each round.', 'yellow', 5500); return; }
+            showChoiceModal('Caption battle: how many rounds?' + (rivalryText(connectedFriendId, 'caption') ? ` (series ${rivalryText(connectedFriendId, 'caption')})` : ''), [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }], (rounds) => {
+                if (cap) return;
+                const id = uid();
+                cap = { id, total: rounds, n: 0, initiator: true, phase: 'waiting', step: 'write', img: '', myText: null, theirText: null, myRate: null, theirRate: null, myScore: 0, theirScore: 0, used: new Set(), history: [] };
+                sendToConn({ type: 'cap_invite', id, rounds });
+                cap.timer = setTimeout(() => { if (cap && cap.id === id && cap.phase === 'waiting') { sendToConn({ type: 'cap_cancel', id }); closeCap(); showToast('No answer to your game invite.', 'yellow'); } }, 60000);
+                renderCapModal();
+            }, 'You take turns picking the picture. You both write a caption, then rate each other\'s with 1 to 5 laughs.');
+        }
+        function closeCap() {
+            if (cap) { if (cap.timer) clearTimeout(cap.timer); if (cap.nextTimer) clearTimeout(cap.nextTimer); }
+            cap = null; const m = document.getElementById('cap-modal'); if (m) m.remove(); closePrompt('cap-invite');
+        }
+        async function sendCapRound(n, tries) {
+            if (!cap) return; const g = cap;
+            const pool = capPool(), fresh = pool.filter(m => !g.used.has(mediaKey(m))), from = fresh.length ? fresh : pool;
+            if (!from.length) { sendToConn({ type: 'cap_cancel', id: g.id, reason: 'pool' }); closeCap(); showToast('Ran out of captures to use.', 'yellow'); return; }
+            const media = from[Math.floor(Math.random() * from.length)]; g.used.add(mediaKey(media));
+            const img = await gdClue(media);
+            if (!cap || cap !== g) return;
+            if (!img) { if ((tries || 0) < 6) return sendCapRound(n, (tries || 0) + 1); sendToConn({ type: 'cap_cancel', id: g.id, reason: 'pool' }); closeCap(); showToast('Could not read your captures.', 'yellow'); return; }
+            capBeginRound(g, n, img);
+            sendToConn({ type: 'cap_round', id: g.id, n, total: g.total, img });
+            renderCapModal();
+        }
+        function capBeginRound(g, n, img) {
+            if (g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; }
+            g.n = n; g.img = img; g.step = 'write'; g.myText = null; g.theirText = null; g.myRate = null; g.theirRate = null; g.last = null;
+        }
+        function capCleanText(t) { return String(t || '').replace(/\s+/g, ' ').trim().slice(0, CAP_MAX_LEN); }
+        function capAdvance() {
+            const g = cap; if (!g || g.phase !== 'playing') return;
+            if (g.step === 'write' && g.myText !== null && g.theirText !== null) { g.step = 'rate'; }
+            if (g.step === 'rate' && g.myRate !== null && g.theirRate !== null) {
+                g.step = 'reveal';
+                g.myScore += g.theirRate; g.theirScore += g.myRate; // laughs each caption earned
+                g.last = { got: g.theirRate, gave: g.myRate };
+                g.history.push({ n: g.n, mine: g.myText, theirs: g.theirText, got: g.theirRate, gave: g.myRate });
+                if (g.n >= g.total) { g.phase = 'final'; recordRivalry('caption', g); }
+                else if (capSupplies(g, g.n + 1)) g.nextTimer = setTimeout(() => { if (cap === g && g.step === 'reveal' && g.n < g.total) sendCapRound(g.n + 1); }, 9000);
+            }
+            renderCapModal();
+        }
+        function handleCapMessage(data, friend) {
+            const id = String(data.id || '');
+            if (data.type === 'cap_invite') {
+                const rounds = [4, 6].includes(+data.rounds) ? +data.rounds : 4;
+                if (cap) { sendToConn({ type: 'cap_decline', id, busy: true }); return; }
+                if (capPool().length < 1) { sendToConn({ type: 'cap_decline', id, noPool: true }); showToast(`${friend.name} invited you to Caption battle, but you need your SD card loaded to play.`, 'yellow', 6000); return; }
+                cap = { id, total: rounds, n: 0, initiator: false, phase: 'invited', step: 'write', img: '', myText: null, theirText: null, myRate: null, theirRate: null, myScore: 0, theirScore: 0, used: new Set(), history: [] };
+                showPrompt('cap-invite', {
+                    title: `💬 ${friend.name} wants to play Caption battle`, text: `${rounds} rounds. You take turns picking a picture, you both write a caption, then you rate each other's with laughs.`,
+                    acceptLabel: 'Play', declineLabel: 'Not now', timeoutMs: 60000,
+                    onAccept: () => { if (cap && cap.id === id) { cap.phase = 'playing'; sendToConn({ type: 'cap_accept', id }); renderCapModal(); } },
+                    onDecline: () => { if (cap && cap.id === id) { sendToConn({ type: 'cap_decline', id }); cap = null; } },
+                    onExpire: () => { if (cap && cap.id === id && cap.phase === 'invited') { sendToConn({ type: 'cap_decline', id, expired: true }); cap = null; } }
+                });
+            } else if (data.type === 'cap_accept') {
+                if (cap && cap.id === id && cap.initiator && cap.phase === 'waiting') { clearTimeout(cap.timer); cap.phase = 'playing'; showToast(`${friend.name} joined 💬`, 'purple'); sendCapRound(1); }
+            } else if (data.type === 'cap_decline') {
+                if (cap && cap.id === id && cap.initiator) { closeCap(); showToast(data.noPool ? `${friend.name} doesn't have an SD card loaded to play.` : data.busy ? `${friend.name} is already in a game.` : data.expired ? `${friend.name} didn't answer.` : `${friend.name} isn't up for a game right now.`, 'yellow'); }
+            } else if (data.type === 'cap_cancel') {
+                if (cap && cap.id === id) { const was = cap.phase === 'invited'; closeCap(); showToast(was ? `${friend.name} cancelled the invite.` : (data.reason === 'pool' ? `${friend.name} ran out of captures, so the game ended.` : `${friend.name} ended the game.`)); }
+            } else if (data.type === 'cap_round') {
+                if (!cap || cap.id !== id || cap.phase !== 'playing') return;
+                const n = Math.floor(+data.n);
+                const img = (typeof data.img === 'string' && data.img.startsWith('data:image/') && data.img.length < 400000) ? data.img : '';
+                if (!img || !(n === cap.n + 1) || n > cap.total || capSupplies(cap, n)) return;
+                capBeginRound(cap, n, img); renderCapModal();
+            } else if (data.type === 'cap_text') {
+                if (!cap || cap.id !== id || cap.phase !== 'playing' || Math.floor(+data.n) !== cap.n || cap.theirText !== null) return;
+                cap.theirText = capCleanText(data.text) || '(no caption)'; capAdvance();
+            } else if (data.type === 'cap_rate') {
+                const s = Math.floor(+data.stars);
+                if (!cap || cap.id !== id || cap.phase !== 'playing' || Math.floor(+data.n) !== cap.n || cap.theirRate !== null || !(s >= 1 && s <= 5)) return;
+                cap.theirRate = s; capAdvance();
+            }
+        }
+        function renderCapModal() {
+            if (!cap || cap.phase === 'invited') return;
+            const g = cap, friend = friends.find(f => f.id === connectedFriendId), name = friend ? friend.name : 'Friend';
+            const prevText = (() => { const t = document.getElementById('cap-input'); return t ? t.value : ''; })();
+            const { card } = openToolModal('cap-modal', 'min(560px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '💬 Caption battle'));
+            const score = el('div', 'guess-score'); score.appendChild(el('span', '', `You ${g.myScore} 😂`)); score.appendChild(el('span', '', g.phase === 'final' ? 'Final' : `Round ${Math.max(1, g.n)} of ${g.total}`)); score.appendChild(el('span', '', `${name} ${g.theirScore} 😂`)); card.appendChild(score);
+            if (g.phase === 'waiting') card.appendChild(el('div', 'tool-hint', `Waiting for ${name} to join...`));
+            else {
+                if (g.img) { const img = document.createElement('img'); img.className = 'guess-img'; img.src = g.img; img.alt = 'Caption this'; card.appendChild(img); }
+                if (g.phase === 'final' && g.step === 'reveal') {
+                    const draw = g.myScore === g.theirScore;
+                    card.appendChild(el('div', 'tool-title', draw ? "🤝 It's a draw!" : (g.myScore > g.theirScore ? '🏆 You win!' : `🏆 ${name} wins!`)));
+                    card.appendChild(el('div', 'tool-hint', `Total laughs: you ${g.myScore}, ${name} ${g.theirScore}.`));
+                    { const sl = rivalryLine('caption', g, name); if (sl) card.appendChild(el('div', 'tool-hint', sl)); }
+                }
+                if (g.step === 'write') {
+                    if (g.myText === null) {
+                        card.appendChild(el('div', 'tool-hint', capSupplies(g, g.n) ? 'Your picture! Write a caption for it. Both captions stay hidden until you have each locked one in.' : `${name}'s picture. Write a caption for it. Both captions stay hidden until you have each locked one in.`));
+                        const inp = document.createElement('input'); inp.type = 'text'; inp.id = 'cap-input'; inp.className = 'cap-input'; inp.maxLength = CAP_MAX_LEN; inp.placeholder = 'Your caption...'; inp.value = prevText; inp.autocomplete = 'off'; card.appendChild(inp);
+                        const send = () => { const t = capCleanText(inp.value); if (!t) { inp.focus(); return; } g.myText = t; sendToConn({ type: 'cap_text', id: g.id, n: g.n, text: t }); capAdvance(); };
+                        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+                        card.appendChild(toolBtn('🔒 Lock in caption', send, 'tool-btn primary'));
+                        setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
+                    } else card.appendChild(el('div', 'tool-hint', `Caption locked in. Waiting for ${name}...`));
+                } else if (g.step === 'rate' || g.step === 'reveal') {
+                    const box = (who, text, cls) => { const b = el('div', 'cap-box' + (cls ? ' ' + cls : '')); b.appendChild(el('div', 'cap-who', who)); b.appendChild(el('div', 'cap-text', text)); return b; };
+                    card.appendChild(box('You wrote', g.myText, 'mine'));
+                    card.appendChild(box(`${name} wrote`, g.theirText, 'theirs'));
+                    if (g.step === 'rate') {
+                        if (g.myRate === null) {
+                            card.appendChild(el('div', 'tool-hint', `Rate ${name}'s caption: how funny was it?`));
+                            const row = el('div', 'cap-rate');
+                            CAP_FACES.forEach((f, i) => { const b = el('button', '', `${f}`); b.type = 'button'; b.title = `${i + 1} laugh${i ? 's' : ''}`; b.appendChild(el('small', '', String(i + 1))); b.addEventListener('click', () => { if (g.myRate !== null) return; g.myRate = i + 1; sendToConn({ type: 'cap_rate', id: g.id, n: g.n, stars: i + 1 }); capAdvance(); }); row.appendChild(b); });
+                            card.appendChild(row);
+                        } else card.appendChild(el('div', 'tool-hint', `Rated. Waiting for ${name}...`));
+                    } else {
+                        const L = g.last || { got: 0, gave: 0 };
+                        const verdict = L.got === L.gave ? 'A tie this round.' : (L.got > L.gave ? 'You win this round! 🎉' : `${name} wins this round.`);
+                        card.appendChild(el('div', 'tool-title', verdict));
+                        card.appendChild(el('div', 'tool-hint', `Your caption got ${CAP_FACES[L.got - 1]} (${L.got}), ${name}'s got ${CAP_FACES[L.gave - 1]} (${L.gave}).`));
+                        if (g.phase !== 'final') card.appendChild(el('div', 'tool-hint', capSupplies(g, g.n + 1) ? 'Your picture is next, in a few seconds...' : `${name} is picking the next picture...`));
+                    }
+                }
+            }
+            const actions = el('div', 'tool-bar');
+            if (g.phase === 'playing' && g.step === 'reveal' && g.n < g.total && capSupplies(g, g.n + 1)) actions.appendChild(toolBtn('Next round', () => { if (cap === g && g.step === 'reveal') { if (g.nextTimer) clearTimeout(g.nextTimer); g.nextTimer = null; sendCapRound(g.n + 1); } }, 'tool-btn primary'));
+            if (g.phase === 'final') actions.appendChild(toolBtn('Play again', () => { closeCap(); startCaptionBattle(); }, 'tool-btn primary'));
+            actions.appendChild(toolBtn(g.phase === 'final' ? 'Close' : 'End game', () => { if (g.phase !== 'final') sendToConn({ type: 'cap_cancel', id: g.id }); closeCap(); }, g.phase === 'final' ? 'tool-btn' : 'tool-btn danger'));
+            card.appendChild(actions);
+        }
+        document.getElementById('btn-caption').addEventListener('click', startCaptionBattle);
+
+        // ============================================================
+        // SKETCH IT (Pictionary-lite)
+        // One of you gets one of their own screenshots (from a game Hub can name) and draws it on a shared canvas.
+        // The other guesses the game from four choices: two tries, 60 seconds. Faster guesses earn more points, and
+        // the points are shared: it's you two against the clock. You swap roles every round.
+        // ============================================================
+        let pic = null;
+        const PIC_W = 640, PIC_H = 360, PIC_SECS = 60, PIC_BG = '#f6f3ea';
+        const PIC_COLORS = ['#1a1a1a', '#e11d48', '#f59e0b', '#16a34a', '#2563eb', '#9333ea', PIC_BG];
+        const PIC_SIZES = [3, 8, 16];
+        function picDrawer(g, n) { return g.initiator === (n % 2 === 1); }
+        function startSketch() {
+            if (!(activeConnection && activeConnection.open)) { showToast('Connect to a friend first to play.', 'yellow'); return; }
+            if (pic) { renderPicModal(); return; }
+            if (!guessEligible()) { showToast('You need at least 3 screenshots from games Hub can name (and not marked as spoilers) to play.', 'yellow', 5500); return; }
+            showChoiceModal('Sketch it: how many rounds?', [{ label: '4 rounds (quick)', value: 4 }, { label: '6 rounds', value: 6 }], (rounds) => {
+                if (pic) return;
+                const id = uid();
+                pic = { id, total: rounds, n: 0, initiator: true, phase: 'waiting', cur: null, team: 0, used: new Set(), history: [] };
+                sendToConn({ type: 'pic_invite', id, rounds });
+                pic.timer = setTimeout(() => { if (pic && pic.id === id && pic.phase === 'waiting') { sendToConn({ type: 'pic_cancel', id }); closePic(); showToast('No answer to your game invite.', 'yellow'); } }, 60000);
+                renderPicModal();
+            }, 'One of you draws a screenshot of a game, the other guesses which game it is. You swap each round and share the points.');
+        }
+        function closePic() {
+            if (pic) { for (const k of ['timer', 'nextTimer', 'tick']) if (pic[k]) { clearTimeout(pic[k]); clearInterval(pic[k]); } }
+            pic = null; const m = document.getElementById('pic-modal'); if (m) m.remove(); closePrompt('pic-invite');
+        }
+        function picNewCur(correct, choices) { return { correct, choices, strokes: [], wrong: [], tries: 0, revealed: false, right: false, pts: 0, answer: null, startedAt: Date.now(), ref: '' }; }
+        function picBase(secLeft) { return secLeft >= 40 ? 3 : secLeft >= 20 ? 2 : 1; }
+        async function sendPicRound(n, tries) {
+            if (!pic) return; const g = pic;
+            const pool = guessPool().filter(m => !g.used.has(mediaKey(m)));
+            const usedGames = new Set(g.history.filter(h => h.mine).map(h => h.game));
+            const fresh = pool.filter(m => !usedGames.has(gameKey(m.hash))), from = fresh.length ? fresh : (pool.length ? pool : guessPool());
+            if (!from.length) { sendToConn({ type: 'pic_cancel', id: g.id, reason: 'pool' }); closePic(); showToast('Ran out of eligible screenshots.', 'yellow'); return; }
+            const media = from[Math.floor(Math.random() * from.length)]; g.used.add(mediaKey(media));
+            const ref = await gdClue(media);
+            if (!pic || pic !== g) return;
+            if (!ref && (tries || 0) < 6) return sendPicRound(n, (tries || 0) + 1);
+            if (g.nextTimer) { clearTimeout(g.nextTimer); g.nextTimer = null; }
+            const correct = gameKey(media.hash), choices = guessChoicesFor(correct);
+            g.n = n; g.cur = picNewCur(correct, choices); g.cur.ref = ref; g.cur.mine = true;
+            sendToConn({ type: 'pic_round', id: g.id, n, total: g.total, choices, secs: PIC_SECS });
+            picStartTick(); renderPicModal();
+        }
+        function picSecLeft() { const c = pic && pic.cur; return c ? Math.max(0, PIC_SECS - Math.floor((Date.now() - c.startedAt) / 1000)) : 0; }
+        function picStartTick() {
+            if (pic.tick) clearInterval(pic.tick);
+            const g = pic;
+            g.tick = setInterval(() => {
+                if (pic !== g || !g.cur || g.cur.revealed) { clearInterval(g.tick); return; }
+                const left = picSecLeft(); const t = document.getElementById('pic-time'); if (t) t.textContent = `⏱️ ${left}s`;
+                if (left <= 0 && g.cur.mine) picFinish(false);
+            }, 500);
+        }
+        // Drawer decides how the round ended and tells the guesser.
+        function picFinish(right) {
+            const g = pic; if (!g || !g.cur || g.cur.revealed) return; const c = g.cur;
+            c.revealed = true; c.right = right; c.pts = right ? Math.max(1, picBase(picSecLeft()) - (c.tries - 1)) : 0; g.team += c.pts;
+            g.history.push({ n: g.n, mine: true, game: c.correct, pts: c.pts });
+            sendToConn({ type: 'pic_result', id: g.id, n: g.n, right, correct: c.correct, pts: c.pts });
+            picAfterRound();
+        }
+        function picAfterRound() {
+            const g = pic; if (!g) return;
+            if (g.tick) clearInterval(g.tick);
+            if (g.n >= g.total) g.phase = 'final';
+            else if (picDrawer(g, g.n + 1)) g.nextTimer = setTimeout(() => { if (pic === g && g.cur && g.cur.revealed && g.n < g.total) sendPicRound(g.n + 1); }, 8000);
+            renderPicModal();
+        }
+        function picCleanStroke(d) {
+            const pts = Array.isArray(d.p) ? d.p.slice(0, 160).map(q => Array.isArray(q) ? [Math.max(0, Math.min(1000, Math.round(+q[0]) || 0)), Math.max(0, Math.min(1000, Math.round(+q[1]) || 0))] : null).filter(Boolean) : [];
+            return { s: Math.floor(+d.s), c: Math.max(0, Math.min(PIC_COLORS.length - 1, Math.floor(+d.c) || 0)), w: Math.max(0, Math.min(PIC_SIZES.length - 1, Math.floor(+d.w) || 0)), p: pts };
+        }
+        function picRedraw() {
+            const cv = pic && pic.cv; if (!cv || !pic.cur) return;
+            const x = cv.getContext('2d'); x.fillStyle = PIC_BG; x.fillRect(0, 0, PIC_W, PIC_H); x.lineCap = 'round'; x.lineJoin = 'round';
+            pic.cur.strokes.forEach(st => {
+                x.strokeStyle = x.fillStyle = PIC_COLORS[st.c]; x.lineWidth = PIC_SIZES[st.w];
+                const P = st.p.map(q => [q[0] * PIC_W / 1000, q[1] * PIC_H / 1000]);
+                if (!P.length) return;
+                if (P.length === 1) { x.beginPath(); x.arc(P[0][0], P[0][1], PIC_SIZES[st.w] / 2, 0, Math.PI * 2); x.fill(); return; }
+                x.beginPath(); x.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length; i++) x.lineTo(P[i][0], P[i][1]); x.stroke();
+            });
+        }
+        function handlePicMessage(data, friend) {
+            const id = String(data.id || '');
+            if (data.type === 'pic_invite') {
+                const rounds = [4, 6].includes(+data.rounds) ? +data.rounds : 4;
+                if (pic) { sendToConn({ type: 'pic_decline', id, busy: true }); return; }
+                if (!guessEligible()) { sendToConn({ type: 'pic_decline', id, noPool: true }); showToast(`${friend.name} invited you to Sketch it, but you need 3+ nameable screenshots loaded to play.`, 'yellow', 6000); return; }
+                pic = { id, total: rounds, n: 0, initiator: false, phase: 'invited', cur: null, team: 0, used: new Set(), history: [] };
+                showPrompt('pic-invite', {
+                    title: `✏️ ${friend.name} wants to play Sketch it`, text: `${rounds} rounds. You take turns drawing a game from one of your screenshots while the other guesses which game it is. You share the points.`,
+                    acceptLabel: 'Play', declineLabel: 'Not now', timeoutMs: 60000,
+                    onAccept: () => { if (pic && pic.id === id) { pic.phase = 'playing'; sendToConn({ type: 'pic_accept', id }); renderPicModal(); } },
+                    onDecline: () => { if (pic && pic.id === id) { sendToConn({ type: 'pic_decline', id }); pic = null; } },
+                    onExpire: () => { if (pic && pic.id === id && pic.phase === 'invited') { sendToConn({ type: 'pic_decline', id, expired: true }); pic = null; } }
+                });
+            } else if (data.type === 'pic_accept') {
+                if (pic && pic.id === id && pic.initiator && pic.phase === 'waiting') { clearTimeout(pic.timer); pic.phase = 'playing'; showToast(`${friend.name} joined ✏️`, 'purple'); sendPicRound(1); }
+            } else if (data.type === 'pic_decline') {
+                if (pic && pic.id === id && pic.initiator) { closePic(); showToast(data.noPool ? `${friend.name} doesn't have enough nameable screenshots loaded to play.` : data.busy ? `${friend.name} is already in a game.` : data.expired ? `${friend.name} didn't answer.` : `${friend.name} isn't up for a game right now.`, 'yellow'); }
+            } else if (data.type === 'pic_cancel') {
+                if (pic && pic.id === id) { const was = pic.phase === 'invited'; closePic(); showToast(was ? `${friend.name} cancelled the invite.` : (data.reason === 'pool' ? `${friend.name} ran out of screenshots, so the game ended.` : `${friend.name} ended the game.`)); }
+            } else if (data.type === 'pic_round') {
+                if (!pic || pic.id !== id || pic.phase !== 'playing') return;
+                const n = Math.floor(+data.n), choices = Array.isArray(data.choices) ? data.choices.slice(0, 4).map(c => String(c).slice(0, 120)) : [];
+                if (!(n === pic.n + 1) || n > pic.total || picDrawer(pic, n) || choices.length < 2) return;
+                pic.n = n; pic.cur = picNewCur('', choices); pic.cur.mine = false;
+                if (pic.nextTimer) { clearTimeout(pic.nextTimer); pic.nextTimer = null; }
+                picStartTick(); renderPicModal();
+            } else if (data.type === 'pic_draw') {
+                if (!pic || pic.id !== id || !pic.cur || pic.cur.mine || pic.cur.revealed) return;
+                const d = picCleanStroke(data), S = pic.cur.strokes;
+                if (!(d.s >= 0 && d.s < 400) || d.s > S.length) return;
+                if (d.s === S.length) S.push({ c: d.c, w: d.w, p: [] });
+                if (S[d.s].p.length < 4000) S[d.s].p.push(...d.p);
+                picRedraw();
+            } else if (data.type === 'pic_undo') {
+                if (pic && pic.id === id && pic.cur && !pic.cur.mine && !pic.cur.revealed) { pic.cur.strokes.pop(); picRedraw(); }
+            } else if (data.type === 'pic_clear') {
+                if (pic && pic.id === id && pic.cur && !pic.cur.mine && !pic.cur.revealed) { pic.cur.strokes = []; picRedraw(); }
+            } else if (data.type === 'pic_guess') {
+                if (!pic || pic.id !== id || !pic.cur || !pic.cur.mine || pic.cur.revealed || Math.floor(+data.n) !== pic.n) return;
+                const ch = String(data.choice || ''), c = pic.cur;
+                if (!c.choices.includes(ch) || c.wrong.includes(ch) || c.tries >= 2) return;
+                c.tries++;
+                if (ch === c.correct) picFinish(true);
+                else { c.wrong.push(ch); if (c.tries >= 2) picFinish(false); else renderPicModal(); }
+            } else if (data.type === 'pic_result') {
+                if (!pic || pic.id !== id || !pic.cur || pic.cur.mine || pic.cur.revealed || Math.floor(+data.n) !== pic.n) return;
+                const c = pic.cur; c.revealed = true; c.right = !!data.right; c.correct = String(data.correct || '').slice(0, 120); c.pts = Math.max(0, Math.min(3, Math.floor(+data.pts) || 0));
+                pic.team += c.pts; pic.history.push({ n: pic.n, mine: false, game: c.correct, pts: c.pts });
+                picAfterRound();
+            }
+        }
+        function renderPicModal() {
+            if (!pic || pic.phase === 'invited') return;
+            const g = pic, friend = friends.find(f => f.id === connectedFriendId), name = friend ? friend.name : 'Friend';
+            const { card } = openToolModal('pic-modal', 'min(560px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '✏️ Sketch it'));
+            const score = el('div', 'guess-score'); score.appendChild(el('span', '', `Team ${g.team} / ${g.total * 3}`)); score.appendChild(el('span', '', g.phase === 'final' ? 'Final' : `Round ${Math.max(1, g.n)} of ${g.total}`)); const tm = el('span', '', ''); tm.id = 'pic-time'; if (g.cur && !g.cur.revealed) tm.textContent = `⏱️ ${picSecLeft()}s`; score.appendChild(tm); card.appendChild(score);
+            const c = g.cur; g.cv = null;
+            if (g.phase === 'waiting') card.appendChild(el('div', 'tool-hint', `Waiting for ${name} to join...`));
+            else if (c) {
+                const drawer = c.mine;
+                if (!c.revealed) card.appendChild(el('div', 'tool-hint', drawer ? `Draw this screenshot from "${c.correct}" so ${name} can guess the game. No writing the name!` : `${name} is drawing a screenshot. Which game is it? You get two tries.`));
+                else card.appendChild(el('div', 'tool-title', c.right ? `🎉 Got it! +${c.pts} point${c.pts === 1 ? '' : 's'}` : `⏰ Not this time. It was "${c.correct}".`));
+                const cv = document.createElement('canvas'); cv.width = PIC_W; cv.height = PIC_H; cv.className = 'pic-canvas'; card.appendChild(cv); g.cv = cv; picRedraw();
+                if (drawer && !c.revealed) {
+                    if (c.ref) { const r = document.createElement('img'); r.className = 'pic-ref'; r.src = c.ref; r.alt = 'Your screenshot to draw'; card.appendChild(r); }
+                    let color = 0, size = 1, cur = null, sent = 0, lastFlush = 0;
+                    const flush = (force) => { if (!cur) return; const now = Date.now(); if (!force && now - lastFlush < 70) return; if (cur.p.length > sent) { sendToConn({ type: 'pic_draw', id: g.id, s: c.strokes.length - 1, c: cur.c, w: cur.w, p: cur.p.slice(sent) }); sent = cur.p.length; } lastFlush = now; };
+                    const pos = (e) => { const r = cv.getBoundingClientRect(); return [Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 1000), Math.round(Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * 1000)]; };
+                    cv.addEventListener('pointerdown', (e) => { if (c.revealed || c.strokes.length >= 399) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} cur = { c: color, w: size, p: [pos(e)] }; c.strokes.push(cur); sent = 0; flush(true); picRedraw(); });
+                    cv.addEventListener('pointermove', (e) => { if (!cur) return; e.preventDefault(); const p = pos(e), l = cur.p[cur.p.length - 1]; if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 2 || cur.p.length >= 3900) return; cur.p.push(p); picRedraw(); flush(false); });
+                    const end = () => { if (!cur) return; flush(true); cur = null; };
+                    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+                    const tools = el('div', 'tool-bar pic-tools');
+                    PIC_COLORS.forEach((col, i) => { const b = el('button', 'pic-color' + (i === color ? ' on' : ''), i === PIC_COLORS.length - 1 ? '🧽' : ''); b.type = 'button'; b.style.background = col; b.title = i === PIC_COLORS.length - 1 ? 'Eraser' : 'Colour'; b.addEventListener('click', () => { color = i; tools.querySelectorAll('.pic-color').forEach((x, j) => x.classList.toggle('on', j === i)); }); tools.appendChild(b); });
+                    tools.appendChild(el('span', 'tool-sep'));
+                    PIC_SIZES.forEach((s, i) => { const b = el('button', 'pic-size' + (i === size ? ' on' : '')); b.type = 'button'; b.title = 'Brush size'; const d = el('i'); d.style.width = d.style.height = (4 + i * 4) + 'px'; b.appendChild(d); b.addEventListener('click', () => { size = i; tools.querySelectorAll('.pic-size').forEach((x, j) => x.classList.toggle('on', j === i)); }); tools.appendChild(b); });
+                    tools.appendChild(el('span', 'tool-sep'));
+                    tools.appendChild(toolBtn('↩️ Undo', () => { if (cur || !c.strokes.length) return; c.strokes.pop(); sendToConn({ type: 'pic_undo', id: g.id }); picRedraw(); }));
+                    tools.appendChild(toolBtn('🗑️ Clear', () => { if (cur) return; c.strokes = []; sendToConn({ type: 'pic_clear', id: g.id }); picRedraw(); }));
+                    card.appendChild(tools);
+                    if (c.wrong.length) card.appendChild(el('div', 'tool-hint', `${name} guessed: ${c.wrong.join(', ')} (wrong)`));
+                } else if (!drawer) {
+                    const grid = el('div', 'guess-choices');
+                    c.choices.forEach(ch => {
+                        const b = el('button', '', ch); b.type = 'button';
+                        if (c.revealed) { b.disabled = true; if (ch === c.correct) b.classList.add('right'); else if (c.wrong.includes(ch)) b.classList.add('wrong'); }
+                        else if (c.wrong.includes(ch)) { b.disabled = true; b.classList.add('wrong'); }
+                        b.addEventListener('click', () => {
+                            if (c.revealed || c.tries >= 2 || c.wrong.includes(ch)) return;
+                            c.tries++; c.wrong.push(ch); sendToConn({ type: 'pic_guess', id: g.id, n: g.n, choice: ch });
+                            b.disabled = true; b.classList.add('mine');
+                            if (c.tries >= 2) grid.querySelectorAll('button').forEach(x => { x.disabled = true; });
+                        });
+                        grid.appendChild(b);
+                    });
+                    card.appendChild(grid);
+                    if (!c.revealed) card.appendChild(el('div', 'tool-hint', c.tries ? 'Not that one. One try left!' : 'Tap the game when you know it.'));
+                }
+                if (c.revealed && g.phase !== 'final') card.appendChild(el('div', 'tool-hint', picDrawer(g, g.n + 1) ? 'You draw next, in a few seconds...' : `${name} is picking the next screenshot...`));
+            }
+            if (g.phase === 'final') {
+                const max = g.total * 3, pct = g.team / max;
+                card.appendChild(el('div', 'tool-title', pct >= 0.8 ? '🏆 Perfect team!' : pct >= 0.5 ? '🎉 Nice teamwork!' : '🖍️ Good effort!'));
+                card.appendChild(el('div', 'tool-hint', `Together you scored ${g.team} of ${max} points.`));
+            }
+            const actions = el('div', 'tool-bar');
+            if (g.phase === 'playing' && c && c.revealed && g.n < g.total && picDrawer(g, g.n + 1)) actions.appendChild(toolBtn('Next round', () => { if (pic === g && g.cur && g.cur.revealed) { if (g.nextTimer) clearTimeout(g.nextTimer); g.nextTimer = null; sendPicRound(g.n + 1); } }, 'tool-btn primary'));
+            if (g.phase === 'final') actions.appendChild(toolBtn('Play again', () => { closePic(); startSketch(); }, 'tool-btn primary'));
+            actions.appendChild(toolBtn(g.phase === 'final' ? 'Close' : 'End game', () => { if (g.phase !== 'final') sendToConn({ type: 'pic_cancel', id: g.id }); closePic(); }, g.phase === 'final' ? 'tool-btn' : 'tool-btn danger'));
+            card.appendChild(actions);
+        }
+        document.getElementById('btn-sketch').addEventListener('click', startSketch);
+
+        // ============================================================
         // GUESS THE DATE
         // Like Guess the game, but the question is when a capture was taken: the year, the month, the day of the
         // week or the day of the month. You take turns being the quizmaster with your own screenshots and clips
@@ -7696,7 +8064,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         const WELCOME_TIPS = [
             'Type a month in the gallery search, like "march 2024", to see just those shots.',
-            'Tap 🎮 Games while you\'re connected to play Guess the game, Guess the date or Best shot vote.',
+            'Tap 🎮 Games while you\'re connected to play Guess the game, Guess the date, Caption battle, Sketch it or Best shot vote.',
             'Mark a game as a spoiler and it stays hidden from friends in your gallery.',
             'Add your Switch NSA ID in Settings so friends can see what you\'re playing.',
             'Load your SD card, then open 🎬 Reel to turn your best clips into a highlight reel.',
@@ -7762,7 +8130,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             { target: '#my-profile-card', title: 'This is you', text: 'Click here to set your name, status and avatar. You can also add your Switch NSA ID so friends see what game you\'re playing, and switch on the little extras like game banners.' },
             { target: '#btn-copy-invite-link', pad: 8, title: 'Add a friend', text: 'Copy your invite link and send it to a friend. When they open it, you\'re connected and added to each other\'s friends list. Your link stays the same, so it keeps working.' },
             { target: '#friend-list', pad: 4, title: 'Your friends', text: 'Click a friend to connect. Once you\'re connected you can browse their gallery, chat, and see what they\'re playing. Both of you need the tab open to connect.' },
-            { title: 'When you\'re connected', text: 'A Peer Activity box appears in the sidebar with Watch together, a shared Session album and 🎮 Games (Guess the game, Guess the date and Best shot vote). Chats also show a shots strip when a friend is playing a game you have captures of.' },
+            { title: 'When you\'re connected', text: 'A Peer Activity box appears in the sidebar with Watch together, a shared Session album and 🎮 Games (Guess the game, Guess the date, Caption battle, Sketch it, Memory match and Best shot vote). Chats also show a shots strip when a friend is playing a game you have captures of.' },
             { dockOnly: true, target: '#dk-icons', hug: 'button:not(#dk-b-settings)', pad: 6, title: 'The icon column', text: 'Tools (random shot, puzzles, memory, Quick jump), Select, Filter, Sort and Stats all live in this column and open as little pop-overs. Once your captures are loaded, the arrow keys move a glowing highlight around the grid and Enter opens it, just like on the Switch.' },
             { dockTarget: '#dk-b-settings', target: '#btn-open-settings', pad: 6, title: 'Settings', text: 'Notifications, sounds, thumbnail size, Discord presence and the Now Playing extras all live here. You can replay this tour from there any time.' },
             { title: 'You\'re all set 🎉', text: 'Load your SD card or send an invite link to get going. Have fun!' }
@@ -11059,6 +11427,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (wt && wt.active) return make('Watching together', withWho, 'watch');
                 if (gdate && (gdate.phase === 'playing' || gdate.phase === 'final')) return make('Playing Guess the date', `${gdate.phase === 'final' ? 'Finished' : `Round ${Math.max(1, gdate.n)} of ${gdate.total}`} · ${withWho}`, 'game:date');
                 if (guess && (guess.phase === 'playing' || guess.phase === 'final')) return make('Playing Guess the game', `${guess.phase === 'final' ? 'Finished' : `Round ${Math.max(1, guess.n)} of ${guess.total}`} · ${withWho}`, 'game:guess');
+                if (cap && (cap.phase === 'playing' || cap.phase === 'final')) return make('Playing Caption battle', `${cap.phase === 'final' ? 'Finished' : `Round ${Math.max(1, cap.n)} of ${cap.total}`} · ${withWho}`, 'game:cap');
+                if (pic && (pic.phase === 'playing' || pic.phase === 'final')) return make('Playing Sketch it', `${pic.phase === 'final' ? 'Finished' : `Round ${Math.max(1, pic.n)} of ${pic.total}`} · ${withWho}`, 'game:pic');
                 if (vote && (vote.phase === 'voting' || vote.phase === 'locked' || vote.phase === 'result')) return make('Voting on the best shot', withWho, 'game:vote');
                 const yv = document.querySelector('#yirv-modal video');          // the finished Year in Review video, while it's actually playing
                 if (yv && yv.src && !yv.paused && !yv.ended) return make('Watching my Year in Review video', 'in Switch Hub', 'yirv:watch');
