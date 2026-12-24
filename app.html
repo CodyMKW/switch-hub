@@ -144,6 +144,10 @@
         .friend-row.active { background: var(--switch-light); }
         .row-name { font-size: 0.85rem; font-weight: 600; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .row-sub { font-size: 0.72rem; color: var(--switch-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .eject-btn { flex: none; width: 1.7rem; height: 1.7rem; border: 0; border-radius: 50%; background: rgba(255,255,255,0.08); color: var(--switch-muted); font-size: 0.95rem; line-height: 1; cursor: pointer; display: grid; place-items: center; transition: background 0.15s, color 0.15s; }
+        .eject-btn:hover, .eject-btn:focus-visible { background: rgba(255,255,255,0.2); color: #fff; }
+        .eject-btn.hidden { display: none; }
+        .layout-dock .eject-btn { position: absolute; top: 0.1rem; right: 0.1rem; width: 1.3rem; height: 1.3rem; font-size: 0.75rem; }
         .row-info { flex: 1; min-width: 0; }
         /* Avatar with a small "now playing" game badge on its corner, so the picked avatar always stays visible. */
         .av-wrap { position: relative; display: flex; flex-shrink: 0; }
@@ -1264,6 +1268,7 @@
                     <div class="row-name">My SD Card</div>
                     <div class="row-sub" id="my-sdcard-row-sub">Not loaded</div>
                 </div>
+                <button type="button" id="btn-unload-sd" class="eject-btn hidden" title="Unload SD card" aria-label="Unload SD card">&#9167;</button>
             </div>
         </div>
 
@@ -2391,7 +2396,34 @@
         function renderMySdCardRow() {
             document.getElementById('my-sdcard-row').classList.toggle('active', !activeFriendId);
             document.getElementById('my-sdcard-row-sub').textContent = allMediaFiles.length > 0 ? `${allMediaFiles.length} items loaded` : 'Not loaded';
+            document.getElementById('btn-unload-sd').classList.toggle('hidden', allMediaFiles.length === 0);
         }
+
+        // Unload the SD card: clears the gallery from Hub (nothing on the card is touched) and tells friends it's empty.
+        document.getElementById('btn-unload-sd').addEventListener('click', (e) => { e.stopPropagation(); askUnloadSdCard(); });
+        function askUnloadSdCard() {
+            if (!allMediaFiles.length) return;
+            showChoiceModal('Unload your SD card?', [{ label: 'Unload', value: 'yes' }], (v) => { if (v === 'yes') unloadSdCard(); },
+                `This clears your ${allMediaFiles.length} capture${allMediaFiles.length === 1 ? '' : 's'} from Hub. Nothing on the card is changed or deleted. Friends will see an empty gallery until you load it again. Your captions, favourites and albums are kept, and "Reopen last folder" brings everything back.`);
+        }
+        function unloadSdCard() {
+            if (!allMediaFiles.length) return;
+            gallerySyncToken++;                                   // stop any gallery sync that is still running
+            try { if (lightboxOpenFlag) closeLightbox(); } catch (e) {}
+            selectMode = false; selectedKeys.clear(); selectedObjs.clear();
+            cleanupUrls();                                        // frees the picture links and cached thumbnails, empties the list
+            mediaGrid.innerHTML = ''; mediaGrid.classList.add('hidden');
+            statCount.textContent = '0'; statStatus.textContent = 'Not loaded'; statStatus.style.color = '';
+            try { if (activeConnection && activeConnection.open) activeConnection.send({ type: 'gallery_sync', files: [], reset: true, total: 0 }); } catch (e) {}
+            if (!activeFriendId) showWelcomeOrLocal();
+            renderMySdCardRow(); renderFriendList();
+            try { relinkChatAttachments(); } catch (e) {}
+            try { yirvRefreshButtons(); } catch (e) {}
+            try { refreshReopenButtons(); } catch (e) {}
+            try { sendPresence(); } catch (e) {}
+            showToast('SD card unloaded. "Reopen last folder" or Load brings it back.', 'purple');
+        }
+
 
         // ============================================================
         // PEERJS CONNECTION (shared identity for Gallery + Chat)
@@ -4144,7 +4176,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.53.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.54.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
