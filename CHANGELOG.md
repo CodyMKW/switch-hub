@@ -2,6 +2,12 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.56.0] - 2026-12-24
+
+### Added
+- **Caption battle** (🎮 Games, while connected to a friend). You take turns picking a capture. You both write a caption, then rate each other's with 1 to 5 laughs. More laughs wins the round and the totals decide the game. Captions only exist inside the game and never show in your Discord status. 4 or 6 rounds, and it adds to your running series.
+- **Sketch it**, a Pictionary-style game. One of you gets a screenshot from one of your own games and draws it on a shared canvas (you can both watch the strokes appear live). The other guesses which game it is from four choices, with two tries and 60 seconds. Faster guesses score more, the points are shared as a team, and you swap roles every round.
+
 ## [1.55.1] - 2026-12-23
 
 ### Fixed
