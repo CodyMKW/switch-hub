@@ -1183,6 +1183,15 @@
         .layout-dock .dk-meta { display: flex; }
         .dk-meta i { width: 1px; height: 1.05rem; background: rgba(255,255,255,0.28); display: inline-block; }
         .layout-dock .top-bar-left { margin-right: auto; }
+        /* keep the title readable when the Gallery/Chat tabs, search and Presence all share the bar */
+        .layout-dock .top-bar-left { flex: 0 1 auto; min-width: 8.5rem; }
+        .layout-dock .top-bar-left .top-bar-title { max-width: 14rem; }
+        .layout-dock .top-bar-actions { min-width: 0; flex: 0 1 auto; }
+        .layout-dock .search-bar-wrap { min-width: 0; }
+        .layout-dock .search-bar-wrap .search-input { min-width: 7rem; width: 100%; flex: 1 1 7rem; }
+        @media (max-width: 1180px) { .layout-dock .search-bar-wrap .search-input { min-width: 0; flex: 1 1 2rem; width: 2rem; } .layout-dock .search-bar-wrap { flex-wrap: nowrap; } .layout-dock .search-bar-wrap > * { flex-shrink: 0; } .layout-dock .search-bar-wrap .search-input { flex-shrink: 1; } }
+        @media (min-width: 861px) and (max-width: 1000px) { .layout-dock .search-bar-wrap .search-input, .layout-dock #hub-version:not(.ready) { display: none; } .layout-dock .top-bar { gap: 0.6rem; } }
+        @media (max-width: 1500px) { .layout-dock .top-bar:has(#view-tabs:not(.hidden)) .dk-meta { display: none; } }
         .layout-dock .gallery-container { padding: 1.2rem 0.4rem 1.2rem 0; }
         .layout-dock .media-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.9rem; }
         .layout-dock .media-item { border-radius: 0.45rem; background: #151a30; box-shadow: 0 1px 2px rgba(0,0,0,0.6), 0 10px 20px -10px rgba(0,0,0,0.85); transition: box-shadow 0.15s; }
@@ -4218,7 +4227,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.55.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.55.1';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }

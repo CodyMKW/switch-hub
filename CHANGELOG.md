@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.55.1] - 2026-12-23
+
+### Fixed
+- **Dock layout top bar.** On a friend's page the Gallery/Chat tabs, search box and Presence button crowded the name, so it was covered. The name now keeps its space, the search box shrinks to fit, and on narrow windows the search box and version label step aside.
+
 ## [1.55.0] - 2026-12-23
 
 ### Changed
