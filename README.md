@@ -18,12 +18,7 @@
 
 ---
 
-## Watch the promo
-
-<p align="center">
-  <a href="docs/promo/switch-hub-promo.mp4"><img src="docs/promo/poster.jpg" alt="Play the 44 second Switch Hub promo video" width="80%"></a><br>
-  <sub>A 44 second tour of the gallery, chat and games. Click to play.</sub>
-</p>
+https://github.com/user-attachments/assets/5d082c94-13ed-4e65-9e8b-7583891f4d0a
 
 ## A look around
 
