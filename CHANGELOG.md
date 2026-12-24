@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.54.0] - 2026-12-23
+
+### Added
+- **Unload your SD card.** A small eject button on the My SD Card row clears your gallery from Hub after a confirmation. Nothing on the card is touched, connected friends see an empty gallery, and your captions, favourites and albums are kept. "Reopen last folder" or Load brings it all back.
+
 ## [1.53.0] - 2026-12-23
 
 ### Added
