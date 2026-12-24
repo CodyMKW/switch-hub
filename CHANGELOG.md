@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.55.0] - 2026-12-23
+
+### Changed
+- **Switch Presence moved out of the sidebar.** It no longer sits with Friends. There is now a small Presence button (a game controller, with a green number when someone is playing) in the top bar in both layouts and on phones. It opens a panel with the same list, plus + Add. Click away or press Esc to close it. Before, phones did not show presence at all in the Dock layout.
+
 ## [1.54.0] - 2026-12-23
 
 ### Added

@@ -934,6 +934,33 @@
         .layout-dock .search-input:focus { border-color: var(--switch-cyan); box-shadow: 0 0 0 3px rgba(47,212,240,0.18); }
         .layout-dock .type-filter-btn { border-radius: 9999px; background: var(--dk-soft); border-color: var(--dk-line); padding: 0.45rem 0.7rem; }
         .layout-dock .type-filter-btn.active { background: rgba(47,212,240,0.16); border-color: var(--switch-cyan); }
+        /* Switch Presence: a button in the top bar that opens a small panel */
+        .presence-btn { flex: none; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; margin-right: 0.6rem; border: 1px solid rgba(255,255,255,0.14); border-radius: 9999px; background: rgba(255,255,255,0.05); color: var(--switch-text, #e8e8ee); font: 600 0.75rem inherit; cursor: pointer; transition: background 0.15s; }
+        .presence-btn:hover, .presence-btn[aria-expanded="true"] { background: rgba(255,255,255,0.14); }
+        .presence-btn .pb-badge { min-width: 1.1rem; height: 1.1rem; padding: 0 0.3rem; border-radius: 9999px; background: var(--cody-green, #3ddc84); color: #05210f; font-size: 0.65rem; font-weight: 800; display: grid; place-items: center; }
+        .presence-btn .pb-badge.hidden { display: none; }
+        .presence-pop { position: fixed; top: 3.6rem; right: 0.9rem; z-index: 90; width: min(22rem, 94vw); max-height: min(70vh, 30rem); overflow: auto; padding: 0.4rem 0 0.6rem; background: #14172b; border: 1px solid rgba(255,255,255,0.14); border-radius: 1rem; box-shadow: 0 24px 60px -16px rgba(0,0,0,0.85); }
+        .presence-pop.hidden { display: none; }
+        body .presence-pop .section-title { margin: 0.2rem 0 0.4rem; padding: 0.3rem 0.9rem; display: flex; flex-direction: row; justify-content: space-between; align-items: center; width: auto; gap: 0.5rem; }
+        body .presence-pop .section-title::before { content: none; }
+        body .presence-pop .section-title span { display: block; font-size: 0.7rem; letter-spacing: 0.06em; max-width: none; text-align: left; color: var(--switch-muted); }
+        body .presence-pop .section-title button { font-size: 0.75rem; width: auto; height: auto; padding: 0.2rem 0.6rem; border-radius: 9999px; background: none; border: 0; color: var(--switch-cyan); display: block; }
+        body .presence-pop .section-title button::before { content: none !important; }
+        body .presence-pop .section-title button:hover { transform: none; background: rgba(255,255,255,0.08); }
+        body .presence-pop .presence-list { padding: 0 0.5rem; display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0.2rem; width: auto; overflow: visible; }
+        body .presence-pop .presence-row { flex-direction: row; width: 100%; flex-shrink: 1; text-align: left; gap: 0.65rem; padding: 0.5rem 0.55rem; border-radius: 0.7rem; align-items: center; }
+        body .presence-pop .presence-row .avatar-circle { width: 2.25rem !important; height: 2.25rem !important; font-size: 1rem !important; flex: none; }
+        body .presence-pop .presence-row .game-icon { width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; flex: none; }
+        body .presence-pop .presence-row .row-info { flex: 1; min-width: 0; text-align: left; display: block; }
+        body .presence-pop .presence-row .row-name { font-size: 0.85rem; }
+        body .presence-pop .presence-row .row-sub { display: block; font-size: 0.72rem; }
+        body .presence-pop .presence-row .row-remove, body.layout-dock .presence-pop .presence-row:hover .row-remove { position: static; display: block; width: auto; height: auto; padding: 0.2rem; border: 0; background: transparent; font-size: 0.8rem; opacity: 0; color: var(--switch-muted); }
+        body .presence-pop .presence-row:hover .row-remove, body.layout-dock .presence-pop .presence-row:hover .row-remove { opacity: 1; }
+        body.layout-dock .presence-btn .pb-txt { display: none; }
+        body.layout-dock .presence-btn { padding: 0.3rem 0.55rem; }
+        .presence-empty { padding: 0.2rem 0.95rem 0.4rem; font-size: 0.78rem; color: var(--switch-muted); line-height: 1.4; }
+        .presence-empty.hidden { display: none; }
+        @media (max-width: 860px) { .presence-btn .pb-txt { display: none; } .presence-btn { padding: 0.3rem 0.5rem; } .presence-pop { top: 3.4rem; right: 0.5rem; left: 0.5rem; width: auto; } }
         .hub-version { flex: none; margin-left: 0.5rem; padding: 0.15rem 0.5rem; border: 0; border-radius: 9999px; background: none; color: #7f88a8; font: 600 0.7rem inherit; letter-spacing: 0.02em; cursor: default; white-space: nowrap; }
         .hub-version.ready { background: var(--switch-cyan); color: #04202a; cursor: pointer; animation: hubVerPulse 2.4s ease-in-out 3; }
         @keyframes hubVerPulse { 50% { box-shadow: 0 0 0 4px rgba(0, 220, 255, 0.25); } }
@@ -1273,12 +1300,6 @@
         </div>
 
         <div class="section-title">
-            <span>Switch Presence</span>
-            <button id="btn-add-presence">+ Add</button>
-        </div>
-        <div class="presence-list" id="presence-list"></div>
-
-        <div class="section-title">
             <span>Friends</span>
             <button id="btn-copy-invite-link">🔗 Invite Link</button>
         </div>
@@ -1390,6 +1411,7 @@
                 <button class="btn-icon-sm" id="btn-export-chat" title="Export conversation"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M7 10l5 5 5-5M12 15V3"></path></svg></button>
                 <button class="btn-icon-sm danger" id="btn-clear-chat" title="Clear conversation"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
             </div>
+            <button type="button" id="btn-presence" class="presence-btn" title="Switch Presence: who is playing what" aria-haspopup="true" aria-expanded="false"><span class="pb-ico">&#127918;</span><span class="pb-txt">Presence</span><span class="pb-badge hidden" id="presence-badge">0</span></button>
             <span id="clock" style="font-weight: 700; letter-spacing: 0.025em; color: white; flex-shrink: 0;">12:00 AM</span>
             <button type="button" id="hub-version" class="hub-version" aria-live="polite"></button>
         </header>
@@ -1562,6 +1584,15 @@
     </div>
 
     <!-- Add Presence Modal -->
+        <div id="presence-pop" class="presence-pop hidden" role="dialog" aria-label="Switch Presence">
+            <div class="section-title">
+                <span>Switch Presence</span>
+                <button id="btn-add-presence">+ Add</button>
+            </div>
+            <div class="presence-list" id="presence-list"></div>
+            <p class="presence-empty hidden" id="presence-empty">Nobody added yet. Press + Add to watch someone's Switch status.</p>
+        </div>
+
     <div id="presence-modal" class="custom-modal hidden">
         <div class="modal-card">
             <h3 class="modal-title">Track Switch Presence</h3>
@@ -2115,7 +2146,18 @@
                 });
                 list.appendChild(row);
             });
+            const live = presenceEntries.filter(e => presenceSummary(e.nsaId).online).length, badge = document.getElementById('presence-badge');
+            if (badge) { badge.textContent = String(live); badge.classList.toggle('hidden', live === 0); }
+            const pe = document.getElementById('presence-empty'); if (pe) pe.classList.toggle('hidden', presenceEntries.length > 0);
         }
+        // The Presence button in the top bar opens / closes the panel; clicking elsewhere or pressing Esc closes it.
+        (function presencePanel() {
+            const btn = document.getElementById('btn-presence'), pop = document.getElementById('presence-pop');
+            const set = (open) => { pop.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+            btn.addEventListener('click', (e) => { e.stopPropagation(); set(pop.classList.contains('hidden')); });
+            document.addEventListener('click', (e) => { if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !btn.contains(e.target)) set(false); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.classList.contains('hidden')) set(false); });
+        })();
 
         // ============================================================
         // GAME NAME RESOLUTION
@@ -4176,7 +4218,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.54.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.55.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -10766,6 +10808,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         const presenceModal = document.getElementById('presence-modal');
         document.getElementById('btn-add-presence').addEventListener('click', () => {
+            document.getElementById('presence-pop').classList.add('hidden'); document.getElementById('btn-presence').setAttribute('aria-expanded', 'false');
             document.getElementById('presence-name-input').value = '';
             document.getElementById('presence-nsaid-input').value = '';
             presenceModal.classList.remove('hidden');
@@ -11365,10 +11408,10 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             scroll.addEventListener('scroll', dockState.arrows, { passive: true });
             window.addEventListener('resize', dockState.arrows);
             const sec = (btnId) => document.getElementById(btnId).parentElement;
-            [sec('btn-add-presence'), document.getElementById('presence-list'), sec('btn-copy-invite-link'), document.getElementById('friend-list'), document.getElementById('friends-empty-note')].forEach(n => dockMove(n, scroll));
+            [sec('btn-copy-invite-link'), document.getElementById('friend-list'), document.getElementById('friends-empty-note')].forEach(n => dockMove(n, scroll));
             dockLabelRows();
             dockState.obs = new MutationObserver(() => { dockLabelRows(); if (dockState.arrows) dockState.arrows(); });
-            ['friend-list', 'presence-list'].forEach(id => { const e = document.getElementById(id); if (e) dockState.obs.observe(e, { childList: true, subtree: true, characterData: true }); });
+            ['friend-list'].forEach(id => { const e = document.getElementById(id); if (e) dockState.obs.observe(e, { childList: true, subtree: true, characterData: true }); });
             dockState.built = true;
             dockState.arrows(); setTimeout(() => { if (dockState.arrows) dockState.arrows(); }, 400);
         }
