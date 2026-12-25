@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.57.0] - 2026-12-25
+
+### Changed
+- **The Switch's own screens are no longer counted as games.** "Nintendo Switch", "Nintendo Switch Online" and "Error Overlay" (the home menu, profile, overlays and the Online app) still show in your gallery under their name, but Hub no longer counts them as games. They are left out of the game totals, top games, Player card, Year in Review, Wrapped, Milestones and the games.
+- All the "Nintendo Switch 2" and "Nintendo Switch - Profile" entries in the game list are now just "Nintendo Switch", so those screenshots group under one name.
+
+### Added
+- Two more games in the list: BATTLE CRUSH and Mega Man Star Force Legacy Collection. Thanks to whoever submitted them!
+
 ## [1.56.1] - 2026-12-25
 
 ### Fixed
