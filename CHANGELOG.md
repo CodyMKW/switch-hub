@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.56.1] - 2026-12-25
+
+### Fixed
+- **Unload stays unloaded.** If you unload your SD card, refreshing the page no longer opens the last folder again by itself. The "Reopen last folder" button is still there when you want it, and loading a folder clears the setting.
+
 ## [1.56.0] - 2026-12-24
 
 ### Added
