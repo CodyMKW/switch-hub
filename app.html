@@ -2478,6 +2478,7 @@
         function unloadSdCard() {
             if (!allMediaFiles.length) return;
             gallerySyncToken++;                                   // stop any gallery sync that is still running
+            try { localStorage.setItem(SD_UNLOADED_KEY, '1'); } catch (e) {}   // remember it, so a refresh does not bring the card back
             try { if (lightboxOpenFlag) closeLightbox(); } catch (e) {}
             selectMode = false; selectedKeys.clear(); selectedObjs.clear();
             cleanupUrls();                                        // frees the picture links and cached thumbnails, empties the list
@@ -2490,7 +2491,7 @@
             try { yirvRefreshButtons(); } catch (e) {}
             try { refreshReopenButtons(); } catch (e) {}
             try { sendPresence(); } catch (e) {}
-            showToast('SD card unloaded. "Reopen last folder" or Load brings it back.', 'purple');
+            showToast('SD card unloaded. It stays unloaded after a refresh. "Reopen last folder" or Load brings it back.', 'purple');
         }
 
 
@@ -4249,7 +4250,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.56.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.56.1';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -5684,6 +5685,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (yirvAfterLoad) { yirvAfterLoad = false; setTimeout(openYirv, 400); }
 
                 if (activeConnection && activeConnection.open) syncGallery(activeConnection);
+                try { localStorage.removeItem(SD_UNLOADED_KEY); } catch (e) {}
                 LastFolder.set(dirHandle, allMediaFiles.length); refreshReopenButtons();
                 try { maybeAutoRefreshGameDb(); } catch (e) {}
                 setTimeout(() => { try { checkUnidentifiedOnLoad(); } catch (e) {} }, 2500);
@@ -5700,7 +5702,15 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         document.getElementById('btn-reopen-folder').addEventListener('click', () => reopenLastFolder(true));
         document.getElementById('btn-welcome-reopen').addEventListener('click', () => reopenLastFolder(true));
         // On start-up: show the Reopen buttons, and load straight away when the browser still has permission.
-        setTimeout(async () => { if (await refreshReopenButtons()) { try { await reopenLastFolder(false); } catch (e) {} } }, 600);
+        // If you unloaded your SD card on purpose, a refresh keeps it unloaded: the Reopen button stays, but nothing loads by itself.
+        const SD_UNLOADED_KEY = 'switch_hub_sd_unloaded';
+        async function autoReopenOnStart() {
+            if (await refreshReopenButtons()) {
+                let off = false; try { off = localStorage.getItem(SD_UNLOADED_KEY) === '1'; } catch (e) {}
+                if (!off) { try { await reopenLastFolder(false); } catch (e) {} }
+            }
+        }
+        setTimeout(autoReopenOnStart, 600);
 
         // ============================================================
         // GALLERY: media tiles, unsupported-video handling
