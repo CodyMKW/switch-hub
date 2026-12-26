@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.57.2] - 2026-12-26
+
+### Added
+- Five more games in the list: The Walking Dead: A New Frontier, The Walking Dead: Season Two, and Grand Theft Auto III, Vice City and San Andreas (The Definitive Editions). Thanks to whoever submitted them!
+
 ## [1.57.1] - 2026-12-25
 
 ### Added
