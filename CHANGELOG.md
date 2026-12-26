@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.57.1] - 2026-12-25
+
+### Added
+- One more game in the list: The Walking Dead. Thanks to whoever submitted it!
+
 ## [1.57.0] - 2026-12-25
 
 ### Changed
