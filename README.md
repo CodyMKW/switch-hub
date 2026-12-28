@@ -186,6 +186,16 @@ Open `notice-manager.html` (on the live site it is at `/notice-manager.html`) to
 
 Hub's game names come from `game_ids.json`, which started as a fork of the community list in [RenanGreca/Switch-Screenshots](https://github.com/RenanGreca/Switch-Screenshots). If a game shows up as a long ID, you can rename it yourself in Hub, and a pull request adding its title ID and name here is always welcome.
 
+## Companion tools
+
+A few small extras live in [`tools/`](tools/), and run in your browser at <https://codymkw.github.io/switch-hub/tools/>:
+
+- **SD Card Sorter**: copy your captures into tidy folders named after each game.
+- **Backup Checker**: see which captures are on your SD card but not in your backup yet.
+- **Gallery Maker**: turn your captures into a gallery website you can host anywhere.
+
+They only read your SD card and never upload anything.
+
 ## The original apps
 
 Hub is the combined version of two earlier projects, and both of those still exist if you're curious:

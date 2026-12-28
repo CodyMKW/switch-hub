@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery Maker · Switch Hub tools</title>
+<meta name="description" content="Turn your Switch captures into a ready-to-host gallery website. Runs in your browser, nothing is uploaded.">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../shared/tools.css">
+<style>
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; max-height: 420px; overflow: auto; padding: 2px; }
+.pt { position: relative; aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; background: #111; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.pt canvas, .pt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pt.off { opacity: .28; border-color: rgba(230,0,18,.6); }
+.pt .vid { position: absolute; right: 4px; bottom: 3px; font-size: .8rem; text-shadow: 0 1px 3px #000; }
+.swatches { display: flex; gap: .5rem; flex-wrap: wrap; }
+.sw { width: 2rem; height: 2rem; border-radius: 50%; border: 3px solid transparent; padding: 0; cursor: pointer; }
+.sw.on { border-color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; max-height: 200px; overflow: auto; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .7rem; border-radius: 99px; background: rgba(255,255,255,.07); border: 1px solid var(--line); font-size: .85rem; cursor: pointer; user-select: none; }
+.chip.on { background: rgba(0,195,227,.18); border-color: var(--cyan); }
+.chip input { display: none; }
+</style>
+</head><body><div class="wrap">
+<header class="top"><img src="../../logo.svg" alt=""><div><h1>Gallery Maker</h1><p>Make a gallery website out of your captures.</p></div><a class="back" href="../">← All tools</a></header>
+
+<div class="note">Your captures are only <b>read</b>. The gallery is built on your computer, and nothing is uploaded until <i>you</i> put the finished folder on a website. File names in the gallery are anonymous (<span class="mono">0001.jpg</span>…), so no folder names or hash IDs leak.</div>
+
+<section class="card" id="c1">
+  <h2><span class="num">1</span> Pick your captures</h2>
+  <p class="hint">Choose the SD card (or any folder with captures in it).</p>
+  <div class="row"><button class="primary" id="pick-src" data-needs-folder>📁 Choose folder</button><span class="mono" id="src-name"></span></div>
+  <div id="scan-text" class="mono" style="margin-top:.5rem"></div>
+</section>
+
+<section class="card locked" id="c2">
+  <h2><span class="num">2</span> What goes in the gallery?</h2>
+  <p class="hint">Only the checked games are included.</p>
+  <div class="chips" id="game-chips"></div>
+  <div class="grid2" style="margin-top:.8rem">
+    <label class="field"><span>From date</span><input type="date" id="f-from"></label>
+    <label class="field"><span>To date</span><input type="date" id="f-to"></label>
+  </div>
+  <label class="opt"><input type="checkbox" id="f-photos" checked> Photos</label>
+  <label class="opt"><input type="checkbox" id="f-videos" checked> Videos <span class="pill" id="vid-size"></span></label>
+  <details style="margin-top:.6rem"><summary style="cursor:pointer;color:var(--cyan)">Pick individual captures (optional)</summary>
+    <p class="hint" style="margin-top:.5rem">Click a capture to leave it out. Showing up to 600.</p>
+    <div class="pick-grid" id="pick-grid"></div>
+  </details>
+  <div class="stats" id="sel-stats"></div>
+</section>
+
+<section class="card locked" id="c3">
+  <h2><span class="num">3</span> How should it look?</h2>
+  <div class="grid2">
+    <label class="field"><span>Gallery title</span><input type="text" id="g-title" maxlength="80" value="My Switch Captures"></label>
+    <label class="field"><span>Short description (optional)</span><input type="text" id="g-desc" maxlength="160" placeholder="Screenshots and clips from my Nintendo Switch"></label>
+    <label class="field"><span>Layout</span><select id="g-layout"><option value="game">One section per game</option><option value="time">One timeline, newest first</option></select></label>
+    <div class="field"><span>Accent colour</span><div class="swatches" id="swatches"></div></div>
+  </div>
+  <label class="opt"><input type="checkbox" id="g-game" checked> Show the game name on each capture</label>
+  <label class="opt"><input type="checkbox" id="g-date" checked> Show the date</label>
+  <label class="opt"><input type="checkbox" id="g-dl" checked> Let visitors download the originals</label>
+</section>
+
+<section class="card locked" id="c4">
+  <h2><span class="num">4</span> Build it</h2>
+  <p class="hint">Save the finished gallery straight into a folder, or as one zip file. Either way it's a normal website you can drop on Nekoweb, GitHub Pages, Netlify and so on.</p>
+  <div class="row"><button class="primary" id="build-folder" data-needs-folder>📂 Save to a folder</button><button id="build-zip">🗜️ Download as a zip</button><button class="danger hidden" id="cancel">Stop</button></div>
+  <div id="prog" class="hidden"><div class="bar"><i id="bar"></i></div><div class="mono" id="prog-text"></div></div>
+  <div class="note hidden" id="done"></div>
+</section>
+<footer>Part of <a href="https://github.com/CodyMKW/switch-hub">Switch Hub</a></footer>
+</div>
+
+<script type="text/plain" id="tpl">
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title><meta name="description" content="__DESC__">
+<style>
+:root{--a:__ACCENT__;--bg:#14161d;--panel:#1d2029;--line:rgba(255,255,255,.12);--text:#ececf1;--muted:#9aa0b4}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:radial-gradient(900px 500px at 10% -10%,color-mix(in srgb,var(--a) 22%,transparent),transparent 60%),var(--bg);color:var(--text);min-height:100vh}
+header{max-width:1200px;margin:0 auto;padding:2.2rem 1.2rem 1rem}
+h1{font-size:clamp(1.6rem,4vw,2.4rem);letter-spacing:-.02em}
+header p{color:var(--muted);margin-top:.3rem}
+.bar{max-width:1200px;margin:0 auto;padding:.6rem 1.2rem;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 70%,transparent)}
+.chip{font:inherit;font-size:.85rem;padding:.3rem .8rem;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);cursor:pointer}
+.chip.on{background:var(--a);border-color:var(--a);color:#06121a;font-weight:700}
+.sp{flex:1}
+main{max-width:1200px;margin:0 auto;padding:0 1.2rem 3rem}
+h2{font-size:1.1rem;margin:1.6rem 0 .6rem;display:flex;gap:.6rem;align-items:baseline}
+h2 small{color:var(--muted);font-weight:400;font-size:.8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.t{position:relative;border:0;padding:0;background:#0b0c10;border-radius:12px;overflow:hidden;aspect-ratio:16/9;cursor:pointer;display:block;width:100%}
+.t img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+.t:hover img{transform:scale(1.05)}
+.t .cap{position:absolute;left:0;right:0;bottom:0;padding:1.4rem .6rem .45rem;text-align:left;font-size:.72rem;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t .play{position:absolute;top:.5rem;right:.5rem;background:rgba(0,0,0,.6);border-radius:99px;padding:.1rem .5rem;font-size:.75rem}
+.empty{color:var(--muted);padding:3rem 0;text-align:center}
+footer{text-align:center;color:var(--muted);font-size:.78rem;padding:2rem 1rem}footer a{color:var(--muted)}
+#lb{position:fixed;inset:0;background:rgba(5,6,10,.94);z-index:20;display:none;flex-direction:column}
+#lb.on{display:flex}
+#lb .top{display:flex;align-items:center;gap:.6rem;padding:.7rem 1rem;color:var(--muted);font-size:.85rem}
+#lb .top b{color:var(--text)}
+#lb .stage{flex:1;display:grid;place-items:center;min-height:0;padding:0 3.2rem;position:relative}
+#lb .stage img,#lb .stage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+#lb button{font:inherit;color:var(--text);background:rgba(255,255,255,.1);border:0;border-radius:99px;padding:.45rem .9rem;cursor:pointer;text-decoration:none}
+#lb .nav{position:absolute;top:50%;transform:translateY(-50%);width:2.6rem;height:2.6rem;padding:0;font-size:1.3rem}
+#lb .prev{left:.4rem}#lb .next{right:.4rem}
+#lb a.dl{color:var(--text);background:rgba(255,255,255,.1);border-radius:99px;padding:.45rem .9rem;text-decoration:none}
+</style></head><body>
+<header><h1 id="h"></h1><p id="p"></p></header>
+<div class="bar" id="bar"></div>
+<main id="main"></main>
+<footer>Made with <a href="https://codymkw.github.io/switch-hub/">Switch Hub</a></footer>
+<div id="lb"><div class="top"><span id="lbt"></span><span class="sp" style="flex:1"></span><a class="dl" id="lbd" download>⬇ Download</a><button id="lbx" aria-label="Close">✕</button></div><div class="stage" id="st"><button class="nav prev" aria-label="Previous">‹</button><button class="nav next" aria-label="Next">›</button></div></div>
+<script id="d" type="application/json">__DATA__<\/script>
+<script>
+const D=JSON.parse(document.getElementById('d').textContent);
+const $=id=>document.getElementById(id), el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+$('h').textContent=D.title;$('p').textContent=D.desc||'';if(!D.desc)$('p').remove();
+let game=-1,type='all',order='new',view=[];
+const pad=n=>String(n).padStart(4,'0');
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function niceDate(d){if(!d)return'';const [y,m,dd]=d.split('-');return MONTHS[+m-1].slice(0,3)+' '+(+dd)+', '+y}
+function bar(){const b=$('bar');b.innerHTML='';
+ const chip=(t,on,fn)=>{const c=el('button','chip'+(on?' on':''),t);c.onclick=fn;b.appendChild(c)};
+ if(D.games.length>1){chip('All games',game<0,()=>{game=-1;draw()});D.games.forEach((g,i)=>chip(g,game===i,()=>{game=i;draw()}))}
+ b.appendChild(el('span','sp'));
+ if(D.items.some(i=>i.t==='v')&&D.items.some(i=>i.t==='i')){[['all','All'],['i','Photos'],['v','Videos']].forEach(([k,l])=>chip(l,type===k,()=>{type=k;draw()}))}
+ chip(order==='new'?'Newest first':'Oldest first',false,()=>{order=order==='new'?'old':'new';draw()})}
+function tile(it,idx){const b=el('button','t');b.onclick=()=>open(idx);const im=new Image();im.loading='lazy';im.alt='';im.src='thumbs/'+pad(it.id)+'.jpg';b.appendChild(im);
+ const bits=[];if(D.showGame&&it.g>=0)bits.push(D.games[it.g]);if(D.showDate&&it.d)bits.push(niceDate(it.d));
+ if(bits.length)b.appendChild(el('span','cap',bits.join(' · ')));if(it.t==='v')b.appendChild(el('span','play','▶'));return b}
+function draw(){bar();const m=$('main');m.innerHTML='';
+ let list=D.items.filter(i=>(game<0||i.g===game)&&(type==='all'||i.t===type));
+ const key=i=>(i.d||'0000-00-00')+' '+(i.tm||'');list.sort((a,b)=>key(a)<key(b)?1:-1);if(order==='old')list.reverse();
+ view=[];if(!list.length){m.appendChild(el('div','empty','Nothing here.'));return}
+ const groups=[];
+ if(D.layout==='game'&&game<0&&D.games.length>1){const by=new Map();list.forEach(i=>{const k=i.g;(by.get(k)||by.set(k,[]).get(k)).push(i)});[...by.entries()].sort((a,b)=>(D.games[a[0]]||'~').localeCompare(D.games[b[0]]||'~')).forEach(([k,l])=>groups.push([D.games[k]||'Other',l]))}
+ else{const by=new Map();list.forEach(i=>{const k=i.d?MONTHS[+i.d.slice(5,7)-1]+' '+i.d.slice(0,4):'Undated';(by.get(k)||by.set(k,[]).get(k)).push(i)});by.forEach((l,k)=>groups.push([k,l]))}
+ groups.forEach(([name,l])=>{const h=el('h2','',name);h.appendChild(el('small','',l.length+(l.length===1?' capture':' captures')));m.appendChild(h);const g=el('div','grid');l.forEach(i=>{g.appendChild(tile(i,view.length));view.push(i)});m.appendChild(g)})}
+let cur=0;
+function open(i){cur=i;show();$('lb').classList.add('on');document.body.style.overflow='hidden'}
+function close(){$('lb').classList.remove('on');document.body.style.overflow='';const v=$('st').querySelector('video');if(v)v.pause();$('st').querySelectorAll('img,video').forEach(n=>n.remove())}
+function show(){const it=view[cur];if(!it)return;$('st').querySelectorAll('img,video').forEach(n=>n.remove());
+ const file=(it.t==='v'?'videos/'+pad(it.id)+'.mp4':'images/'+pad(it.id)+'.jpg');let n;
+ if(it.t==='v'){n=document.createElement('video');n.controls=true;n.autoplay=true;n.playsInline=true;n.src=file}else{n=new Image();n.src=file;n.alt=''}
+ $('st').insertBefore(n,$('st').firstChild);
+  const t=[];if(D.showGame&&it.g>=0)t.push(D.games[it.g]);if(D.showDate&&it.d)t.push(niceDate(it.d));t.push((cur+1)+' / '+view.length);$('lbt').textContent=t.join(' · ');
+ const a=$('lbd');if(D.download){a.href=file;a.style.display=''}else a.style.display='none'}
+function step(d){cur=(cur+d+view.length)%view.length;show()}
+$('lbx').onclick=close;document.querySelector('.prev').onclick=()=>step(-1);document.querySelector('.next').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(!$('lb').classList.contains('on'))return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')step(-1);else if(e.key==='ArrowRight')step(1)});
+let sx=0;$('st').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});$('st').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60)step(dx<0?1:-1)});
+draw();
+<\/script></body></html>
+</script>
+
+<script src="../shared/common.js"></script>
+<script>
+(() => {
+'use strict';
+const T = HubTools, $ = T.$;
+const COLORS = ['#00c3e3', '#ff4554', '#a855f7', '#4ade80', '#facc15', '#ff8a3d'];
+let db = {}, srcHandle = null, items = [], games = new Map(), off = new Set(), accent = COLORS[0], cancelled = false, busy = false;
+T.checkSupport();
+COLORS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw' + (i ? '' : ' on'); b.style.background = c; b.setAttribute('aria-label', 'Accent ' + c); b.onclick = () => { accent = c; document.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b)); }; $('swatches').appendChild(b); });
+
+async function pickSrc() {
+    let h; try { h = await window.showDirectoryPicker({ mode: 'read' }); } catch (e) { return; }
+    srcHandle = h; $('src-name').textContent = h.name; db = await T.loadGameDb(); items = []; games = new Map(); off = new Set(); let n = 0;
+    await T.walk(h, async (r) => {
+        const gname = T.gameNameFor(db, r.info.hash);
+        if (gname) { if (!games.has(gname)) games.set(gname, { name: gname, on: true, n: 0 }); games.get(gname).n++; }
+        items.push({ handle: r.handle, name: r.name, size: r.file.size, info: r.info, game: gname || '' });
+        if (++n % 50 === 0) { $('scan-text').textContent = `Found ${n} captures…`; await T.sleep(0); }
+    });
+    const un = items.filter(i => !i.game).length;
+    $('scan-text').textContent = `Found ${items.length} captures` + (un ? ` (${un} from games that aren't named yet are left out).` : '.');
+    ['c2', 'c3', 'c4'].forEach(id => $(id).classList.toggle('locked', !items.length));
+    const dates = items.map(i => i.info.date).filter(Boolean).sort(); if (dates.length) { $('f-from').value = ''; $('f-to').value = ''; $('f-from').min = $('f-to').min = dates[0]; $('f-from').max = $('f-to').max = dates[dates.length - 1]; }
+    renderChips(); refresh();
+}
+function renderChips() {
+    const box = $('game-chips'); box.innerHTML = '';
+    [...games.values()].sort((a, b) => a.name.localeCompare(b.name)).forEach(g => {
+        const l = document.createElement('label'); l.className = 'chip on'; l.innerHTML = `<input type="checkbox" checked> ${T.esc(g.name)} <span class="pill">${g.n}</span>`;
+        l.querySelector('input').addEventListener('change', e => { g.on = e.target.checked; l.classList.toggle('on', g.on); refresh(); });
+        box.appendChild(l);
+    });
+}
+function included() {
+    const from = $('f-from').value, to = $('f-to').value, ph = $('f-photos').checked, vi = $('f-videos').checked;
+    return items.filter(i => i.game && games.get(i.game).on && !off.has(i) && (i.info.type === 'video' ? vi : ph) && (!from || (i.info.date && i.info.date >= from)) && (!to || (i.info.date && i.info.date <= to)));
+}
+function filtered() { // same as included() but ignores single-capture opt-outs, for the picker grid
+    const keep = new Set(off); off.clear(); const r = included(); keep.forEach(x => off.add(x)); return r;
+}
+function refresh() {
+    const sel = included(), bytes = sel.reduce((s, i) => s + i.size, 0), vb = items.filter(i => i.info.type === 'video').reduce((s, i) => s + i.size, 0);
+    $('vid-size').textContent = vb ? `all videos together: ${T.fmtBytes(vb)}` : 'none found';
+    $('sel-stats').innerHTML = `<div class="stat good"><b>${sel.length}</b>in the gallery</div><div class="stat"><b>${sel.filter(i => i.info.type === 'video').length}</b>videos</div><div class="stat ${bytes > 1.5 * 1024 ** 3 ? 'warn' : ''}"><b>${T.fmtBytes(bytes)}</b>total size</div>`;
+    renderPicker();
+}
+const thumbObs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { thumbObs.unobserve(e.target); e.target.__load && e.target.__load(); } }), { rootMargin: '200px' });
+function renderPicker() {
+    const g = $('pick-grid'); g.innerHTML = ''; const list = filtered().sort((a, b) => (b.info.date || '').localeCompare(a.info.date || '')).slice(0, 600);
+    list.forEach(i => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pt' + (off.has(i) ? ' off' : ''); b.title = `${i.game} · ${i.info.date || ''}`;
+        if (i.info.type === 'video') b.innerHTML = '<span class="vid">🎬</span>';
+        b.onclick = () => { if (off.has(i)) off.delete(i); else off.add(i); b.classList.toggle('off', off.has(i)); updateCounts(); };
+        b.__load = async () => { if (i.info.type !== 'image') return; try { const bm = await createImageBitmap(await i.handle.getFile(), { resizeWidth: 220, resizeQuality: 'low' }); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); b.insertBefore(c, b.firstChild); } catch (e) {} };
+        g.appendChild(b); thumbObs.observe(b);
+    });
+}
+function updateCounts() { const sel = included(), bytes = sel.reduce((s, i) => s + i.size, 0); $('sel-stats').firstChild.querySelector('b').textContent = sel.length; $('sel-stats').children[1].querySelector('b').textContent = sel.filter(i => i.info.type === 'video').length; $('sel-stats').children[2].querySelector('b').textContent = T.fmtBytes(bytes); }
+
+// ---- thumbnails ----
+async function imageThumb(file) {
+    const bm = await createImageBitmap(file); const s = Math.min(1, 640 / bm.width), w = Math.max(1, Math.round(bm.width * s)), h = Math.max(1, Math.round(bm.height * s));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bm, 0, 0, w, h); bm.close && bm.close();
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+}
+async function placeholderThumb() {
+    const c = document.createElement('canvas'); c.width = 640; c.height = 360; const x = c.getContext('2d'); x.fillStyle = '#10131b'; x.fillRect(0, 0, 640, 360);
+    x.fillStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.moveTo(280, 130); x.lineTo(280, 230); x.lineTo(370, 180); x.closePath(); x.fill();
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+}
+async function videoThumb(file) {
+    const url = URL.createObjectURL(file);
+    try {
+        const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = url;
+        await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('no decode')); setTimeout(() => rej(new Error('timeout')), 8000); });
+        v.currentTime = Math.min(1, (v.duration || 2) / 3);
+        await new Promise((res, rej) => { v.onseeked = res; setTimeout(() => rej(new Error('timeout')), 8000); });
+        const s = Math.min(1, 640 / v.videoWidth), w = Math.round(v.videoWidth * s), h = Math.round(v.videoHeight * s);
+        const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h);
+        return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+    } catch (e) { return await placeholderThumb(); }
+    finally { URL.revokeObjectURL(url); }
+}
+
+// ---- build ----
+const jsonForHtml = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/\u2028|\u2029/g, '');
+function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'gallery'; }
+async function build(mode) {
+    if (busy) return; const sel = included(); if (!sel.length) { alert('Nothing is selected for the gallery.'); return; }
+    let dest = null, out = null;
+    if (mode === 'folder') {
+        try { dest = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
+        out = await T.getDir(dest, [slug($('g-title').value) + '-gallery']);
+    } else {
+        const total = sel.reduce((s, i) => s + i.size, 0);
+        if (total > 3.5 * 1024 ** 3 && !confirm('This is a lot of data for one zip (' + T.fmtBytes(total) + '). "Save to a folder" is safer. Continue anyway?')) return;
+    }
+    busy = true; cancelled = false; $('cancel').classList.remove('hidden'); $('prog').classList.remove('hidden'); $('done').classList.add('hidden'); ['build-folder', 'build-zip'].forEach(id => $(id).disabled = true);
+    sel.sort((a, b) => (a.info.date || '').localeCompare(b.info.date || '') || a.name.localeCompare(b.name));
+    const gnames = [...new Set(sel.map(i => i.game))].sort(); const gi = new Map(gnames.map((g, i) => [g, i]));
+    const data = []; const zipEntries = []; let n = 0, failed = 0;
+    const put = async (folder, name, blob) => { if (out) { const d = await T.getDir(out, [folder]); await T.writeBlobTo(d, name, blob); } else zipEntries.push({ name: `${folder}/${name}`, blob }); };
+    const pad = x => String(x).padStart(4, '0');
+    for (const it of sel) {
+        if (cancelled) break; n++;
+        try {
+            const file = await it.handle.getFile(), id = n, isV = it.info.type === 'video';
+            await put('thumbs', pad(id) + '.jpg', isV ? await videoThumb(file) : await imageThumb(file));
+            await put(isV ? 'videos' : 'images', pad(id) + (isV ? '.mp4' : '.jpg'), file);
+            data.push({ id, t: isV ? 'v' : 'i', g: gi.get(it.game), d: it.info.date || '', tm: it.info.time || '' });
+        } catch (e) { failed++; }
+        $('bar').style.width = (n / sel.length * 95) + '%'; $('prog-text').textContent = `${n} of ${sel.length}…`;
+        if (n % 10 === 0) await T.sleep(0);
+    }
+    if (cancelled) { finish('Stopped. Nothing was finished.'); return; }
+    const payload = { title: $('g-title').value.trim() || 'My Switch Captures', desc: $('g-desc').value.trim(), layout: $('g-layout').value, showGame: $('g-game').checked, showDate: $('g-date').checked, download: $('g-dl').checked, games: gnames, items: data };
+    const esc = T.esc;
+    const html = $('tpl').textContent.trim().replace(/<\\\/script>/g, '<\/script>')
+        .replace('__TITLE__', () => esc(payload.title)).replace('__DESC__', () => esc(payload.desc)).replace('__ACCENT__', () => accent).replace('__DATA__', () => jsonForHtml(payload));
+    const htmlBlob = new Blob([html], { type: 'text/html' });
+    if (out) await T.writeBlobTo(out, 'index.html', htmlBlob); else zipEntries.unshift({ name: 'index.html', blob: htmlBlob });
+    if (mode === 'zip') { $('prog-text').textContent = 'Zipping…'; const z = await T.buildZip(zipEntries, (a, b) => { $('bar').style.width = (95 + 5 * a / b) + '%'; }); T.download(z, slug(payload.title) + '-gallery.zip'); }
+    finish(`Your gallery is ready: ${data.length} captures${failed ? `, ${failed} could not be read` : ''}. ` + (out ? `Open <b>index.html</b> inside the “${T.esc(out.name)}” folder to preview it.` : 'Unzip it and open <b>index.html</b> to preview it.') + ' To put it online, upload the whole folder to a site host such as Nekoweb, GitHub Pages or Netlify.');
+    window.__galleryDone = { count: data.length, failed, mode };
+}
+function finish(msg) { busy = false; $('cancel').classList.add('hidden'); $('bar').style.width = '100%'; ['build-folder', 'build-zip'].forEach(id => $(id).disabled = false); $('prog-text').textContent = ''; $('done').innerHTML = msg; $('done').classList.remove('hidden'); }
+$('pick-src').addEventListener('click', pickSrc);
+['f-from', 'f-to', 'f-photos', 'f-videos'].forEach(id => $(id).addEventListener('change', refresh));
+$('build-folder').addEventListener('click', () => build('folder'));
+$('build-zip').addEventListener('click', () => build('zip'));
+$('cancel').addEventListener('click', () => { cancelled = true; });
+})();
+</script></body></html>

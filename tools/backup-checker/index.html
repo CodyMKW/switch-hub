@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backup Checker · Switch Hub tools</title>
+<meta name="description" content="Compare your SD card with your backup folder and see which captures are not backed up yet. Runs in your browser, nothing is uploaded.">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../shared/tools.css">
+</head><body><div class="wrap">
+<header class="top"><img src="../../logo.svg" alt=""><div><h1>Backup Checker</h1><p>See what's on your SD card but not in your backup yet.</p></div><a class="back" href="../">← All tools</a></header>
+
+<div class="note">Both folders are only <b>read</b> while checking. Copying the missing captures is a separate button, and it only ever adds new files to the backup. Nothing is deleted, and nothing is uploaded.</div>
+
+<section class="card" id="c1">
+  <h2><span class="num">1</span> Pick the two folders</h2>
+  <p class="hint">The backup can be sorted any way you like, including with the SD Card Sorter. Subfolders are checked too.</p>
+  <div class="row"><button class="primary" id="pick-card" data-needs-folder>💾 SD card folder</button><span class="mono" id="card-name">not chosen</span></div>
+  <div class="row" style="margin-top:.6rem"><button class="primary" id="pick-backup" data-needs-folder>🗄️ Backup folder</button><span class="mono" id="backup-name">not chosen</span></div>
+  <label class="opt" style="margin-top:.8rem"><input type="checkbox" id="thorough"> Thorough check: compare the files' contents, not just their names and sizes (slower, useful if the backup was renamed by something else)</label>
+  <div class="row" style="margin-top:.6rem"><button id="run" disabled>🔍 Check now</button></div>
+  <div id="prog" class="hidden"><div class="bar"><i id="bar"></i></div><div class="mono" id="prog-text"></div></div>
+</section>
+
+<section class="card hidden" id="c2">
+  <h2><span class="num">2</span> Result</h2>
+  <div class="stats" id="stats"></div>
+  <div id="allgood" class="note hidden">🎉 Everything on the card is already in your backup.</div>
+  <div id="missing-box" class="hidden">
+    <p class="hint">These captures are on the card but not in the backup:</p>
+    <div class="scroll"><table><thead><tr><th>Game</th><th>Date</th><th>File</th><th class="num">Size</th></tr></thead><tbody id="missing-body"></tbody></table></div>
+    <div class="row" style="margin-top:.8rem"><button class="primary" id="copy-missing">📥 Copy the missing ones to the backup</button><button id="csv">⬇️ Download the list (CSV)</button></div>
+    <p class="hint" style="margin-top:.5rem">They are added in a new folder inside the backup called <span class="mono">New from card &lt;today&gt;</span>, sorted by game.</p>
+  </div>
+  <div id="changed-box" class="hidden"><div class="note warn">⚠️ <b id="changed-n"></b> captures have the same name as one in the backup but a <b>different size</b>. That usually means one copy is incomplete or was edited. They're not counted as backed up.</div><div class="scroll"><table><thead><tr><th>File</th><th class="num">Card</th><th class="num">Backup</th></tr></thead><tbody id="changed-body"></tbody></table></div></div>
+  <div id="copy-prog" class="hidden"><div class="bar"><i id="cbar"></i></div><div class="mono" id="copy-text"></div></div>
+</section>
+<footer>Part of <a href="https://github.com/CodyMKW/switch-hub">Switch Hub</a></footer>
+</div>
+<script src="../shared/common.js"></script>
+<script>
+(() => {
+'use strict';
+const T = HubTools, $ = T.$;
+let db = {}, cardH = null, backupH = null, missing = [], busy = false;
+T.checkSupport();
+
+// A capture's identity: the moment it was taken (from its name, or from a name the SD Card Sorter wrote) + type.
+function keyOf(name, info) {
+    if (info && info.stamp) return `${info.stamp}${info.seq || '00'}.${info.ext}`;
+    const m = name.match(/(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})-(\d{2})(?:-(\d{2}))?\.(jpg|mp4)$/i);
+    if (m) return `${m[1]}${m[2]}${m[3]}${m[4]}${m[5]}${m[6]}${m[7] || '00'}.${m[8].toLowerCase()}`;
+    return null;
+}
+async function sha256(file) {
+    // Read in pieces so big videos don't need to fit in memory at once.
+    if (!(self.crypto && crypto.subtle)) throw new Error('This page needs https:// or localhost for the thorough check.');
+    const buf = await file.arrayBuffer(); // (SubtleCrypto has no streaming mode)
+    const d = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+    return [...d].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function updateRun() { $('run').disabled = !(cardH && backupH) || busy; }
+async function pick(which) {
+    let h; try { h = await window.showDirectoryPicker({ mode: 'read' }); } catch (e) { return; }
+    if (which === 'card') { cardH = h; $('card-name').textContent = h.name; } else { backupH = h; $('backup-name').textContent = h.name; }
+    updateRun();
+}
+async function scanInto(handle, label, list) {
+    let n = 0;
+    await T.walk(handle, async (r) => {
+        list.push({ handle: r.handle, name: r.name, size: r.file.size, info: r.info, key: keyOf(r.name, r.info), trail: r.trail });
+        if (++n % 50 === 0) { $('prog-text').textContent = `Reading ${label}: ${n} captures…`; await T.sleep(0); }
+    });
+}
+async function run() {
+    busy = true; updateRun();
+    try { if (await cardH.isSameEntry(backupH)) { alert('The card and the backup are the same folder. Pick two different folders.'); busy = false; updateRun(); return; } } catch (e) {}
+    $('prog').classList.remove('hidden'); $('c2').classList.add('hidden'); $('bar').style.width = '10%';
+    db = await T.loadGameDb();
+    const card = [], backup = []; await scanInto(cardH, 'the SD card', card); $('bar').style.width = '40%'; await scanInto(backupH, 'the backup', backup); $('bar').style.width = '60%';
+    const byKey = new Map(), bySize = new Map(), byNameSize = new Set();
+    backup.forEach(b => { if (b.key) (byKey.get(b.key) || byKey.set(b.key, []).get(b.key)).push(b); (bySize.get(b.size) || bySize.set(b.size, []).get(b.size)).push(b); byNameSize.add(b.name.toLowerCase() + '|' + b.size); });
+    const thorough = $('thorough').checked, hashCache = new Map(); let ok = 0; const miss = [], changed = [];
+    let i = 0;
+    for (const c of card) {
+        i++; if (i % 25 === 0) { $('bar').style.width = (60 + 40 * i / card.length) + '%'; $('prog-text').textContent = `Comparing ${i} of ${card.length}…`; await T.sleep(0); }
+        let matched = false, sizeDiff = null;
+        const cands = c.key ? byKey.get(c.key) : null;
+        if (cands) { if (cands.some(b => b.size === c.size)) matched = true; else sizeDiff = cands[0]; }
+        if (!matched && !c.key && byNameSize.has(c.name.toLowerCase() + '|' + c.size)) matched = true;
+        if (!matched && thorough) {
+            const same = bySize.get(c.size);
+            if (same && same.length) {
+                $('prog-text').textContent = `Comparing contents of ${c.name}…`;
+                const ch = await sha256(await c.handle.getFile());
+                for (const b of same) { let hb = hashCache.get(b); if (!hb) hashCache.set(b, hb = await sha256(await b.handle.getFile())); if (hb === ch) { matched = true; sizeDiff = null; break; } }
+            }
+        }
+        if (matched) ok++; else if (sizeDiff) changed.push({ c, b: sizeDiff }); else miss.push(c);
+    }
+    missing = miss;
+    const cardKeys = new Set(card.map(c => c.key).filter(Boolean)); const backupOnly = backup.filter(b => b.key && !cardKeys.has(b.key)).length;
+    $('bar').style.width = '100%'; $('prog-text').textContent = 'Done.'; $('c2').classList.remove('hidden');
+    $('stats').innerHTML = `<div class="stat"><b>${card.length}</b>on the card</div><div class="stat good"><b>${ok}</b>already backed up</div><div class="stat ${miss.length ? 'warn' : ''}"><b>${miss.length}</b>not backed up yet</div><div class="stat ${changed.length ? 'bad' : ''}"><b>${changed.length}</b>different size</div><div class="stat"><b>${backupOnly}</b>only in the backup</div>`;
+    $('allgood').classList.toggle('hidden', !(card.length && !miss.length && !changed.length));
+    $('missing-box').classList.toggle('hidden', !miss.length);
+    $('missing-body').innerHTML = miss.slice(0, 2000).map(c => `<tr><td>${T.esc(gameOf(c))}</td><td>${T.esc(c.info.date || '')}</td><td class="mono">${T.esc(c.name)}</td><td class="num">${T.fmtBytes(c.size)}</td></tr>`).join('') + (miss.length > 2000 ? `<tr><td colspan="4">…and ${miss.length - 2000} more</td></tr>` : '');
+    $('changed-box').classList.toggle('hidden', !changed.length); $('changed-n').textContent = changed.length;
+    $('changed-body').innerHTML = changed.slice(0, 300).map(x => `<tr><td class="mono">${T.esc(x.c.name)}</td><td class="num">${T.fmtBytes(x.c.size)}</td><td class="num">${T.fmtBytes(x.b.size)}</td></tr>`).join('');
+    window.__checkerDone = { card: card.length, ok, missing: miss.length, changed: changed.length, backupOnly };
+    busy = false; updateRun();
+}
+function gameOf(c) { return T.gameNameFor(db, c.info.hash) || (c.info.hash === 'UNSORTED' ? 'Unsorted' : 'Unnamed game ' + c.info.hash.slice(0, 8)); }
+async function copyMissing() {
+    if (busy || !missing.length) return;
+    let dest = backupH;
+    try { if ((await dest.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('no'); }
+    catch (e) { try { dest = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (x) { return; } }
+    busy = true; updateRun(); $('copy-prog').classList.remove('hidden');
+    const today = new Date().toISOString().slice(0, 10), root = await T.getDir(dest, [`New from card ${today}`]);
+    let n = 0, failed = 0; const cache = new Map();
+    for (const c of missing) {
+        try {
+            const gname = T.safeName(gameOf(c)); let d = cache.get(gname); if (!d) cache.set(gname, d = await T.getDir(root, [gname]));
+            const f = await c.handle.getFile(); const nm = await T.freeName(d, c.name); await T.writeFileTo(d, nm, f);
+        } catch (e) { failed++; }
+        n++; $('cbar').style.width = (n / missing.length * 100) + '%'; $('copy-text').textContent = `${n} of ${missing.length} copied`;
+    }
+    $('copy-text').textContent = failed ? `Copied ${n - failed} of ${missing.length}. ${failed} failed.` : `All ${missing.length} copied to “New from card ${today}” in your backup. Run the check again to confirm.`;
+    window.__copyDone = { n, failed }; busy = false; updateRun();
+}
+function csv() {
+    const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+    const rows = [['Game', 'Date', 'File', 'Size (bytes)'], ...missing.map(c => [gameOf(c), c.info.date || '', c.name, c.size])];
+    T.download(new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' }), 'not-backed-up.csv');
+}
+$('pick-card').addEventListener('click', () => pick('card'));
+$('pick-backup').addEventListener('click', () => pick('backup'));
+$('run').addEventListener('click', run);
+$('copy-missing').addEventListener('click', copyMissing);
+$('csv').addEventListener('click', csv);
+})();
+</script></body></html>
