@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SD Card Sorter · Switch Hub tools</title>
+<meta name="description" content="Copy your Switch captures from the SD card into tidy folders named after the game. Runs in your browser, nothing is uploaded.">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../shared/tools.css">
+</head><body><div class="wrap">
+<header class="top"><img src="../../logo.svg" alt=""><div><h1>SD Card Sorter</h1><p>Copy your captures into folders named after the game.</p></div><a class="back" href="../">← All tools</a></header>
+
+<div class="note">Your SD card is only <b>read</b>. Nothing on it is moved, renamed or deleted, and nothing is uploaded anywhere. Everything happens in this tab.</div>
+
+<section class="card" id="c1">
+  <h2><span class="num">1</span> Pick your captures</h2>
+  <p class="hint">Choose the SD card (or its <span class="mono">Nintendo / Album</span> folder, or any folder with captures in it).</p>
+  <div class="row"><button class="primary" id="pick-src" data-needs-folder>📁 Choose SD card folder</button><span id="src-name" class="mono"></span></div>
+  <div id="scan-box" class="hidden"><div class="bar"><i id="scan-bar"></i></div><div class="mono" id="scan-text"></div></div>
+</section>
+
+<section class="card locked" id="c2">
+  <h2><span class="num">2</span> What did we find?</h2>
+  <p class="hint">Untick any game you don't want to copy.</p>
+  <div class="stats" id="found-stats"></div>
+  <div class="scroll"><table><thead><tr><th><input type="checkbox" id="all-games" checked aria-label="Select all"></th><th>Game</th><th class="num">Photos</th><th class="num">Videos</th><th class="num">Size</th></tr></thead><tbody id="games-body"></tbody></table></div>
+</section>
+
+<section class="card locked" id="c3">
+  <h2><span class="num">3</span> How should they be organised?</h2>
+  <div class="grid2">
+    <label class="field"><span>Folders</span><select id="o-layout"><option value="game">Game</option><option value="year" selected>Game / Year</option><option value="month">Game / Year-Month</option></select></label>
+    <label class="field"><span>File names</span><select id="o-names"><option value="readable" selected>Readable: Game 2026-12-25 12-34-56.jpg</option><option value="original">Keep the original names</option></select></label>
+  </div>
+  <label class="opt"><input type="checkbox" id="o-split"> Put photos and videos in separate folders</label>
+  <label class="opt"><input type="checkbox" id="o-skip" checked> Skip files that are already there (so you can run this again later and only get the new ones)</label>
+  <label class="opt"><input type="checkbox" id="o-unknown" checked> Also copy games that aren't named yet (into an "Unidentified games" folder)</label>
+  <div class="mono" style="margin-top:.7rem">Example: <span id="example"></span></div>
+</section>
+
+<section class="card locked" id="c4">
+  <h2><span class="num">4</span> Copy them</h2>
+  <p class="hint">Choose where the sorted copy goes, for example a folder on your PC or an external drive.</p>
+  <div class="row"><button class="primary" id="pick-dest" data-needs-folder>📂 Choose destination and start</button><button class="danger hidden" id="cancel">Stop</button><span id="dest-name" class="mono"></span></div>
+  <div id="prog" class="hidden"><div class="bar"><i id="prog-bar"></i></div><div class="mono" id="prog-text"></div></div>
+  <div class="stats" id="result-stats"></div>
+  <div class="log hidden" id="log"></div>
+</section>
+<footer>Part of <a href="https://github.com/CodyMKW/switch-hub">Switch Hub</a> · game names come from Switch Hub's game list</footer>
+</div>
+<script src="../shared/common.js"></script>
+<script>
+(() => {
+'use strict';
+const T = HubTools, $ = T.$;
+let db = {}, srcHandle = null, recs = [], groups = new Map(), cancelled = false, busy = false;
+T.checkSupport();
+const UNID = 'Unidentified games';
+
+function groupOf(rec) {
+    const n = T.gameNameFor(db, rec.info.hash);
+    return n ? { key: 'n:' + n, name: n, known: true } : { key: 'h:' + rec.info.hash, name: rec.info.hash === 'UNSORTED' ? 'Unsorted files' : 'Unnamed game ' + rec.info.hash.slice(0, 8), known: false };
+}
+async function scan() {
+    $('scan-box').classList.remove('hidden'); recs = []; groups = new Map();
+    let n = 0;
+    $('scan-bar').style.width = '30%';
+    await T.walk(srcHandle, async (r) => {
+        const g = groupOf(r); r.group = g;
+        let e = groups.get(g.key); if (!e) groups.set(g.key, e = { ...g, photos: 0, videos: 0, bytes: 0, on: true });
+        if (r.info.type === 'video') e.videos++; else e.photos++;
+        e.bytes += r.file.size; recs.push({ handle: r.handle, name: r.name, size: r.file.size, info: r.info, group: g }); n++;
+        if (n % 40 === 0) { $('scan-text').textContent = `Found ${n} captures…`; await T.sleep(0); }
+    });
+    $('scan-bar').style.width = '100%'; $('scan-text').textContent = `Found ${n} captures.`;
+    renderGames();
+}
+function renderGames() {
+    const list = [...groups.values()].sort((a, b) => (b.known - a.known) || a.name.localeCompare(b.name));
+    $('games-body').innerHTML = '';
+    list.forEach(e => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input type="checkbox" ${e.on ? 'checked' : ''}></td><td>${T.esc(e.name)} ${e.known ? '' : '<span class="pill">not named yet</span>'}</td><td class="num">${e.photos}</td><td class="num">${e.videos}</td><td class="num">${T.fmtBytes(e.bytes)}</td>`;
+        tr.querySelector('input').addEventListener('change', ev => { e.on = ev.target.checked; updateStats(); });
+        $('games-body').appendChild(tr);
+    });
+    ['c2', 'c3', 'c4'].forEach(id => $(id).classList.toggle('locked', !recs.length));
+    updateStats();
+}
+function selected() { return recs.filter(r => { const g = groups.get(r.group.key); return g && g.on && (g.known || $('o-unknown').checked); }); }
+function updateStats() {
+    const sel = selected(), bytes = sel.reduce((s, r) => s + r.size, 0), named = [...groups.values()].filter(g => g.known).length, unn = [...groups.values()].filter(g => !g.known).length;
+    $('found-stats').innerHTML = `<div class="stat"><b>${recs.length}</b>captures</div><div class="stat"><b>${named}</b>named games</div><div class="stat ${unn ? 'warn' : ''}"><b>${unn}</b>not named yet</div><div class="stat good"><b>${sel.length}</b>to copy (${T.fmtBytes(bytes)})</div>`;
+    $('all-games').checked = [...groups.values()].every(g => g.on);
+    $('example').textContent = recs.length ? (planPath(sel[0] || recs[0]).parts.concat(planPath(sel[0] || recs[0]).name).join(' / ')) : '';
+}
+function opts() { return { layout: $('o-layout').value, names: $('o-names').value, split: $('o-split').checked, skip: $('o-skip').checked }; }
+function planPath(r, o = opts()) {
+    const known = r.group.known, i = r.info, parts = [];
+    parts.push(known ? T.safeName(r.group.name) : UNID);
+    if (!known) parts.push(T.safeName(i.hash));
+    if (o.layout !== 'game' && i.date) parts.push(o.layout === 'year' ? i.date.slice(0, 4) : i.date.slice(0, 7));
+    if (o.split) parts.push(i.type === 'video' ? 'Videos' : 'Photos');
+    let name = r.name;
+    if (o.names === 'readable' && known && i.date) name = `${T.safeName(r.group.name)} ${i.date}${i.time ? ' ' + i.time : ''}${i.seq && i.seq !== '00' ? '-' + i.seq : ''}.${i.ext}`;
+    return { parts, name };
+}
+async function pickSrc() {
+    let h; try { h = await window.showDirectoryPicker({ mode: 'read' }); } catch (e) { return; }
+    srcHandle = h; $('src-name').textContent = h.name; db = await T.loadGameDb();
+    if (!Object.keys(db).length) $('scan-text').textContent = 'Could not load the game list, so games will show as not named yet.';
+    await scan();
+}
+async function start() {
+    if (busy) return;
+    const sel = selected(); if (!sel.length) { alert('Nothing is selected to copy.'); return; }
+    let dest; try { dest = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
+    try { if (await srcHandle.isSameEntry(dest) || (await srcHandle.resolve(dest))) { alert('Please pick a folder that is NOT on the SD card folder you scanned.'); return; } } catch (e) {}
+    busy = true; cancelled = false; $('dest-name').textContent = dest.name;
+    $('pick-dest').disabled = true; $('cancel').classList.remove('hidden'); $('prog').classList.remove('hidden'); $('log').classList.remove('hidden'); $('log').textContent = '';
+    const o = opts(), total = sel.reduce((s, r) => s + r.size, 0); let done = 0, copied = 0, skipped = 0, failed = 0, bytes = 0;
+    const cache = new Map(); // folder path -> handle
+    const log = t => { const l = $('log'); l.textContent += t + '\n'; l.scrollTop = l.scrollHeight; };
+    for (const r of sel) {
+        if (cancelled) break;
+        const { parts, name } = planPath(r, o);
+        try {
+            const key = parts.join('/'); let dir = cache.get(key); if (!dir) cache.set(key, dir = await T.getDir(dest, parts));
+            const file = await r.handle.getFile();
+            let final = name; const ex = await T.fileExists(dir, name);
+            if (ex) { const ef = await ex.getFile(); if (o.skip && ef.size === file.size) { skipped++; done += r.size; progress(done, total, copied, skipped); continue; } final = await T.freeName(dir, name); }
+            await T.writeFileTo(dir, final, file); copied++; bytes += file.size;
+        } catch (e) { failed++; log(`Could not copy ${r.name}: ${e && e.message || e}`); }
+        done += r.size; progress(done, total, copied, skipped);
+    }
+    busy = false; $('pick-dest').disabled = false; $('cancel').classList.add('hidden');
+    $('prog-text').textContent = cancelled ? 'Stopped.' : 'All done!';
+    $('result-stats').innerHTML = `<div class="stat good"><b>${copied}</b>copied (${T.fmtBytes(bytes)})</div><div class="stat"><b>${skipped}</b>already there</div><div class="stat ${failed ? 'bad' : ''}"><b>${failed}</b>failed</div>`;
+    window.__sorterDone = { copied, skipped, failed, cancelled };
+}
+function progress(done, total, copied, skipped) { $('prog-bar').style.width = (total ? done / total * 100 : 100) + '%'; $('prog-text').textContent = `${T.fmtBytes(done)} of ${T.fmtBytes(total)} · ${copied} copied, ${skipped} skipped`; }
+$('pick-src').addEventListener('click', pickSrc);
+$('pick-dest').addEventListener('click', start);
+$('cancel').addEventListener('click', () => { cancelled = true; });
+$('all-games').addEventListener('change', e => { groups.forEach(g => g.on = e.target.checked); renderGames(); });
+['o-layout', 'o-names', 'o-split', 'o-skip', 'o-unknown'].forEach(id => $(id).addEventListener('change', updateStats));
+})();
+</script></body></html>

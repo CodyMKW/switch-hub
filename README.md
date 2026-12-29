@@ -188,6 +188,16 @@ Hub's game names come from `game_ids.json`, which started as a fork of the commu
 
 The easiest way is to open a **Game ID submissions** issue (Hub can fill it in for you from its unidentified games list). A GitHub Action reads the issue, adds the game to `game_ids.json` and the built-in list, adds a changelog entry and a version bump, and opens one rolling pull request (`bot/game-submissions`) with `Closes #…` lines. It only ever adds new IDs and never merges by itself: the maintainer reviews and merges it. See `.github/workflows/game-submissions.yml`.
 
+## Companion tools
+
+A few small extras live in [`tools/`](tools/), and run in your browser at <https://codymkw.github.io/switch-hub/tools/>:
+
+- **SD Card Sorter**: copy your captures into tidy folders named after each game.
+- **Backup Checker**: see which captures are on your SD card but not in your backup yet.
+- **Gallery Maker**: turn your captures into a gallery website you can host anywhere.
+
+They only read your SD card and never upload anything.
+
 ## The original apps
 
 Hub is the combined version of two earlier projects, and both of those still exist if you're curious:
