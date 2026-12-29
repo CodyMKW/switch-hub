@@ -1,0 +1,48 @@
+name: Game submissions
+
+# Turns "[Game Submission]" issues into one pull request that adds the games to game_ids.json.
+# It never merges anything: you review and merge the PR yourself.
+on:
+  issues:
+    types: [opened, edited, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+# One run at a time, so two quick submissions can't fight over the same branch.
+concurrency:
+  group: game-submissions
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # For issue events only react to game submissions (other issues and the bot's own PR pushes are ignored).
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, '[Game Submission]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Collect the open submissions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue list --state open --limit 200 --json number,title,body,labels > "$RUNNER_TEMP/issues.json"
+
+      - name: Work out the changes
+        run: node .github/scripts/game-submissions.mjs "$RUNNER_TEMP/issues.json" "$RUNNER_TEMP/result.json" .
+
+      - name: Open or update the pull request and reply on the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/publish-game-submissions.sh "$RUNNER_TEMP/result.json"
