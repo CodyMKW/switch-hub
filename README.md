@@ -186,6 +186,8 @@ Open `notice-manager.html` (on the live site it is at `/notice-manager.html`) to
 
 Hub's game names come from `game_ids.json`, which started as a fork of the community list in [RenanGreca/Switch-Screenshots](https://github.com/RenanGreca/Switch-Screenshots). If a game shows up as a long ID, you can rename it yourself in Hub, and a pull request adding its title ID and name here is always welcome.
 
+The easiest way is to open a **Game ID submissions** issue (Hub can fill it in for you from its unidentified games list). A GitHub Action reads the issue, adds the game to `game_ids.json` and the built-in list, adds a changelog entry and a version bump, and opens one rolling pull request (`bot/game-submissions`) with `Closes #…` lines. It only ever adds new IDs and never merges by itself: the maintainer reviews and merges it. See `.github/workflows/game-submissions.yml`.
+
 ## The original apps
 
 Hub is the combined version of two earlier projects, and both of those still exist if you're curious:
