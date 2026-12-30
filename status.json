@@ -1,12 +1,15 @@
 {
   "_help": "Change \"mode\" to switch the notice page on. Modes: off | maintenance | shutdown | nintendo | legal. Everything else is optional and overrides the default wording. See the README section 'Notice page'.",
-  "mode": "off",
-  "title": "",
-  "message": "",
-  "details": "",
+  "mode": "nintendo",
+  "title": "Switch Hub has gone offline",
+  "message": "Nintendo has contacted me by email several times asking for Switch Hub to be taken down, so I have shut it down. Switch Hub is an unofficial fan project. It isn't affiliated with or endorsed by Nintendo, and I never meant for it to cause any trouble.",
+  "details": "I'm truly sorry to everyone who used Switch Hub: the friends who shared screenshots, chatted and played the little games here, and everyone who sent in games for the list. Thank you for every bit of it. It meant a lot to build this with and for you. I'm not saying goodbye forever. One day I'd love to bring Switch Hub back, in a form that works for everyone. Until then, take care and keep sharing your best moments.",
   "eta": "",
-  "link": { "label": "", "url": "" },
+  "link": {
+    "label": "",
+    "url": ""
+  },
   "contact": "",
   "dismissible": false,
-  "updated": "Dec 18, 2026"
+  "updated": "Dec 30, 2026"
 }
