@@ -4266,7 +4266,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.61.1';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.62.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -11328,6 +11328,29 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         const botToken = () => { const t = localStorage.getItem(BOT_KEY); return /^[0-9a-f]{64}$/.test(t || '') ? t : null; };
         const BOT_CYAN = 0x00c3e3, BOT_RED = 0xff4554;
         // Each answer is { embed } (a tidy card in Discord), optionally with { file } (only /hub random) or plain { content }.
+        // Shrinks a photo, or grabs a frame of a video, into a JPEG of at most 1280 px. Returns null if it can't.
+        async function botPicture(m) {
+            let src, w, h, done = () => {};
+            if (m.type === 'video') {
+                const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = m.url;
+                const ready = await new Promise(res => { const t = setTimeout(() => res(false), 8000); v.onerror = () => { clearTimeout(t); res(false); }; v.onloadeddata = () => { v.onseeked = () => { clearTimeout(t); res(true); }; try { v.currentTime = Math.min(1, (v.duration || 2) / 2); } catch (e) { clearTimeout(t); res(false); } }; });
+                if (!ready || !v.videoWidth) { v.removeAttribute('src'); v.load(); return null; }
+                src = v; w = v.videoWidth; h = v.videoHeight; done = () => { v.removeAttribute('src'); v.load(); };
+            } else if (m.file) {
+                const bmp = await createImageBitmap(m.file); src = bmp; w = bmp.width; h = bmp.height; done = () => { if (bmp.close) bmp.close(); };
+            } else return null;
+            try {
+                const sc = Math.min(1, 1280 / Math.max(w, h)), cv = document.createElement('canvas'); cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+                cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+                return await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82));
+            } finally { done(); }
+        }
+        // Adds a picture of m to an answer (as the big image, or the small corner one). Games you spoiled are never shown, and any problem just means no picture.
+        async function botWithPicture(ans, m, mode) {
+            try { if (!m || isGameSpoiled(m.hash)) return ans; const f = await botPicture(m); if (f) { ans.file = f; ans.embed[mode || 'image'] = 'attachment'; } } catch (e) { console.warn(e); }
+            return ans;
+        }
+        const botPick = (list) => list.length ? list[Math.floor(Math.random() * list.length)] : null;
         async function botAnswer(name) {
             const fmt = n => n.toLocaleString(), pl = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
             const foot = { text: 'Switch Hub v' + HUB_VERSION };
@@ -11345,7 +11368,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                         { name: '⭐ Favourites', value: fmt(Object.keys(favorites).filter(k => favorites[k]).length), inline: true });
                 }
                 fields.push({ name: '👥 Friends', value: fmt(friends.length), inline: true });
-                return card('Your Switch Hub', { fields, description: allMediaFiles.length ? '' : 'No SD card is loaded right now, so only friends are counted.' });
+                return botWithPicture(card('Your Switch Hub', { fields, description: allMediaFiles.length ? '' : 'No SD card is loaded right now, so only friends are counted.' }), botPick(allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash))), 'thumbnail');
             }
             if (name === 'friends') {
                 if (!friends.length) return card('Friends', { description: 'You have no friends added in Switch Hub yet.' });
@@ -11358,13 +11381,14 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 const all = dated(), a = all.sort((x, y) => mediaSortTime(y.m) - mediaSortTime(x.m) || (x.d < y.d ? 1 : -1))[0];
                 if (!a) return card('Latest capture', { description: 'None of your captures have a date Hub can read.' });
                 const n = all.filter(x => x.d === a.d).length;
-                return card('🕒 Latest capture', { fields: [{ name: 'Taken on', value: nice(a.d), inline: true }, { name: 'Type', value: a.m.type === 'video' ? '🎬 Video' : '📷 Photo', inline: true }, { name: 'That day', value: pl(n, 'capture'), inline: true }] });
+                return botWithPicture(card('🕒 Latest capture', { fields: [{ name: 'Taken on', value: nice(a.d), inline: true }, { name: 'Type', value: a.m.type === 'video' ? '🎬 Video (a frame is shown)' : '📷 Photo', inline: true }, { name: 'That day', value: pl(n, 'capture'), inline: true }] }), a.m);
             }
             if (name === 'today') {
                 const now = new Date(), md = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), by = {};
                 dated().forEach(x => { if (x.d.slice(5) === md && +x.d.slice(0, 4) < now.getFullYear()) by[x.d.slice(0, 4)] = (by[x.d.slice(0, 4)] || 0) + 1; });
                 const yrs = Object.keys(by).sort().reverse();
-                return card('📅 On this day', { description: yrs.length ? undefined : 'No captures from this day in past years.', fields: yrs.slice(0, 10).map(y => ({ name: y, value: pl(by[y], 'capture'), inline: true })) });
+                const ans = card('📅 On this day', { description: yrs.length ? undefined : 'No captures from this day in past years.', fields: yrs.slice(0, 10).map(y => ({ name: y, value: pl(by[y], 'capture'), inline: true })) });
+                return botWithPicture(ans, yrs.length ? botPick(dated().filter(x => x.d.slice(5) === md && x.d.slice(0, 4) === yrs[0] && !isGameSpoiled(x.m.hash)).map(x => x.m)) : null);
             }
             if (name === 'year') {
                 const yr = String(new Date().getFullYear()), mine = dated().filter(x => x.d.slice(0, 4) === yr);
@@ -11372,20 +11396,17 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 const days = new Set(mine.map(x => x.d)).size, vids = mine.filter(x => x.m.type === 'video').length, mon = {};
                 mine.forEach(x => { mon[x.d.slice(5, 7)] = (mon[x.d.slice(5, 7)] || 0) + 1; });
                 const top = Object.keys(mon).sort((a, b) => mon[b] - mon[a])[0];
-                return card('🗓️ Your ' + yr, { fields: [{ name: '📷 Photos', value: fmt(mine.length - vids), inline: true }, { name: '🎬 Videos', value: fmt(vids), inline: true }, { name: '📆 Active days', value: fmt(days), inline: true },
+                const ansY = card('🗓️ Your ' + yr, { fields: [{ name: '📷 Photos', value: fmt(mine.length - vids), inline: true }, { name: '🎬 Videos', value: fmt(vids), inline: true }, { name: '📆 Active days', value: fmt(days), inline: true },
                     { name: '🔥 Busiest month', value: new Date(2000, +top - 1, 1).toLocaleString('en-US', { month: 'long' }) + ' (' + mon[top] + ')', inline: true }] });
+                return botWithPicture(ansY, botPick(mine.filter(x => x.d.slice(5, 7) === top && !isGameSpoiled(x.m.hash)).map(x => x.m)));
             }
             if (name === 'random') {
-                const pool = allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash));
-                if (!pool.length) return card('Random screenshot', { color: BOT_RED, description: 'There is no photo to pick from right now.' });
-                const m = pool[Math.floor(Math.random() * pool.length)];
-                const bmp = await createImageBitmap(m.file), sc = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
-                const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
-                cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); if (bmp.close) bmp.close();
-                const file = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82));
-                if (!file) throw new Error('could not read the photo');
+                const m = botPick(allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash)));
+                if (!m) return card('Random screenshot', { color: BOT_RED, description: 'There is no photo to pick from right now.' });
                 const t = mediaSortTime(m), when = t ? new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
-                return Object.assign(card('🎲 Random screenshot', { description: when ? 'Taken ' + when : undefined, image: 'attachment' }), { file });
+                const ans = await botWithPicture(card('🎲 Random screenshot', { description: when ? 'Taken ' + when : undefined }), m);
+                if (!ans.file) return card('Random screenshot', { color: BOT_RED, description: 'Hub could not read that photo. Try again.' });
+                return ans;
             }
             return { content: 'Hub does not know that command yet.' };
         }
