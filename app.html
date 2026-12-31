@@ -4266,7 +4266,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.61.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.61.1';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -11419,9 +11419,13 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (!r.ok || !/^[0-9a-f]{64}$/.test(j.token || '')) throw new Error(j.error || 'Linking failed (' + r.status + ')');
             localStorage.setItem(BOT_KEY, j.token); botStart();
         }
+        const BOT_INSTALL_URL = 'https://discord.com/oauth2/authorize?client_id=1565522897882316900';
         function botRender() {
             const box = document.getElementById('bot-box'); if (!box) return;
             box.innerHTML = '';
+            const inst = document.createElement('a'); inst.href = BOT_INSTALL_URL; inst.target = '_blank'; inst.rel = 'noopener noreferrer'; inst.className = 'tool-btn';
+            inst.style.cssText = 'display:inline-block;text-decoration:none;margin-bottom:0.5rem;'; inst.textContent = botToken() ? 'Add Switch Hub to another Discord account' : '1. Add Switch Hub to your Discord account';
+            box.appendChild(inst);
             const note = document.createElement('p'); note.style.cssText = 'color:var(--switch-muted);font-size:0.72rem;line-height:1.4;margin-top:0.4rem;';
             if (botToken()) {
                 const st = document.createElement('div'); st.style.cssText = 'font-size:0.82rem;margin-bottom:0.4rem;'; st.textContent = '✅ Linked. Discord commands work while Hub is open.'; box.appendChild(st);
@@ -11434,7 +11438,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 const go = async () => { b.disabled = true; try { await botLink(inp.value.trim()); botRender(); showToast('Linked. Try /hub stats in Discord.', 'purple', 5000); } catch (e) { b.disabled = false; showToast(escapeHtml(e.message), 'yellow', 5000); } };
                 b.addEventListener('click', go); inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
                 row.appendChild(inp); row.appendChild(b); box.appendChild(row);
-                note.textContent = 'Run /hub link in Discord (once Switch Hub is added to your account) and type the code here. Then /hub stats and /hub friends are answered by this tab while it is open.';
+                note.textContent = '2. Run /hub link in Discord and type the code here. Then /hub stats and /hub friends are answered by this tab while it is open.';
             }
             box.appendChild(note);
         }
