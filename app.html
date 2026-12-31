@@ -4266,7 +4266,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.60.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.61.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -11326,48 +11326,68 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         const BOT_KEY = 'switch_hub_bot_token';     // not in the backup list on purpose
         let botTimer = null, botLastBeat = 0, botBusy = false;
         const botToken = () => { const t = localStorage.getItem(BOT_KEY); return /^[0-9a-f]{64}$/.test(t || '') ? t : null; };
-        function botAnswer(name) {
+        const BOT_CYAN = 0x00c3e3, BOT_RED = 0xff4554;
+        // Each answer is { embed } (a tidy card in Discord), optionally with { file } (only /hub random) or plain { content }.
+        async function botAnswer(name) {
+            const fmt = n => n.toLocaleString(), pl = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
+            const foot = { text: 'Switch Hub v' + HUB_VERSION };
+            const card = (title, o) => ({ embed: Object.assign({ title, color: BOT_CYAN, footer: foot }, o) });
+            const nice = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+            const dated = () => allMediaFiles.map(m => ({ m, d: /^\d{4}-\d{2}-\d{2}$/.test(m.dateStr || '') ? m.dateStr : null })).filter(x => x.d);
+            const noCard = () => card('No SD card loaded', { color: BOT_RED, description: 'Load your SD card or folder in Switch Hub first, then try again.' });
+            if (name === 'ping') return card('🟢 Switch Hub is open', { description: 'Version **' + HUB_VERSION + '**. Commands are being answered by your open tab.' });
             if (name === 'stats') {
-                const fmt = n => n.toLocaleString(), pl = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
                 const imgs = allMediaFiles.filter(m => m.type === 'image').length, vids = allMediaFiles.filter(m => m.type === 'video').length;
-                const lines = ['**Switch Hub**'];
+                const fields = [];
                 if (allMediaFiles.length) {
                     const games = new Set(allMediaFiles.map(m => gameKey(m.hash)).filter(isRealGameName)).size;
-                    lines.push('📷 ' + pl(imgs, 'photo') + ', 🎬 ' + pl(vids, 'video'), '🎮 ' + pl(games, 'game'), '⭐ ' + pl(Object.keys(favorites).filter(k => favorites[k]).length, 'favourite'));
-                } else lines.push('No SD card is loaded in Hub right now.');
-                lines.push('👥 ' + pl(friends.length, 'friend'));
-                return lines.join('\n');
+                    fields.push({ name: '📷 Photos', value: fmt(imgs), inline: true }, { name: '🎬 Videos', value: fmt(vids), inline: true }, { name: '🎮 Games', value: fmt(games), inline: true },
+                        { name: '⭐ Favourites', value: fmt(Object.keys(favorites).filter(k => favorites[k]).length), inline: true });
+                }
+                fields.push({ name: '👥 Friends', value: fmt(friends.length), inline: true });
+                return card('Your Switch Hub', { fields, description: allMediaFiles.length ? '' : 'No SD card is loaded right now, so only friends are counted.' });
             }
             if (name === 'friends') {
-                if (!friends.length) return 'You have no friends added in Switch Hub yet.';
+                if (!friends.length) return card('Friends', { description: 'You have no friends added in Switch Hub yet.' });
                 const on = friends.filter(f => f.presenceNsaId && presenceSummary(f.presenceNsaId).online).map(f => f.name);
-                return on.length ? '🟢 **Online on Switch:** ' + on.join(', ') + '\n' + (friends.length - on.length) + ' offline or not tracked.' : 'Nobody is online on Switch right now (' + friends.length + ' friends).';
+                const off = friends.length - on.length;
+                return card('Friends on Switch', { description: (on.length ? on.map(n => '🟢 **' + n + '**').join('\n') : 'Nobody is online right now.') + '\n\n' + pl(off, 'friend') + ' offline or not tracked.' });
             }
-            const dated = () => allMediaFiles.map(m => ({ m, d: /^\d{4}-\d{2}-\d{2}$/.test(m.dateStr || '') ? m.dateStr : null })).filter(x => x.d);
-            const nice = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-            if (name === 'ping') return '🟢 Switch Hub v' + HUB_VERSION + ' is open.';
-            if (!allMediaFiles.length && (name === 'latest' || name === 'today' || name === 'year')) return 'No SD card is loaded in Hub right now.';
+            if (!allMediaFiles.length) return noCard();
             if (name === 'latest') {
-                const a = dated().sort((x, y) => mediaSortTime(y.m) - mediaSortTime(x.m) || (x.d < y.d ? 1 : -1))[0];
-                if (!a) return 'None of your captures have a date Hub can read.';
-                const day = dated().filter(x => x.d === a.d);
-                return '🕒 Your newest capture is from **' + nice(a.d) + '** (' + (a.m.type === 'video' ? 'a video' : 'a photo') + '). That day has ' + day.length + ' capture' + (day.length === 1 ? '' : 's') + '.';
+                const all = dated(), a = all.sort((x, y) => mediaSortTime(y.m) - mediaSortTime(x.m) || (x.d < y.d ? 1 : -1))[0];
+                if (!a) return card('Latest capture', { description: 'None of your captures have a date Hub can read.' });
+                const n = all.filter(x => x.d === a.d).length;
+                return card('🕒 Latest capture', { fields: [{ name: 'Taken on', value: nice(a.d), inline: true }, { name: 'Type', value: a.m.type === 'video' ? '🎬 Video' : '📷 Photo', inline: true }, { name: 'That day', value: pl(n, 'capture'), inline: true }] });
             }
             if (name === 'today') {
                 const now = new Date(), md = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), by = {};
                 dated().forEach(x => { if (x.d.slice(5) === md && +x.d.slice(0, 4) < now.getFullYear()) by[x.d.slice(0, 4)] = (by[x.d.slice(0, 4)] || 0) + 1; });
                 const yrs = Object.keys(by).sort().reverse();
-                return yrs.length ? '📅 **On this day:** ' + yrs.map(y => y + ': ' + by[y]).join(', ') : '📅 No captures from this day in past years.';
+                return card('📅 On this day', { description: yrs.length ? undefined : 'No captures from this day in past years.', fields: yrs.slice(0, 10).map(y => ({ name: y, value: pl(by[y], 'capture'), inline: true })) });
             }
             if (name === 'year') {
                 const yr = String(new Date().getFullYear()), mine = dated().filter(x => x.d.slice(0, 4) === yr);
-                if (!mine.length) return 'No captures from ' + yr + ' yet.';
+                if (!mine.length) return card('🗓️ ' + yr, { description: 'No captures from ' + yr + ' yet.' });
                 const days = new Set(mine.map(x => x.d)).size, vids = mine.filter(x => x.m.type === 'video').length, mon = {};
                 mine.forEach(x => { mon[x.d.slice(5, 7)] = (mon[x.d.slice(5, 7)] || 0) + 1; });
                 const top = Object.keys(mon).sort((a, b) => mon[b] - mon[a])[0];
-                return '🗓️ **' + yr + ':** ' + (mine.length - vids).toLocaleString() + ' photos, ' + vids.toLocaleString() + ' videos on ' + days + ' different days. Busiest month: ' + new Date(2000, +top - 1, 1).toLocaleString('en-US', { month: 'long' }) + ' (' + mon[top] + ').';
+                return card('🗓️ Your ' + yr, { fields: [{ name: '📷 Photos', value: fmt(mine.length - vids), inline: true }, { name: '🎬 Videos', value: fmt(vids), inline: true }, { name: '📆 Active days', value: fmt(days), inline: true },
+                    { name: '🔥 Busiest month', value: new Date(2000, +top - 1, 1).toLocaleString('en-US', { month: 'long' }) + ' (' + mon[top] + ')', inline: true }] });
             }
-            return 'Hub does not know that command yet.';
+            if (name === 'random') {
+                const pool = allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash));
+                if (!pool.length) return card('Random screenshot', { color: BOT_RED, description: 'There is no photo to pick from right now.' });
+                const m = pool[Math.floor(Math.random() * pool.length)];
+                const bmp = await createImageBitmap(m.file), sc = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+                const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
+                cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height); if (bmp.close) bmp.close();
+                const file = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.82));
+                if (!file) throw new Error('could not read the photo');
+                const t = mediaSortTime(m), when = t ? new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+                return Object.assign(card('🎲 Random screenshot', { description: when ? 'Taken ' + when : undefined, image: 'attachment' }), { file });
+            }
+            return { content: 'Hub does not know that command yet.' };
         }
         async function botPoll() {
             const t = botToken(); if (!t || botBusy) return; botBusy = true;
@@ -11379,14 +11399,20 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (hb) botLastBeat = Date.now();
                 const { cmds } = await r.json();
                 for (const c of cmds || []) {
-                    let content; try { content = botAnswer(String(c.name)); } catch (e) { content = 'Hub could not answer that.'; }
-                    await fetch(BOT_URL + '/reply', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ id: c.id, content }) }).catch(() => {});
+                    let ans; try { ans = await botAnswer(String(c.name)); } catch (e) { console.warn(e); ans = { content: 'Hub could not answer that.' }; }
+                    const data = JSON.stringify({ id: c.id, content: ans.content, embed: ans.embed });
+                    let body, headers = { Authorization: 'Bearer ' + t };
+                    if (ans.file) { body = new FormData(); body.append('data', data); body.append('file', ans.file, 'switch-hub.jpg'); }
+                    else { body = data; headers['content-type'] = 'application/json'; }
+                    await fetch(BOT_URL + '/reply', { method: 'POST', headers, body }).catch(() => {});
                 }
             } catch (e) { /* offline or Worker busy: try again next time */ }
             finally { botBusy = false; }
         }
         function botStart() { if (botTimer || !botToken()) return; botLastBeat = 0; botPoll(); botTimer = setInterval(botPoll, 4000); }
         function botStop() { if (botTimer) clearInterval(botTimer); botTimer = null; }
+        // Tell the Worker when this tab closes, so a command doesn't wait for a tab that is gone.
+        addEventListener('pagehide', () => { const t = botToken(); if (t && navigator.sendBeacon) { try { navigator.sendBeacon(BOT_URL + '/bye', new Blob([JSON.stringify({ token: t })], { type: 'text/plain' })); } catch (e) {} } });
         async function botLink(code) {
             const r = await fetch(BOT_URL + '/pair', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
             const j = await r.json().catch(() => ({}));
