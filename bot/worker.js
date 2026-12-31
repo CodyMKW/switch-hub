@@ -124,6 +124,36 @@ async function discordApi(env, path, method, body) {
     return fetch('https://discord.com/api/v10' + path, { method, headers: { 'content-type': 'application/json', Authorization: 'Bot ' + env.BOT_TOKEN }, body: body ? JSON.stringify(body) : undefined });
 }
 
+
+// The page shown at the Worker's main address: a small status page in Switch Hub's style.
+const LOGO_SVG = '<svg viewBox="0 0 100 100" width="64" height="64" aria-hidden="true"><rect x="8" y="18" width="36" height="64" rx="15" fill="none" stroke="#00c3e3" stroke-width="7"/><rect x="56" y="18" width="36" height="64" rx="15" fill="none" stroke="#ff4554" stroke-width="7"/><circle cx="26" cy="36" r="6" fill="#00c3e3"/><circle cx="74" cy="64" r="6" fill="#ff4554"/></svg>';
+const CMD_LIST = [['/hub link', 'Link your Discord account to Switch Hub', true], ['/hub unlink', 'Remove the link again', true], ['/hub stats', 'Photo, video, game, favourite and friend counts'], ['/hub friends', 'Which friends are online on Switch'], ['/hub latest', 'Your newest capture'], ['/hub today', 'Captures from this day in past years'], ['/hub year', 'Your captures this year'], ['/hub random', 'A random screenshot (the one command that uploads)'], ['/hub ping', 'Is Switch Hub open?']];
+async function statusPage(env) {
+    let kvOk = false; try { await env.HUB_KV.get('status-check'); kvOk = true; } catch (e) {}
+    const checks = [['Worker', true, 'Online and answering'], ['Storage', kvOk, kvOk ? 'Connected' : 'Not connected'], ['Discord connection', /^[0-9a-f]{64}$/i.test(env.DISCORD_PUBLIC_KEY || ''), /^[0-9a-f]{64}$/i.test(env.DISCORD_PUBLIC_KEY || '') ? 'Ready to receive commands' : 'Public key missing'], ['Command registration', !!(env.BOT_TOKEN && env.REGISTER_KEY), env.BOT_TOKEN && env.REGISTER_KEY ? 'Available' : 'Not set up']];
+    const all = checks.every(c => c[1]);
+    const row = c => '<div class="row"><span class="dot ' + (c[1] ? 'ok' : 'bad') + '"></span><b>' + c[0] + '</b><span class="m">' + c[2] + '</span></div>';
+    const cmd = c => '<div class="cmd"><code>' + c[0] + '</code><span>' + c[1] + '</span>' + (c[2] ? '<i>private</i>' : '') + '</div>';
+    const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Switch Hub bot status</title><meta name="robots" content="noindex">'
+        + '<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent(LOGO_SVG) + '">'
+        + '<style>*{box-sizing:border-box;margin:0}body{font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#080a14;color:#f2f4fb;min-height:100vh;display:grid;place-items:start center;padding:3rem 1rem;position:relative;overflow-x:hidden}'
+        + 'body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(800px 480px at 8% -8%,rgba(0,195,227,.2),transparent 60%),radial-gradient(760px 480px at 100% 4%,rgba(255,69,84,.16),transparent 60%)}'
+        + 'main{width:min(640px,100%)}header{text-align:center;margin-bottom:1.6rem}header svg{filter:drop-shadow(0 0 18px rgba(0,195,227,.45))}'
+        + 'h1{font-size:clamp(1.8rem,6vw,2.6rem);letter-spacing:-.03em;font-weight:800;margin-top:.5rem;background:linear-gradient(100deg,#00c3e3,#6aa8ff 50%,#ff4554);-webkit-background-clip:text;background-clip:text;color:transparent}'
+        + '.pill{display:inline-flex;align-items:center;gap:.5rem;margin-top:.8rem;padding:.35rem 1rem;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);font-weight:600;font-size:.9rem}'
+        + '.card{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.045);backdrop-filter:blur(10px);border-radius:18px;padding:1.1rem 1.3rem;margin-top:1rem}'
+        + 'h2{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:#00c3e3;margin-bottom:.6rem}'
+        + '.row{display:flex;align-items:center;gap:.7rem;padding:.4rem 0;border-top:1px solid rgba(255,255,255,.07)}.row:first-of-type{border-top:0}.row b{font-weight:600}.row .m{margin-left:auto;color:#a3abc2;font-size:.88rem;text-align:right}'
+        + '.dot{flex:none;width:.7rem;height:.7rem;border-radius:50%}.dot.ok{background:#3ddc84;box-shadow:0 0 10px #3ddc84}.dot.bad{background:#ff4554;box-shadow:0 0 10px #ff4554}'
+        + '.cmd{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .8rem;padding:.4rem 0;border-top:1px solid rgba(255,255,255,.07)}.cmd:first-of-type{border-top:0}code{font:600 .9rem ui-monospace,Menlo,Consolas,monospace;color:#6aa8ff;background:rgba(106,168,255,.1);padding:.1rem .5rem;border-radius:8px}.cmd span{color:#a3abc2;font-size:.9rem}.cmd i{font-style:normal;font-size:.7rem;color:#a3abc2;border:1px solid rgba(255,255,255,.15);border-radius:99px;padding:0 .5rem;margin-left:auto}'
+        + 'p.note{color:#a3abc2;font-size:.85rem;margin-top:.7rem}footer{margin-top:1.6rem;text-align:center;color:#6f7893;font-size:.8rem}a{color:#a3abc2}a:hover{color:#fff}</style></head><body><main>'
+        + '<header>%LOGO%<h1>Switch Hub bot</h1><div class="pill"><span class="dot ' + (all ? 'ok' : 'bad') + '"></span>' + (all ? 'All systems running' : 'Needs attention') + '</div></header>'
+        + '<section class="card"><h2>Status</h2>' + checks.map(row).join('') + '</section>'
+        + '<section class="card"><h2>Commands</h2>' + CMD_LIST.map(cmd).join('') + '<p class="note">Commands are answered by your own open Switch Hub tab, so they only work while Hub is open. Answers never include game names or captions.</p></section>'
+        + '<footer><a href="https://codymkw.github.io/switch-hub/">Switch Hub</a> &middot; <a href="https://github.com/CodyMKW/switch-hub/tree/main/bot">How it works</a><br>An unofficial fan project, not affiliated with Nintendo.</footer></main></body></html>';
+    return new Response(html.split('%LOGO%').join(LOGO_SVG), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 export default {
     async fetch(req, env, ctx) {
         const url = new URL(req.url), h = cors(req);
@@ -214,7 +244,7 @@ export default {
             return new Response('Discord said ' + r.status + ': ' + (await r.text()), { status: r.ok ? 200 : 502 });
         }
 
-        if (req.method === 'GET' && url.pathname === '/') return new Response('Switch Hub bot is running.');
+        if (req.method === 'GET' && url.pathname === '/') return statusPage(env);
         return new Response('not found', { status: 404 });
     }
 };
