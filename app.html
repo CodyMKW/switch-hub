@@ -1672,6 +1672,7 @@
             <div class="input-group">
                 <label class="input-label">Avatar</label>
                 <div class="avatar-picker" id="avatar-picker"></div>
+                <div id="discord-login-box" style="margin-top:0.6rem;"></div>
             </div>
             <div class="input-group">
                 <label class="input-label">Your Switch NSA ID (for your own presence)</label>
@@ -1824,9 +1825,19 @@
         const STARTER_AVATARS = ['mario', 'luigi', 'peach', 'yoshi', 'bowser', 'kirby', 'ganon', 'link', 'inkling', 'donkeykong'];
         const randomStarterAvatar = () => 'img:' + STARTER_AVATARS[Math.floor(Math.random() * STARTER_AVATARS.length)];
         function avatarImageId(av) { return (typeof av === 'string' && av.indexOf('img:') === 0 && Object.prototype.hasOwnProperty.call(AVATAR_IMAGES, av.slice(4))) ? av.slice(4) : null; }
+        // A Discord picture is stored as "discord:<user id>:<avatar hash>" (never a URL). Only that exact shape is ever turned into an address,
+        // and only on Discord's own picture server, so a friend can't make your browser load anything else.
+        function discordAvatarUrl(av, size) {
+            const m = typeof av === 'string' && /^discord:(\d{15,25}):([a-f0-9_]{8,64})$/i.exec(av);
+            return m ? `https://cdn.discordapp.com/avatars/${m[1]}/${m[2]}.png?size=${size || 128}` : null;
+        }
+        const isPictureAvatar = (av) => !!(avatarImageId(av) || discordAvatarUrl(av));
         function avatarHtml(av, fallback) {
             const id = avatarImageId(av);
             if (id) return `<img src="Avatars/${id}.webp" alt="" draggable="false">`;
+            const du = discordAvatarUrl(av);
+            if (du) return `<img src="${du}" alt="" draggable="false" referrerpolicy="no-referrer" loading="lazy">`;
+            if (typeof av === 'string' && av.indexOf('discord:') === 0) return escapeHtml(fallback || '💬');
             if (typeof av === 'string' && av.indexOf('img:') === 0) return escapeHtml(fallback || '💬');
             return escapeHtml(av || fallback || '💬');
         }
@@ -1940,7 +1951,7 @@
                 const p = localStorage.getItem('switch_hub_profile');
                 if (p) myProfile = { ...myProfile, ...JSON.parse(p) };
                 // Emoji avatars were retired: move anyone still on one to a random picture.
-                if (!avatarImageId(myProfile.avatar)) { myProfile.avatar = randomStarterAvatar(); try { localStorage.setItem('switch_hub_profile', JSON.stringify(myProfile)); } catch (e) {} }
+                if (!isPictureAvatar(myProfile.avatar)) { myProfile.avatar = randomStarterAvatar(); try { localStorage.setItem('switch_hub_profile', JSON.stringify(myProfile)); } catch (e) {} }
 
                 const pe = localStorage.getItem('switch_hub_presence_entries');
                 if (pe) presenceEntries = JSON.parse(pe);
@@ -4250,7 +4261,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.57.2';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.58.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -4969,7 +4980,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             let av = null, name = '';
             if (m.mine) { av = myProfile.avatar; name = myProfile.name; }
             else { const f = getActiveFriend(); av = f ? f.avatar : null; name = f ? f.name : ''; }
-            if (avatarImageId(av)) { el.innerHTML = avatarHtml(av); }
+            if (isPictureAvatar(av)) { el.innerHTML = avatarHtml(av); }
             else {
                 el.textContent = (Array.from(String(name).trim())[0] || '?').toUpperCase();
                 el.style.background = 'var(--switch-light)';
@@ -8405,9 +8416,9 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         // Your profile picture, for the share cards. Null when the avatar is not one of the bundled pictures.
         function loadAvatarImage(av) {
-            const id = avatarImageId(av);
-            if (!id) return Promise.resolve(null);
-            return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = `Avatars/${id}.webp`; });
+            const id = avatarImageId(av), du = discordAvatarUrl(av, 256);
+            if (!id && !du) return Promise.resolve(null);
+            return new Promise(res => { const i = new Image(); if (du) i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = id ? `Avatars/${id}.webp` : du; });
         }
         // Round picture with a ring (colour or gradient) at the top right of a card.
         function drawCardAvatar(ctx, img, cx, cy, r, ring) {
@@ -11004,6 +11015,14 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 });
                 picker.appendChild(btn);
             };
+            const du = dcIdentity();
+            if (du && du.avatar) {
+                const dv = 'discord:' + du.id + ':' + du.avatar, dbtn = document.createElement('button');
+                dbtn.className = 'img'; dbtn.title = 'My Discord picture';
+                dbtn.innerHTML = avatarHtml(dv, '💬');
+                addOption(dv, dbtn);
+            }
+            renderDiscordLoginBox();
             Object.keys(AVATAR_IMAGES).forEach(id => {
                 const btn = document.createElement('button');
                 btn.className = 'img'; btn.title = AVATAR_IMAGES[id];
@@ -11215,6 +11234,81 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             presenceModal.classList.add('hidden');
             fetchPresence(nsaId).then(() => renderPresenceList());
         });
+
+        // ============================================================
+        // LOG IN WITH DISCORD (picture + name only)
+        //  * Uses Discord's browser "implicit" login with the lowest permission (identify). Hub reads your name, id and picture once,
+        //    keeps only those three things on this device, and throws the access token away straight away.
+        //  * No server and no token is stored. It uses the same Discord application and the same redirect address as Discord presence.
+        // ============================================================
+        function dcIdentity() {
+            try {
+                const o = JSON.parse(localStorage.getItem('switch_hub_discord_user') || 'null');
+                if (o && /^\d{15,25}$/.test(o.id)) return { id: o.id, name: String(o.name || '').slice(0, 40), avatar: /^[a-f0-9_]{8,64}$/i.test(o.avatar || '') ? o.avatar : null };
+            } catch (e) {}
+            return null;
+        }
+        function dcIdStartLogin() {
+            const state = 'did_' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+            sessionStorage.setItem('hub_dcid_state', state);
+            saveProfile();
+            location.href = 'https://discord.com/oauth2/authorize?' + new URLSearchParams({
+                client_id: DISCORD_APP_ID, response_type: 'token', scope: 'identify', redirect_uri: dcRedirectUri(), state
+            });
+        }
+        function dcIdSignOut() {
+            localStorage.removeItem('switch_hub_discord_user');
+            if (String(myProfile.avatar).indexOf('discord:') === 0) myProfile.avatar = randomStarterAvatar();
+            saveProfile(); renderMyProfileCard(); populateAvatarPicker();
+            if (activeConnection && activeConnection.open) sendToConn(myHelloPayload());
+            showToast('Signed out of Discord. Your Discord picture is no longer used.', 'purple');
+        }
+        function renderDiscordLoginBox() {
+            const box = document.getElementById('discord-login-box'); if (!box) return;
+            box.innerHTML = '';
+            const note = document.createElement('p'); note.style.cssText = 'color:var(--switch-muted);font-size:0.72rem;line-height:1.4;margin-top:0.4rem;';
+            const du = dcIdentity();
+            const mkBtn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tool-btn'; b.style.marginRight = '0.4rem'; b.textContent = label; b.addEventListener('click', fn); box.appendChild(b); return b; };
+            if (du) {
+                const who = document.createElement('div'); who.style.cssText = 'font-size:0.82rem;margin-bottom:0.4rem;'; who.textContent = 'Signed in with Discord as ' + (du.name || 'your account'); box.appendChild(who);
+                if (du.name) mkBtn('Use my Discord name', () => { document.getElementById('setting-name').value = du.name.slice(0, 24); showToast('Name filled in. Close Settings to save.', 'purple'); });
+                mkBtn('Sign out', dcIdSignOut);
+                note.textContent = du.avatar ? 'Your Discord picture is the first picture above. Friends who see it can see your Discord picture. Hub only keeps your name, id and picture on this device, and you can still switch to any Hub avatar.' : 'You have no custom picture on Discord, so there is nothing to use. Set one on Discord and sign in again.';
+            } else if (dcConfigured()) {
+                mkBtn('Log in with Discord', dcIdStartLogin);
+                note.textContent = 'Use your Discord profile picture as your avatar. Hub only asks to see your name and picture, never your messages or servers, and keeps nothing on a server.';
+            } else return;
+            box.appendChild(note);
+        }
+        async function dcIdHandleRedirect() {
+            const frag = new URLSearchParams(location.hash.replace(/^#/, '')), query = new URLSearchParams(location.search);
+            const state = frag.get('state') || query.get('state');
+            if (!state || state.indexOf('did_') !== 0) return;
+            const token = frag.get('access_token'), err = query.get('error') || frag.get('error');
+            const clean = new URL(location.href); ['state', 'error', 'error_description'].forEach(k => clean.searchParams.delete(k));
+            history.replaceState(null, '', clean.pathname + clean.search);
+            const okState = state === sessionStorage.getItem('hub_dcid_state'); sessionStorage.removeItem('hub_dcid_state');
+            openSettingsModal();
+            if (err) { showToast('Discord login was cancelled.', 'purple'); return; }
+            if (!token || !okState) { showToast('Discord login could not be verified. Try again.', 'yellow'); return; }
+            try {
+                const r = await fetch('https://discord.com/api/v10/users/@me', { headers: { Authorization: 'Bearer ' + token } });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const u = await r.json();
+                if (!/^\d{15,25}$/.test(String(u.id))) throw new Error('unexpected reply');
+                const id = { id: String(u.id), name: String(u.global_name || u.username || '').slice(0, 40), avatar: /^[a-f0-9_]{8,64}$/i.test(u.avatar || '') ? u.avatar : null };
+                localStorage.setItem('switch_hub_discord_user', JSON.stringify(id));
+                if (id.avatar) {
+                    myProfile.avatar = 'discord:' + id.id + ':' + id.avatar; saveProfile(); renderMyProfileCard();
+                    if (activeConnection && activeConnection.open) sendToConn(myHelloPayload());
+                    showToast('Logged in with Discord. Your Discord picture is now your avatar.', 'purple', 5000);
+                } else showToast('Logged in, but your Discord account has no custom picture to use.', 'purple', 6000);
+                populateAvatarPicker();
+            } catch (e) {
+                console.warn(e);
+                showToast('Discord login failed: ' + escapeHtml(e.message), 'yellow', 7000);
+            }
+        }
 
         // ============================================================
         // DISCORD PRESENCE (what you're looking at + whose gallery)
@@ -11549,6 +11643,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             });
             dcRenderStatus();
             dcHandleRedirect();
+            dcIdHandleRedirect();
             setInterval(dhSchedule, 3000);      // catches view / gallery / friend changes that don't send presence
             dhSchedule();
         }
