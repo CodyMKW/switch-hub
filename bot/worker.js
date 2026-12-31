@@ -1,0 +1,161 @@
+// Switch Hub bot: a Cloudflare Worker that lets you run /hub commands from Discord (DMs, servers, anywhere)
+// and answers them from your open Switch Hub tab.
+//
+// How it works (no terminal needed, everything is pasted into the Cloudflare dashboard):
+//   Discord  --/hub stats-->  this Worker  --queue (KV)-->  your open Hub tab (asks every few seconds)
+//   Discord  <--answer--------  this Worker  <--answer------  your open Hub tab
+//
+// Setup is in bot/README.md. Settings this Worker needs (Workers > switchhub-bot > Settings):
+//   Variables and Secrets:  DISCORD_PUBLIC_KEY (text), DISCORD_APP_ID (text), BOT_TOKEN (secret), REGISTER_KEY (secret)
+//   Bindings:               KV namespace, variable name HUB_KV
+//
+// What it stores (all in KV, all short-lived except the device link):
+//   pair:<code>  who a pairing code belongs to        (10 minutes)
+//   dev:<token>  device link: token -> Discord user id (until you /hub unlink)
+//   u:<user>     the token for that user               (until you /hub unlink)
+//   seen:<user>  "Hub is open" marker                  (2.5 minutes, refreshed by the open tab)
+//   q:<user>     commands waiting for the tab          (2 minutes)
+//   c:<id>       the Discord reply address of a command (15 minutes)
+// It never stores screenshots, captions, game names or messages. Answers are only passed through to Discord.
+
+const ALLOWED_ORIGINS = ['https://codymkw.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
+const COMMANDS = new Set(['stats', 'friends']);          // answered by the open Hub tab
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no 0/O/1/I
+
+const json = (obj, status, extra) => new Response(JSON.stringify(obj), { status: status || 200, headers: { 'content-type': 'application/json', ...(extra || {}) } });
+const hex = (u8) => Array.from(u8, b => b.toString(16).padStart(2, '0')).join('');
+const unhex = (s) => { const out = new Uint8Array(s.length / 2); for (let i = 0; i < out.length; i++) out[i] = parseInt(s.substr(i * 2, 2), 16); return out; };
+const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+
+function cors(req) {
+    const o = req.headers.get('Origin');
+    return o && ALLOWED_ORIGINS.includes(o) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400', vary: 'Origin' } : {};
+}
+
+async function verifyDiscord(req, body, publicKeyHex) {
+    const sig = req.headers.get('X-Signature-Ed25519'), ts = req.headers.get('X-Signature-Timestamp');
+    if (!sig || !ts || !/^[0-9a-f]{128}$/i.test(sig) || !/^[0-9a-f]{64}$/i.test(publicKeyHex || '')) return false;
+    const data = new TextEncoder().encode(ts + body);
+    for (const alg of [{ name: 'Ed25519' }, { name: 'NODE-ED25519', namedCurve: 'NODE-ED25519' }]) {
+        try {
+            const key = await crypto.subtle.importKey('raw', unhex(publicKeyHex), alg, false, ['verify']);
+            return await crypto.subtle.verify(alg.name, key, unhex(sig), data);
+        } catch (e) { /* try the next name */ }
+    }
+    return false;
+}
+
+const reply = (content, ephemeral) => json({ type: 4, data: { content, flags: ephemeral === false ? 0 : 64, allowed_mentions: { parse: [] } } });
+
+async function handleInteraction(inter, env) {
+    if (inter.type === 1) return json({ type: 1 });                       // Discord's PING
+    if (inter.type !== 2 || !inter.data || inter.data.name !== 'hub') return reply('Unknown command.');
+    const userId = (inter.user || (inter.member && inter.member.user) || {}).id;
+    if (!userId) return reply('I could not tell who you are.');
+    const sub = inter.data.options && inter.data.options[0] && inter.data.options[0].name;
+
+    if (sub === 'link') {
+        let code = ''; const r = rand(6); for (const b of r) code += ALPHABET[b % ALPHABET.length];
+        await env.HUB_KV.put('pair:' + code, userId, { expirationTtl: 600 });
+        return reply('Your Switch Hub code is **' + code + '**.\nIn Switch Hub open **Settings > Discord commands**, type it in and press **Link**. It works for 10 minutes.');
+    }
+    if (sub === 'unlink') {
+        const tok = await env.HUB_KV.get('u:' + userId);
+        if (tok) { await env.HUB_KV.delete('dev:' + tok); await env.HUB_KV.delete('u:' + userId); }
+        await env.HUB_KV.delete('seen:' + userId); await env.HUB_KV.delete('q:' + userId);
+        return reply(tok ? 'Unlinked. Switch Hub can no longer receive commands from this account.' : 'Nothing was linked.');
+    }
+    if (!COMMANDS.has(sub)) return reply('Unknown command.');
+
+    if (!(await env.HUB_KV.get('u:' + userId))) return reply('Switch Hub is not linked to your account yet. Use **/hub link** first.');
+    if (!(await env.HUB_KV.get('seen:' + userId))) return reply('Switch Hub is not open right now. Open it in your browser (with **Discord commands** switched on in Settings), then try again.');
+
+    const id = hex(rand(8));
+    await env.HUB_KV.put('c:' + id, JSON.stringify({ user: userId, token: inter.token }), { expirationTtl: 900 });
+    let q = []; try { q = JSON.parse((await env.HUB_KV.get('q:' + userId)) || '[]'); } catch (e) {}
+    q = q.filter(x => Date.now() - x.t < 60000); q.push({ id, name: sub, t: Date.now() });
+    await env.HUB_KV.put('q:' + userId, JSON.stringify(q.slice(-5)), { expirationTtl: 120 });
+    return json({ type: 5, data: { flags: 64 } });                        // "thinking..." now, the real answer follows from the tab
+}
+
+async function deviceUser(req, env) {
+    const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('Authorization') || '');
+    return m ? await env.HUB_KV.get('dev:' + m[1]) : null;
+}
+
+async function discordApi(env, path, method, body) {
+    return fetch('https://discord.com/api/v10' + path, { method, headers: { 'content-type': 'application/json', Authorization: 'Bot ' + env.BOT_TOKEN }, body: body ? JSON.stringify(body) : undefined });
+}
+
+export default {
+    async fetch(req, env) {
+        const url = new URL(req.url), h = cors(req);
+        if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+
+        // Discord posts every command to the main address.
+        if (req.method === 'POST' && url.pathname === '/') {
+            const body = await req.text();
+            if (!(await verifyDiscord(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('bad signature', { status: 401 });
+            let inter; try { inter = JSON.parse(body); } catch (e) { return new Response('bad json', { status: 400 }); }
+            return handleInteraction(inter, env);
+        }
+
+        // Hub trades the code from /hub link for a device token.
+        if (req.method === 'POST' && url.pathname === '/pair') {
+            let b = {}; try { b = await req.json(); } catch (e) {}
+            const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const user = code.length === 6 ? await env.HUB_KV.get('pair:' + code) : null;
+            if (!user) return json({ error: 'That code is wrong or has expired.' }, 400, h);
+            await env.HUB_KV.delete('pair:' + code);
+            const old = await env.HUB_KV.get('u:' + user); if (old) await env.HUB_KV.delete('dev:' + old);
+            const token = hex(rand(32));
+            await env.HUB_KV.put('dev:' + token, user); await env.HUB_KV.put('u:' + user, token);
+            await env.HUB_KV.put('seen:' + user, '1', { expirationTtl: 150 });
+            return json({ token }, 200, h);
+        }
+
+        // The open Hub tab asks "anything for me?". hb=1 also says "I'm open".
+        if (req.method === 'GET' && url.pathname === '/poll') {
+            const user = await deviceUser(req, env);
+            if (!user) return json({ error: 'unlinked' }, 401, h);
+            if (url.searchParams.get('hb') === '1') await env.HUB_KV.put('seen:' + user, '1', { expirationTtl: 150 });
+            const raw = await env.HUB_KV.get('q:' + user);
+            if (!raw) return json({ cmds: [] }, 200, h);
+            await env.HUB_KV.delete('q:' + user);
+            let q = []; try { q = JSON.parse(raw); } catch (e) {}
+            return json({ cmds: q.filter(x => Date.now() - x.t < 60000).map(x => ({ id: x.id, name: x.name })) }, 200, h);
+        }
+
+        // The tab hands back the answer, which goes to Discord as the reply.
+        if (req.method === 'POST' && url.pathname === '/reply') {
+            const user = await deviceUser(req, env);
+            if (!user) return json({ error: 'unlinked' }, 401, h);
+            let b = {}; try { b = await req.json(); } catch (e) {}
+            const rec = /^[0-9a-f]{16}$/.test(String(b.id)) ? await env.HUB_KV.get('c:' + b.id) : null;
+            let c = null; try { c = rec && JSON.parse(rec); } catch (e) {}
+            if (!c || c.user !== user) return json({ error: 'unknown command' }, 404, h);
+            await env.HUB_KV.delete('c:' + b.id);
+            const content = String(b.content || '').slice(0, 1900) || 'Done.';
+            const r = await fetch('https://discord.com/api/v10/webhooks/' + env.DISCORD_APP_ID + '/' + c.token + '/messages/@original', {
+                method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } })
+            });
+            return json({ ok: r.ok }, 200, h);
+        }
+
+        // Open this once in a browser to add the /hub command to your Discord app:
+        //   https://switchhub-bot.codymkw.workers.dev/register?key=YOUR_REGISTER_KEY
+        if (req.method === 'GET' && url.pathname === '/register') {
+            if (!env.REGISTER_KEY || url.searchParams.get('key') !== env.REGISTER_KEY) return new Response('wrong key', { status: 403 });
+            const sub = (name, description) => ({ type: 1, name, description });
+            const r = await discordApi(env, '/applications/' + env.DISCORD_APP_ID + '/commands', 'POST', {
+                name: 'hub', type: 1, description: 'Switch Hub commands',
+                integration_types: [0, 1], contexts: [0, 1, 2],            // servers and your account, usable in servers, bot DMs and private chats
+                options: [sub('link', 'Link your Discord account to Switch Hub'), sub('stats', 'Capture counts from your open Switch Hub'), sub('friends', 'Which Switch Hub friends are online'), sub('unlink', 'Unlink Switch Hub from your Discord account')]
+            });
+            return new Response('Discord said ' + r.status + ': ' + (await r.text()), { status: r.ok ? 200 : 502 });
+        }
+
+        if (req.method === 'GET' && url.pathname === '/') return new Response('Switch Hub bot is running.');
+        return new Response('not found', { status: 404 });
+    }
+};

@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.59.0] - 2026-12-31
+
+### Added
+- **Discord commands.** Add Switch Hub to your Discord account and use `/hub stats` (capture, game, favourite and friend counts) and `/hub friends` (who is online on Switch) from DMs or any server. Link once with `/hub link` in Discord and the code in Settings > Discord commands. A small Cloudflare Worker (`bot/worker.js`) passes the command to your open Hub tab and sends its answer back, so it only answers while Hub is open. Answers are counts and friend names only, never game names, captions or messages.
+
 ## [1.58.0] - 2026-12-30
 
 ### Added
