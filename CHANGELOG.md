@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.58.0] - 2026-12-30
+
+### Added
+- **Log in with Discord.** In Settings, under Avatar, there is a new "Log in with Discord" button. Sign in and your Discord profile picture becomes your Hub avatar (it shows up first in the avatar list, and you can still pick any Hub avatar whenever you like). There is also a "Use my Discord name" button and a "Sign out" button. Hub only asks Discord for your name and picture (never your messages or servers), keeps just your name, id and picture on this device, throws the login away straight away, and uses no server. Friends see your Discord picture in chat, the friends list and profile cards.
+
 ## [1.57.2] - 2026-12-26
 
 ### Added
