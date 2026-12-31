@@ -11328,14 +11328,14 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         const botToken = () => { const t = localStorage.getItem(BOT_KEY); return /^[0-9a-f]{64}$/.test(t || '') ? t : null; };
         function botAnswer(name) {
             if (name === 'stats') {
-                const fmt = n => n.toLocaleString();
+                const fmt = n => n.toLocaleString(), pl = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
                 const imgs = allMediaFiles.filter(m => m.type === 'image').length, vids = allMediaFiles.filter(m => m.type === 'video').length;
                 const lines = ['**Switch Hub**'];
                 if (allMediaFiles.length) {
                     const games = new Set(allMediaFiles.map(m => gameKey(m.hash)).filter(isRealGameName)).size;
-                    lines.push('📷 ' + fmt(imgs) + ' photos, 🎬 ' + fmt(vids) + ' videos', '🎮 ' + fmt(games) + ' games', '⭐ ' + fmt(Object.keys(favorites).filter(k => favorites[k]).length) + ' favourites');
+                    lines.push('📷 ' + pl(imgs, 'photo') + ', 🎬 ' + pl(vids, 'video'), '🎮 ' + pl(games, 'game'), '⭐ ' + pl(Object.keys(favorites).filter(k => favorites[k]).length, 'favourite'));
                 } else lines.push('No SD card is loaded in Hub right now.');
-                lines.push('👥 ' + fmt(friends.length) + ' friends');
+                lines.push('👥 ' + pl(friends.length, 'friend'));
                 return lines.join('\n');
             }
             if (name === 'friends') {
