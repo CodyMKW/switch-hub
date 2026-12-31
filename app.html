@@ -4266,7 +4266,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.59.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.60.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -11328,20 +11328,44 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         const botToken = () => { const t = localStorage.getItem(BOT_KEY); return /^[0-9a-f]{64}$/.test(t || '') ? t : null; };
         function botAnswer(name) {
             if (name === 'stats') {
-                const fmt = n => n.toLocaleString();
+                const fmt = n => n.toLocaleString(), pl = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
                 const imgs = allMediaFiles.filter(m => m.type === 'image').length, vids = allMediaFiles.filter(m => m.type === 'video').length;
                 const lines = ['**Switch Hub**'];
                 if (allMediaFiles.length) {
                     const games = new Set(allMediaFiles.map(m => gameKey(m.hash)).filter(isRealGameName)).size;
-                    lines.push('📷 ' + fmt(imgs) + ' photos, 🎬 ' + fmt(vids) + ' videos', '🎮 ' + fmt(games) + ' games', '⭐ ' + fmt(Object.keys(favorites).filter(k => favorites[k]).length) + ' favourites');
+                    lines.push('📷 ' + pl(imgs, 'photo') + ', 🎬 ' + pl(vids, 'video'), '🎮 ' + pl(games, 'game'), '⭐ ' + pl(Object.keys(favorites).filter(k => favorites[k]).length, 'favourite'));
                 } else lines.push('No SD card is loaded in Hub right now.');
-                lines.push('👥 ' + fmt(friends.length) + ' friends');
+                lines.push('👥 ' + pl(friends.length, 'friend'));
                 return lines.join('\n');
             }
             if (name === 'friends') {
                 if (!friends.length) return 'You have no friends added in Switch Hub yet.';
                 const on = friends.filter(f => f.presenceNsaId && presenceSummary(f.presenceNsaId).online).map(f => f.name);
                 return on.length ? '🟢 **Online on Switch:** ' + on.join(', ') + '\n' + (friends.length - on.length) + ' offline or not tracked.' : 'Nobody is online on Switch right now (' + friends.length + ' friends).';
+            }
+            const dated = () => allMediaFiles.map(m => ({ m, d: /^\d{4}-\d{2}-\d{2}$/.test(m.dateStr || '') ? m.dateStr : null })).filter(x => x.d);
+            const nice = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            if (name === 'ping') return '🟢 Switch Hub v' + HUB_VERSION + ' is open.';
+            if (!allMediaFiles.length && (name === 'latest' || name === 'today' || name === 'year')) return 'No SD card is loaded in Hub right now.';
+            if (name === 'latest') {
+                const a = dated().sort((x, y) => mediaSortTime(y.m) - mediaSortTime(x.m) || (x.d < y.d ? 1 : -1))[0];
+                if (!a) return 'None of your captures have a date Hub can read.';
+                const day = dated().filter(x => x.d === a.d);
+                return '🕒 Your newest capture is from **' + nice(a.d) + '** (' + (a.m.type === 'video' ? 'a video' : 'a photo') + '). That day has ' + day.length + ' capture' + (day.length === 1 ? '' : 's') + '.';
+            }
+            if (name === 'today') {
+                const now = new Date(), md = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), by = {};
+                dated().forEach(x => { if (x.d.slice(5) === md && +x.d.slice(0, 4) < now.getFullYear()) by[x.d.slice(0, 4)] = (by[x.d.slice(0, 4)] || 0) + 1; });
+                const yrs = Object.keys(by).sort().reverse();
+                return yrs.length ? '📅 **On this day:** ' + yrs.map(y => y + ': ' + by[y]).join(', ') : '📅 No captures from this day in past years.';
+            }
+            if (name === 'year') {
+                const yr = String(new Date().getFullYear()), mine = dated().filter(x => x.d.slice(0, 4) === yr);
+                if (!mine.length) return 'No captures from ' + yr + ' yet.';
+                const days = new Set(mine.map(x => x.d)).size, vids = mine.filter(x => x.m.type === 'video').length, mon = {};
+                mine.forEach(x => { mon[x.d.slice(5, 7)] = (mon[x.d.slice(5, 7)] || 0) + 1; });
+                const top = Object.keys(mon).sort((a, b) => mon[b] - mon[a])[0];
+                return '🗓️ **' + yr + ':** ' + (mine.length - vids).toLocaleString() + ' photos, ' + vids.toLocaleString() + ' videos on ' + days + ' different days. Busiest month: ' + new Date(2000, +top - 1, 1).toLocaleString('en-US', { month: 'long' }) + ' (' + mon[top] + ').';
             }
             return 'Hub does not know that command yet.';
         }
@@ -11374,7 +11398,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             box.innerHTML = '';
             const note = document.createElement('p'); note.style.cssText = 'color:var(--switch-muted);font-size:0.72rem;line-height:1.4;margin-top:0.4rem;';
             if (botToken()) {
-                const st = document.createElement('div'); st.style.cssText = 'font-size:0.82rem;margin-bottom:0.4rem;'; st.textContent = '✅ Linked. /hub stats and /hub friends work while Hub is open.'; box.appendChild(st);
+                const st = document.createElement('div'); st.style.cssText = 'font-size:0.82rem;margin-bottom:0.4rem;'; st.textContent = '✅ Linked. Discord commands work while Hub is open.'; box.appendChild(st);
                 const b = document.createElement('button'); b.type = 'button'; b.className = 'tool-btn'; b.textContent = 'Stop answering'; b.addEventListener('click', () => { localStorage.removeItem(BOT_KEY); botStop(); botRender(); showToast('Hub stopped answering Discord commands. Use /hub unlink in Discord to remove the link completely.', 'purple', 6000); }); box.appendChild(b);
                 note.textContent = 'Commands only get answers (counts and friend names, never game names or captions) while this tab is open. Use /hub unlink in Discord to remove the link completely.';
             } else {

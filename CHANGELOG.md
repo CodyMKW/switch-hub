@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.60.0] - 2026-12-31
+
+### Added
+- **More Discord commands:** `/hub latest` (your newest capture's date), `/hub today` (captures from this day in past years), `/hub year` (this year's photos, videos, active days and busiest month) and `/hub ping` (is Hub open, and which version). `/hub stats` and `/hub friends` are now visible to everyone in the chat, while `/hub link` and `/hub unlink` stay private. Still counts, dates and friend names only, never game names or captions.
+
 ## [1.59.0] - 2026-12-31
 
 ### Added

@@ -10,7 +10,7 @@ Discord <--answer------ Worker <--answer----------- your open Hub tab
 - **Only works while Switch Hub is open** (in a browser tab, with Discord commands linked in Settings). Otherwise the bot says Hub isn't open.
 - Answers are counts and friend names only. Never game names, captions or messages.
 - The Worker stores a few short-lived keys (a pairing code, a device token and "Hub is open"). No screenshots or messages. See the comment at the top of `worker.js`.
-- Commands: `/hub link`, `/hub stats`, `/hub friends`, `/hub unlink`.
+- Commands: `/hub link`, `/hub unlink` (private to you), and `/hub stats`, `/hub friends`, `/hub latest`, `/hub today`, `/hub year`, `/hub ping` (everyone in the chat sees the answer).
 - It can take a few seconds to answer (Hub asks every 4 seconds, and Cloudflare KV can take a moment to spread). If the tab is in the background, browsers slow it down, so it can take up to a minute.
 
 ## Setup with the terminal (Wrangler)
