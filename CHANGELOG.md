@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.63.0] - 2026-12-31
+
+### Added
+- Some Discord commands now take optional extras: `/hub year year:2018` shows any year (not only this one), `/hub today month:3 day:4` shows any date, and `/hub random type:video` or `/hub latest type:video` pick only videos (you get a frame) or only photos. Leave them out and the commands work exactly as before.
+
 ## [1.62.0] - 2026-12-31
 
 ### Added

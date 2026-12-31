@@ -51,3 +51,11 @@ npx wrangler deploy
 3. In Discord: `/hub link`, then type the code into Switch Hub > Settings > Discord commands > **Link**. Try `/hub stats`.
 
 `/hub unlink` removes the link completely. Switch Hub's **Stop answering** button only stops this browser from answering.
+
+## Optional extras
+
+- `/hub year year:2018` shows that year (default: this year)
+- `/hub today month:3 day:4` shows that date across all years (default: today, past years only)
+- `/hub random type:video` and `/hub latest type:video` (or `photo`) limit it to one kind
+
+After updating the Worker, open the `/register?key=...` link again so Discord learns the new options.
