@@ -17,7 +17,8 @@
 //   q:<user>     commands waiting for the tab          (2 minutes)
 //   c:<id>       the Discord reply address of a command (15 minutes)
 // It never stores screenshots, captions, game names or messages. Answers are only passed through to Discord.
-// The one exception to "nothing is uploaded" is /hub random: the screenshot you asked for is sent through this Worker to Discord (not stored).
+// The one exception to "nothing is uploaded": commands that show a screenshot (random, latest, today, year, stats) send that one picture
+// through this Worker to Discord (never stored).
 
 const DEFAULT_APP_ID = '1565522897882316900';             // the Switch Hub Discord application (used if DISCORD_APP_ID is not set)
 const appId = (env) => String(env.DISCORD_APP_ID || DEFAULT_APP_ID);
@@ -59,6 +60,7 @@ function cleanEmbed(e) {
     if (Array.isArray(e.fields)) out.fields = e.fields.slice(0, 10).map(f => ({ name: t(f && f.name, 64) || '\u200b', value: t(f && f.value, 300) || '\u200b', inline: !!(f && f.inline) }));
     if (e.footer && e.footer.text) out.footer = { text: t(e.footer.text, 100) };
     if (e.image === 'attachment') out.image = { url: 'attachment://switch-hub.jpg' };
+    else if (e.thumbnail === 'attachment') out.thumbnail = { url: 'attachment://switch-hub.jpg' };
     return Object.keys(out).length ? out : null;
 }
 async function editOriginal(env, token, payload, file) {
@@ -127,7 +129,7 @@ async function discordApi(env, path, method, body) {
 
 // The page shown at the Worker's main address: a small status page in Switch Hub's style.
 const LOGO_SVG = '<svg viewBox="0 0 100 100" width="64" height="64" aria-hidden="true"><rect x="8" y="18" width="36" height="64" rx="15" fill="none" stroke="#00c3e3" stroke-width="7"/><rect x="56" y="18" width="36" height="64" rx="15" fill="none" stroke="#ff4554" stroke-width="7"/><circle cx="26" cy="36" r="6" fill="#00c3e3"/><circle cx="74" cy="64" r="6" fill="#ff4554"/></svg>';
-const CMD_LIST = [['/hub link', 'Link your Discord account to Switch Hub', true], ['/hub unlink', 'Remove the link again', true], ['/hub stats', 'Photo, video, game, favourite and friend counts'], ['/hub friends', 'Which friends are online on Switch'], ['/hub latest', 'Your newest capture'], ['/hub today', 'Captures from this day in past years'], ['/hub year', 'Your captures this year'], ['/hub random', 'A random screenshot (the one command that uploads)'], ['/hub ping', 'Is Switch Hub open?']];
+const CMD_LIST = [['/hub link', 'Link your Discord account to Switch Hub', true], ['/hub unlink', 'Remove the link again', true], ['/hub stats', 'Photo, video, game, favourite and friend counts, with a sample screenshot'], ['/hub friends', 'Which friends are online on Switch'], ['/hub latest', 'Your newest capture, with its picture'], ['/hub today', 'Captures from this day in past years, with one of them'], ['/hub year', 'Your captures this year, with a screenshot from your busiest month'], ['/hub random', 'A random screenshot'], ['/hub ping', 'Is Switch Hub open?']];
 async function statusPage(env) {
     let kvOk = false; try { await env.HUB_KV.get('status-check'); kvOk = true; } catch (e) {}
     const checks = [['Worker', true, 'Online and answering'], ['Storage', kvOk, kvOk ? 'Connected' : 'Not connected'], ['Discord connection', /^[0-9a-f]{64}$/i.test(env.DISCORD_PUBLIC_KEY || ''), /^[0-9a-f]{64}$/i.test(env.DISCORD_PUBLIC_KEY || '') ? 'Ready to receive commands' : 'Public key missing'], ['Command registration', !!(env.BOT_TOKEN && env.REGISTER_KEY), env.BOT_TOKEN && env.REGISTER_KEY ? 'Available' : 'Not set up']];
@@ -149,7 +151,7 @@ async function statusPage(env) {
         + 'p.note{color:#a3abc2;font-size:.85rem;margin-top:.7rem}footer{margin-top:1.6rem;text-align:center;color:#6f7893;font-size:.8rem}a{color:#a3abc2}a:hover{color:#fff}</style></head><body><main>'
         + '<header>%LOGO%<h1>Switch Hub bot</h1><div class="pill"><span class="dot ' + (all ? 'ok' : 'bad') + '"></span>' + (all ? 'All systems running' : 'Needs attention') + '</div></header>'
         + '<section class="card"><h2>Status</h2>' + checks.map(row).join('') + '</section>'
-        + '<section class="card"><h2>Commands</h2>' + CMD_LIST.map(cmd).join('') + '<p class="note">Commands are answered by your own open Switch Hub tab, so they only work while Hub is open. Answers never include game names or captions.</p></section>'
+        + '<section class="card"><h2>Commands</h2>' + CMD_LIST.map(cmd).join('') + '<p class="note">Commands are answered by your own open Switch Hub tab, so they only work while Hub is open. Answers never include game names or captions. Commands with a screenshot send that one picture through this Worker to Discord and never store it.</p></section>'
         + '<footer><a href="https://codymkw.github.io/switch-hub/">Switch Hub</a> &middot; <a href="https://github.com/CodyMKW/switch-hub/tree/main/bot">How it works</a><br>An unofficial fan project, not affiliated with Nintendo.</footer></main></body></html>';
     return new Response(html.split('%LOGO%').join(LOGO_SVG), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
@@ -211,7 +213,7 @@ export default {
             if (!c || c.user !== user) return json({ error: 'unknown command' }, 404, h);
             await env.HUB_KV.delete('c:' + b.id);
             const embed = cleanEmbed(b.embed);
-            if (embed && embed.image && !file) delete embed.image;
+            if (embed && !file) { delete embed.image; delete embed.thumbnail; }
             const payload = { allowed_mentions: { parse: [] } };
             const content = String(b.content || '').slice(0, 1900);
             if (content) payload.content = content;

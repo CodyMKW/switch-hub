@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.62.0] - 2026-12-31
+
+### Added
+- Discord command answers now come with pictures. `/hub latest` shows your newest capture (a frame, if it is a video), `/hub today` shows one of your captures from this day in a past year, `/hub year` shows one from your busiest month, and `/hub stats` has a small sample screenshot. `/hub random` keeps working as before. Games you marked as spoilers are never shown. Each picture is shrunk to a normal-sized JPEG and goes through the bot's Worker to Discord without being stored. Whole videos are not sent (Discord's size limit is too small for Switch clips), only a frame.
+
 ## [1.61.1] - 2026-12-31
 
 ### Added
