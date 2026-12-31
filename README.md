@@ -121,6 +121,7 @@ First time here? A short tour walks you through the sidebar. You can replay it a
 - **Discord activity.** Optionally show what you're up to in Hub on your Discord profile: browsing (with your gallery view and capture count), chatting, playing a game together, taking the tour, watching a Year in Review. It never shows game names, captions or messages. It's off until you connect Discord in Settings.
 - **Two layouts.** Classic, or the optional Dock layout with a friends rail, a Switch 2 style icon column, arrow-key navigation and a mobile-friendly bottom bar (Settings → Layout). In Dock, right-click (or press and hold) a friend in the rail to remove them.
 - **Picture avatars.** Pick a character picture as your avatar (Settings → Avatar); friends see it too. The pictures live in the `Avatars/` folder, so adding more is just dropping in a 256×256 WebP and listing it in `AVATAR_IMAGES`.
+- **Log in with Discord (optional).** In Settings → Avatar, **Log in with Discord** lets you use your Discord profile picture as your avatar (and fill in your Discord name). It asks Discord only for your name and picture (the `identify` permission), keeps just your name, ID and picture on your own device, uses no server and throws the login away straight away. You can switch back to any Hub avatar or sign out whenever you like, and friends see your Discord picture only while you have it selected.
 - **Notifications and sound** for new messages, if you want them.
 
 ## Privacy and how it works
