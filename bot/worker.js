@@ -6,7 +6,7 @@
 //   Discord  <--answer--------  this Worker  <--answer------  your open Hub tab
 //
 // Setup is in bot/README.md. Settings this Worker needs (Workers > switchhub-bot > Settings):
-//   Variables and Secrets:  DISCORD_PUBLIC_KEY (text), DISCORD_APP_ID (text), BOT_TOKEN (secret), REGISTER_KEY (secret)
+//   Variables and Secrets:  DISCORD_PUBLIC_KEY, BOT_TOKEN (secret), REGISTER_KEY (secret); DISCORD_APP_ID is optional (defaults to Switch Hub's app)
 //   Bindings:               KV namespace, variable name HUB_KV
 //
 // What it stores (all in KV, all short-lived except the device link):
@@ -18,6 +18,8 @@
 //   c:<id>       the Discord reply address of a command (15 minutes)
 // It never stores screenshots, captions, game names or messages. Answers are only passed through to Discord.
 
+const DEFAULT_APP_ID = '1565522897882316900';             // the Switch Hub Discord application (used if DISCORD_APP_ID is not set)
+const appId = (env) => String(env.DISCORD_APP_ID || DEFAULT_APP_ID);
 const ALLOWED_ORIGINS = ['https://codymkw.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
 const COMMANDS = new Set(['stats', 'friends']);          // answered by the open Hub tab
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no 0/O/1/I
@@ -138,7 +140,7 @@ export default {
             if (!c || c.user !== user) return json({ error: 'unknown command' }, 404, h);
             await env.HUB_KV.delete('c:' + b.id);
             const content = String(b.content || '').slice(0, 1900) || 'Done.';
-            const r = await fetch('https://discord.com/api/v10/webhooks/' + env.DISCORD_APP_ID + '/' + c.token + '/messages/@original', {
+            const r = await fetch('https://discord.com/api/v10/webhooks/' + appId(env) + '/' + c.token + '/messages/@original', {
                 method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } })
             });
             return json({ ok: r.ok }, 200, h);
@@ -149,7 +151,7 @@ export default {
         if (req.method === 'GET' && url.pathname === '/register') {
             if (!env.REGISTER_KEY || url.searchParams.get('key') !== env.REGISTER_KEY) return new Response('wrong key', { status: 403 });
             const sub = (name, description) => ({ type: 1, name, description });
-            const r = await discordApi(env, '/applications/' + env.DISCORD_APP_ID + '/commands', 'POST', {
+            const r = await discordApi(env, '/applications/' + appId(env) + '/commands', 'POST', {
                 name: 'hub', type: 1, description: 'Switch Hub commands',
                 integration_types: [0, 1], contexts: [0, 1, 2],            // servers and your account, usable in servers, bot DMs and private chats
                 options: [sub('link', 'Link your Discord account to Switch Hub'), sub('stats', 'Capture counts from your open Switch Hub'), sub('friends', 'Which Switch Hub friends are online'), sub('unlink', 'Unlink Switch Hub from your Discord account')]
