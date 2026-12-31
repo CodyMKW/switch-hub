@@ -6,7 +6,7 @@
 
 <p align="center">
   Browse your Nintendo Switch screenshots and clips, then share them with friends.<br>
-  Gallery, chat and games, straight between browsers. No uploads, no accounts.
+  Gallery, chat and games, straight between browsers. No uploads by default, no accounts.
 </p>
 
 <p align="center">
@@ -64,7 +64,7 @@ Hub opens in the **Dock** layout, a dark layout inspired by the Nintendo Switch 
 
 Switch Hub is a single web page for people who take a lot of screenshots on their Switch and want to show them off. Point it at your SD card, and you get a fast, searchable gallery of everything you've captured. Connect to a friend and the two of you can browse each other's galleries, chat, watch slideshows together, or play a few quick games, all with your browsers talking directly to each other.
 
-It started life as two separate little tools (a gallery and a chat app) and got merged into one because that just made more sense. Nothing is uploaded to a server, there's nothing to sign up for, and your captures stay on your computer unless you choose to send them.
+It started life as two separate little tools (a gallery and a chat app) and got merged into one because that just made more sense. Nothing is uploaded to a server by default, there's nothing to sign up for, and your captures stay on your computer unless you choose to send them.
 
 ## Try it
 
@@ -127,7 +127,7 @@ First time here? A short tour walks you through the sidebar. You can replay it a
 ## Privacy and how it works
 
 - **Peer to peer.** Hub uses [PeerJS](https://peerjs.com/) (WebRTC) to connect browsers directly. PeerJS's signaling server only helps two browsers find each other. Your files and messages travel straight between you and your friend.
-- **Everything stays in your browser.** Friends, chats, captions, albums and settings are saved in your browser's local storage. Your captures are read from your folder and never uploaded. File attachments in chat aren't kept after a refresh (the message stays, the file expires).
+- **Everything stays in your browser.** Friends, chats, captions, albums and settings are saved in your browser's local storage. Your captures are read from your folder and never uploaded, with one optional exception: if you add the Discord bot and run a picture command (`/hub random`, `latest`, `today`, `year` or `stats`), that one screenshot is shrunk and sent through the bot's Worker to Discord (not stored, spoiler games never sent). File attachments in chat aren't kept after a refresh (the message stays, the file expires).
 - **Your invite link is a key.** Anyone who has it can connect to you. If an old link gets around, reset your ID in Settings.
 - **Third-party presence.** The optional "what's my friend playing" status comes from [nxapi's presence API](https://github.com/samuelthomas2774/nxapi) using the NSA ID you add. Hub only shows it, and nothing else depends on it.
 
