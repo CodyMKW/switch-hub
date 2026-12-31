@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.61.1] - 2026-12-31
+
+### Added
+- Settings > Discord commands now has an **Add Switch Hub to your Discord account** button that opens Discord's install page, with the steps numbered (add it, then run /hub link and enter the code).
+
 ## [1.61.0] - 2026-12-31
 
 ### Added
