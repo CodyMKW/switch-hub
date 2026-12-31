@@ -97,7 +97,9 @@ export default {
             const body = await req.text();
             if (!(await verifyDiscord(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('bad signature', { status: 401 });
             let inter; try { inter = JSON.parse(body); } catch (e) { return new Response('bad json', { status: 400 }); }
-            return handleInteraction(inter, env);
+            if (inter.type === 2 && !(env.HUB_KV && env.HUB_KV.get)) return reply('Setup problem: the Worker has no KV storage. In Cloudflare open the Worker > Settings > Bindings, add a KV namespace with the variable name HUB_KV, then try again.');
+            try { return await handleInteraction(inter, env); }
+            catch (e) { return reply('The Worker hit an error: ' + String(e && e.message || e).slice(0, 300)); }
         }
 
         // Hub trades the code from /hub link for a device token.
