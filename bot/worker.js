@@ -83,6 +83,19 @@ async function timeoutIfUnanswered(env, token) {
     await editOriginal(env, token, { content: '⚠️ Switch Hub did not answer in time. Is it still open in your browser?', allowed_mentions: { parse: [] } });
 }
 
+// The optional extras a command may carry (like year:2018). Only these known names and ranges ever reach Hub.
+function cleanOpts(list) {
+    const o = {};
+    for (const x of Array.isArray(list) ? list : []) {
+        if (!x || typeof x.name !== 'string') continue; const v = x.value;
+        if (x.name === 'year' && Number.isInteger(v) && v >= 1990 && v <= 2100) o.year = v;
+        else if (x.name === 'month' && Number.isInteger(v) && v >= 1 && v <= 12) o.month = v;
+        else if (x.name === 'day' && Number.isInteger(v) && v >= 1 && v <= 31) o.day = v;
+        else if (x.name === 'type' && (v === 'photo' || v === 'video')) o.type = v;
+    }
+    return o;
+}
+
 const reply = (content, ephemeral) => json({ type: 4, data: { content, flags: ephemeral === false ? 0 : 64, allowed_mentions: { parse: [] } } });
 
 async function handleInteraction(inter, env, ctx) {
@@ -111,7 +124,7 @@ async function handleInteraction(inter, env, ctx) {
     const id = hex(rand(8));
     await env.HUB_KV.put('c:' + id, JSON.stringify({ user: userId, token: inter.token }), { expirationTtl: 900 });
     let q = []; try { q = JSON.parse((await env.HUB_KV.get('q:' + userId)) || '[]'); } catch (e) {}
-    q = q.filter(x => Date.now() - x.t < 60000); q.push({ id, name: sub, t: Date.now() });
+    q = q.filter(x => Date.now() - x.t < 60000); q.push({ id, name: sub, t: Date.now(), opts: cleanOpts(inter.data.options[0].options) });
     await env.HUB_KV.put('q:' + userId, JSON.stringify(q.slice(-5)), { expirationTtl: 120 });
     ctx.waitUntil(timeoutIfUnanswered(env, inter.token));
     return json({ type: 5 });                                             // "thinking..." now (everyone in the chat can see the answer), the real answer follows from the tab
@@ -129,7 +142,7 @@ async function discordApi(env, path, method, body) {
 
 // The page shown at the Worker's main address: a small status page in Switch Hub's style.
 const LOGO_SVG = '<svg viewBox="0 0 100 100" width="64" height="64" aria-hidden="true"><rect x="8" y="18" width="36" height="64" rx="15" fill="none" stroke="#00c3e3" stroke-width="7"/><rect x="56" y="18" width="36" height="64" rx="15" fill="none" stroke="#ff4554" stroke-width="7"/><circle cx="26" cy="36" r="6" fill="#00c3e3"/><circle cx="74" cy="64" r="6" fill="#ff4554"/></svg>';
-const CMD_LIST = [['/hub link', 'Link your Discord account to Switch Hub', true], ['/hub unlink', 'Remove the link again', true], ['/hub stats', 'Photo, video, game, favourite and friend counts, with a sample screenshot'], ['/hub friends', 'Which friends are online on Switch'], ['/hub latest', 'Your newest capture, with its picture'], ['/hub today', 'Captures from this day in past years, with one of them'], ['/hub year', 'Your captures this year, with a screenshot from your busiest month'], ['/hub random', 'A random screenshot'], ['/hub ping', 'Is Switch Hub open?']];
+const CMD_LIST = [['/hub link', 'Link your Discord account to Switch Hub', true], ['/hub unlink', 'Remove the link again', true], ['/hub stats', 'Photo, video, game, favourite and friend counts, with a sample screenshot'], ['/hub friends', 'Which friends are online on Switch'], ['/hub latest', 'Your newest capture, with its picture (optional: photo or video)'], ['/hub today', 'Captures from this day in past years (optional: pick a month and day)'], ['/hub year', 'Your captures in a year, like 2018 (default: this year)'], ['/hub random', 'A random screenshot (optional: photo or video)'], ['/hub ping', 'Is Switch Hub open?']];
 async function statusPage(env) {
     let kvOk = false; try { await env.HUB_KV.get('status-check'); kvOk = true; } catch (e) {}
     const checks = [['Worker', true, 'Online and answering'], ['Storage', kvOk, kvOk ? 'Connected' : 'Not connected'], ['Discord connection', /^[0-9a-f]{64}$/i.test(env.DISCORD_PUBLIC_KEY || ''), /^[0-9a-f]{64}$/i.test(env.DISCORD_PUBLIC_KEY || '') ? 'Ready to receive commands' : 'Public key missing'], ['Command registration', !!(env.BOT_TOKEN && env.REGISTER_KEY), env.BOT_TOKEN && env.REGISTER_KEY ? 'Available' : 'Not set up']];
@@ -194,7 +207,7 @@ export default {
             if (!raw) return json({ cmds: [] }, 200, h);
             await env.HUB_KV.delete('q:' + user);
             let q = []; try { q = JSON.parse(raw); } catch (e) {}
-            return json({ cmds: q.filter(x => Date.now() - x.t < 60000).map(x => ({ id: x.id, name: x.name })) }, 200, h);
+            return json({ cmds: q.filter(x => Date.now() - x.t < 60000).map(x => ({ id: x.id, name: x.name, opts: x.opts || {} })) }, 200, h);
         }
 
         // The tab hands back the answer (text, an embed, and for /hub random a picture), which goes to Discord as the reply.
@@ -237,11 +250,23 @@ export default {
         //   https://switchhub-bot.codymkw.workers.dev/register?key=YOUR_REGISTER_KEY
         if (req.method === 'GET' && url.pathname === '/register') {
             if (!env.REGISTER_KEY || url.searchParams.get('key') !== env.REGISTER_KEY) return new Response('wrong key', { status: 403 });
-            const sub = (name, description) => ({ type: 1, name, description });
+            const sub = (name, description, options) => ({ type: 1, name, description, ...(options ? { options } : {}) });
+            const int = (name, description, min, max) => ({ type: 4, name, description, required: false, min_value: min, max_value: max });
+            const kind = { type: 3, name: 'type', description: 'Photos or videos (a video shows one frame)', required: false, choices: [{ name: 'Photos', value: 'photo' }, { name: 'Videos', value: 'video' }] };
             const r = await discordApi(env, '/applications/' + appId(env) + '/commands', 'POST', {
                 name: 'hub', type: 1, description: 'Switch Hub commands',
                 integration_types: [0, 1], contexts: [0, 1, 2],            // servers and your account, usable in servers, bot DMs and private chats
-                options: [sub('random', 'A random screenshot from your open Switch Hub'), sub('link', 'Link your Discord account to Switch Hub'), sub('stats', 'Capture counts from your open Switch Hub'), sub('friends', 'Which Switch Hub friends are online'), sub('latest', 'Your newest capture'), sub('today', 'Captures from this day in past years'), sub('year', 'Your captures this year'), sub('ping', 'Is Switch Hub open?'), sub('unlink', 'Unlink Switch Hub from your Discord account')]
+                options: [
+                    sub('random', 'A random screenshot from your open Switch Hub', [kind]),
+                    sub('link', 'Link your Discord account to Switch Hub'),
+                    sub('stats', 'Capture counts from your open Switch Hub'),
+                    sub('friends', 'Which Switch Hub friends are online'),
+                    sub('latest', 'Your newest capture', [kind]),
+                    sub('today', 'Captures from this day in past years (or pick a date)', [int('month', 'Month, 1 to 12', 1, 12), int('day', 'Day of the month, 1 to 31', 1, 31)]),
+                    sub('year', 'Your captures in a year (default: this year)', [int('year', 'Which year, like 2018', 2017, 2100)]),
+                    sub('ping', 'Is Switch Hub open?'),
+                    sub('unlink', 'Unlink Switch Hub from your Discord account')
+                ]
             });
             return new Response('Discord said ' + r.status + ': ' + (await r.text()), { status: r.ok ? 200 : 502 });
         }

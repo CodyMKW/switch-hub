@@ -4266,7 +4266,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.62.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.63.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -11351,7 +11351,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             return ans;
         }
         const botPick = (list) => list.length ? list[Math.floor(Math.random() * list.length)] : null;
-        async function botAnswer(name) {
+        async function botAnswer(name, opts) {
+            opts = opts || {};
             const fmt = n => n.toLocaleString(), pl = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
             const foot = { text: 'Switch Hub v' + HUB_VERSION };
             const card = (title, o) => ({ embed: Object.assign({ title, color: BOT_CYAN, footer: foot }, o) });
@@ -11378,21 +11379,25 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             }
             if (!allMediaFiles.length) return noCard();
             if (name === 'latest') {
-                const all = dated(), a = all.sort((x, y) => mediaSortTime(y.m) - mediaSortTime(x.m) || (x.d < y.d ? 1 : -1))[0];
-                if (!a) return card('Latest capture', { description: 'None of your captures have a date Hub can read.' });
+                const all = dated().filter(x => !opts.type || x.m.type === (opts.type === 'photo' ? 'image' : 'video')), a = all.sort((x, y) => mediaSortTime(y.m) - mediaSortTime(x.m) || (x.d < y.d ? 1 : -1))[0];
+                if (!a) return card('Latest capture', { description: opts.type ? 'No ' + opts.type + 's with a date Hub can read.' : 'None of your captures have a date Hub can read.' });
                 const n = all.filter(x => x.d === a.d).length;
                 return botWithPicture(card('🕒 Latest capture', { fields: [{ name: 'Taken on', value: nice(a.d), inline: true }, { name: 'Type', value: a.m.type === 'video' ? '🎬 Video (a frame is shown)' : '📷 Photo', inline: true }, { name: 'That day', value: pl(n, 'capture'), inline: true }] }), a.m);
             }
             if (name === 'today') {
-                const now = new Date(), md = String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), by = {};
-                dated().forEach(x => { if (x.d.slice(5) === md && +x.d.slice(0, 4) < now.getFullYear()) by[x.d.slice(0, 4)] = (by[x.d.slice(0, 4)] || 0) + 1; });
-                const yrs = Object.keys(by).sort().reverse();
-                const ans = card('📅 On this day', { description: yrs.length ? undefined : 'No captures from this day in past years.', fields: yrs.slice(0, 10).map(y => ({ name: y, value: pl(by[y], 'capture'), inline: true })) });
+                const now = new Date(), custom = !!(opts.month || opts.day);
+                const mo = opts.month || (now.getMonth() + 1), dy = opts.day || (opts.month ? 1 : now.getDate());
+                if (custom && (!opts.day && opts.month)) return card('📅 Pick a day too', { color: BOT_RED, description: 'Add a **day** as well as the month, like `/hub today month:3 day:4`.' });
+                if (dy > new Date(2000, mo, 0).getDate()) return card('📅 That date does not exist', { color: BOT_RED, description: 'There is no day ' + dy + ' in ' + new Date(2000, mo - 1, 1).toLocaleString('en-US', { month: 'long' }) + '.' });
+                const md = String(mo).padStart(2, '0') + '-' + String(dy).padStart(2, '0'), by = {};
+                dated().forEach(x => { if (x.d.slice(5) === md && (custom || +x.d.slice(0, 4) < now.getFullYear())) by[x.d.slice(0, 4)] = (by[x.d.slice(0, 4)] || 0) + 1; });
+                const yrs = Object.keys(by).sort().reverse(), label = custom ? new Date(2000, mo - 1, dy).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : 'this day';
+                const ans = card('📅 On ' + label, { description: yrs.length ? undefined : 'No captures from ' + (custom ? label : 'this day in past years') + '.', fields: yrs.slice(0, 10).map(y => ({ name: y, value: pl(by[y], 'capture'), inline: true })) });
                 return botWithPicture(ans, yrs.length ? botPick(dated().filter(x => x.d.slice(5) === md && x.d.slice(0, 4) === yrs[0] && !isGameSpoiled(x.m.hash)).map(x => x.m)) : null);
             }
             if (name === 'year') {
-                const yr = String(new Date().getFullYear()), mine = dated().filter(x => x.d.slice(0, 4) === yr);
-                if (!mine.length) return card('🗓️ ' + yr, { description: 'No captures from ' + yr + ' yet.' });
+                const yr = String(opts.year || new Date().getFullYear()), mine = dated().filter(x => x.d.slice(0, 4) === yr);
+                if (!mine.length) { const have = [...new Set(dated().map(x => x.d.slice(0, 4)))].sort(); return card('🗓️ ' + yr, { description: 'No captures from ' + yr + (opts.year ? '.' : ' yet.') + (have.length ? '\nYears with captures: ' + have.join(', ') : '') }); }
                 const days = new Set(mine.map(x => x.d)).size, vids = mine.filter(x => x.m.type === 'video').length, mon = {};
                 mine.forEach(x => { mon[x.d.slice(5, 7)] = (mon[x.d.slice(5, 7)] || 0) + 1; });
                 const top = Object.keys(mon).sort((a, b) => mon[b] - mon[a])[0];
@@ -11401,10 +11406,11 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 return botWithPicture(ansY, botPick(mine.filter(x => x.d.slice(5, 7) === top && !isGameSpoiled(x.m.hash)).map(x => x.m)));
             }
             if (name === 'random') {
-                const m = botPick(allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash)));
-                if (!m) return card('Random screenshot', { color: BOT_RED, description: 'There is no photo to pick from right now.' });
+                const wantVideo = opts.type === 'video';
+                const m = botPick(allMediaFiles.filter(m => (wantVideo ? m.type === 'video' && m.url : m.type === 'image' && m.file) && !isGameSpoiled(m.hash)));
+                if (!m) return card('Random screenshot', { color: BOT_RED, description: wantVideo ? 'There is no video to pick from right now.' : 'There is no photo to pick from right now.' });
                 const t = mediaSortTime(m), when = t ? new Date(t).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
-                const ans = await botWithPicture(card('🎲 Random screenshot', { description: when ? 'Taken ' + when : undefined }), m);
+                const ans = await botWithPicture(card(wantVideo ? '🎲 Random video (a frame)' : '🎲 Random screenshot', { description: when ? 'Taken ' + when : undefined }), m);
                 if (!ans.file) return card('Random screenshot', { color: BOT_RED, description: 'Hub could not read that photo. Try again.' });
                 return ans;
             }
@@ -11420,7 +11426,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (hb) botLastBeat = Date.now();
                 const { cmds } = await r.json();
                 for (const c of cmds || []) {
-                    let ans; try { ans = await botAnswer(String(c.name)); } catch (e) { console.warn(e); ans = { content: 'Hub could not answer that.' }; }
+                    let ans; try { ans = await botAnswer(String(c.name), c.opts && typeof c.opts === 'object' ? c.opts : {}); } catch (e) { console.warn(e); ans = { content: 'Hub could not answer that.' }; }
                     const data = JSON.stringify({ id: c.id, content: ans.content, embed: ans.embed });
                     let body, headers = { Authorization: 'Bearer ' + t };
                     if (ans.file) { body = new FormData(); body.append('data', data); body.append('file', ans.file, 'switch-hub.jpg'); }
