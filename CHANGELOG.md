@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.61.0] - 2026-12-31
+
+### Added
+- **`/hub random`** sends a random screenshot from your open Hub into Discord (shrunk to a normal-sized JPEG, spoiler games skipped). It is the one command that uploads anything: the picture goes through the bot's Worker to Discord and is not stored.
+
+### Changed
+- Discord command answers are now neat cards with labelled fields instead of plain text.
+- If Hub is closed, the command now says so straight away when the tab closes properly, and otherwise stops saying "thinking..." after about 25 seconds with a "Switch Hub did not answer" message.
+
 ## [1.60.0] - 2026-12-31
 
 ### Added

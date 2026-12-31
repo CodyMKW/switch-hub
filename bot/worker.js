@@ -17,11 +17,12 @@
 //   q:<user>     commands waiting for the tab          (2 minutes)
 //   c:<id>       the Discord reply address of a command (15 minutes)
 // It never stores screenshots, captions, game names or messages. Answers are only passed through to Discord.
+// The one exception to "nothing is uploaded" is /hub random: the screenshot you asked for is sent through this Worker to Discord (not stored).
 
 const DEFAULT_APP_ID = '1565522897882316900';             // the Switch Hub Discord application (used if DISCORD_APP_ID is not set)
 const appId = (env) => String(env.DISCORD_APP_ID || DEFAULT_APP_ID);
 const ALLOWED_ORIGINS = ['https://codymkw.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
-const COMMANDS = new Set(['stats', 'friends', 'latest', 'today', 'year', 'ping']);          // answered by the open Hub tab
+const COMMANDS = new Set(['stats', 'friends', 'latest', 'today', 'year', 'ping', 'random']);          // answered by the open Hub tab
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no 0/O/1/I
 
 const json = (obj, status, extra) => new Response(JSON.stringify(obj), { status: status || 200, headers: { 'content-type': 'application/json', ...(extra || {}) } });
@@ -47,9 +48,42 @@ async function verifyDiscord(req, body, publicKeyHex) {
     return false;
 }
 
+// Only the parts of an embed that Hub is allowed to send, trimmed to Discord's limits.
+function cleanEmbed(e) {
+    if (!e || typeof e !== 'object') return null;
+    const t = (v, n) => String(v == null ? '' : v).slice(0, n);
+    const out = {};
+    if (e.title) out.title = t(e.title, 256);
+    if (e.description) out.description = t(e.description, 2000);
+    if (Number.isInteger(e.color) && e.color >= 0 && e.color <= 0xffffff) out.color = e.color;
+    if (Array.isArray(e.fields)) out.fields = e.fields.slice(0, 10).map(f => ({ name: t(f && f.name, 64) || '\u200b', value: t(f && f.value, 300) || '\u200b', inline: !!(f && f.inline) }));
+    if (e.footer && e.footer.text) out.footer = { text: t(e.footer.text, 100) };
+    if (e.image === 'attachment') out.image = { url: 'attachment://switch-hub.jpg' };
+    return Object.keys(out).length ? out : null;
+}
+async function editOriginal(env, token, payload, file) {
+    const url = 'https://discord.com/api/v10/webhooks/' + appId(env) + '/' + token + '/messages/@original';
+    if (file) {
+        const fd = new FormData();
+        fd.append('payload_json', JSON.stringify({ ...payload, attachments: [{ id: 0, filename: 'switch-hub.jpg' }] }));
+        fd.append('files[0]', file, 'switch-hub.jpg');
+        return fetch(url, { method: 'PATCH', body: fd });
+    }
+    return fetch(url, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+}
+// If the tab never answers, don't leave Discord on "thinking..." forever.
+async function timeoutIfUnanswered(env, token) {
+    await new Promise(r => setTimeout(r, 25000));
+    try {
+        const g = await fetch('https://discord.com/api/v10/webhooks/' + appId(env) + '/' + token + '/messages/@original');
+        if (g.ok) { const m = await g.json(); if ((m.content && m.content.length) || (m.embeds && m.embeds.length) || (m.attachments && m.attachments.length)) return; }
+    } catch (e) {}
+    await editOriginal(env, token, { content: '⚠️ Switch Hub did not answer in time. Is it still open in your browser?', allowed_mentions: { parse: [] } });
+}
+
 const reply = (content, ephemeral) => json({ type: 4, data: { content, flags: ephemeral === false ? 0 : 64, allowed_mentions: { parse: [] } } });
 
-async function handleInteraction(inter, env) {
+async function handleInteraction(inter, env, ctx) {
     if (inter.type === 1) return json({ type: 1 });                       // Discord's PING
     if (inter.type !== 2 || !inter.data || inter.data.name !== 'hub') return reply('Unknown command.');
     const userId = (inter.user || (inter.member && inter.member.user) || {}).id;
@@ -77,6 +111,7 @@ async function handleInteraction(inter, env) {
     let q = []; try { q = JSON.parse((await env.HUB_KV.get('q:' + userId)) || '[]'); } catch (e) {}
     q = q.filter(x => Date.now() - x.t < 60000); q.push({ id, name: sub, t: Date.now() });
     await env.HUB_KV.put('q:' + userId, JSON.stringify(q.slice(-5)), { expirationTtl: 120 });
+    ctx.waitUntil(timeoutIfUnanswered(env, inter.token));
     return json({ type: 5 });                                             // "thinking..." now (everyone in the chat can see the answer), the real answer follows from the tab
 }
 
@@ -90,7 +125,7 @@ async function discordApi(env, path, method, body) {
 }
 
 export default {
-    async fetch(req, env) {
+    async fetch(req, env, ctx) {
         const url = new URL(req.url), h = cors(req);
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
 
@@ -100,7 +135,7 @@ export default {
             if (!(await verifyDiscord(req, body, env.DISCORD_PUBLIC_KEY))) return new Response('bad signature', { status: 401 });
             let inter; try { inter = JSON.parse(body); } catch (e) { return new Response('bad json', { status: 400 }); }
             if (inter.type === 2 && !(env.HUB_KV && env.HUB_KV.get)) return reply('Setup problem: the Worker has no KV storage. In Cloudflare open the Worker > Settings > Bindings, add a KV namespace with the variable name HUB_KV, then try again.');
-            try { return await handleInteraction(inter, env); }
+            try { return await handleInteraction(inter, env, ctx); }
             catch (e) { return reply('The Worker hit an error: ' + String(e && e.message || e).slice(0, 300)); }
         }
 
@@ -130,20 +165,40 @@ export default {
             return json({ cmds: q.filter(x => Date.now() - x.t < 60000).map(x => ({ id: x.id, name: x.name })) }, 200, h);
         }
 
-        // The tab hands back the answer, which goes to Discord as the reply.
+        // The tab hands back the answer (text, an embed, and for /hub random a picture), which goes to Discord as the reply.
         if (req.method === 'POST' && url.pathname === '/reply') {
             const user = await deviceUser(req, env);
             if (!user) return json({ error: 'unlinked' }, 401, h);
-            let b = {}; try { b = await req.json(); } catch (e) {}
+            let b = {}, file = null;
+            try {
+                if ((req.headers.get('content-type') || '').startsWith('multipart/')) {
+                    const fd = await req.formData(); b = JSON.parse(String(fd.get('data') || '{}'));
+                    const f = fd.get('file'); if (f && typeof f === 'object' && f.size > 0 && f.size <= 7 * 1024 * 1024) file = f;
+                } else b = await req.json();
+            } catch (e) {}
             const rec = /^[0-9a-f]{16}$/.test(String(b.id)) ? await env.HUB_KV.get('c:' + b.id) : null;
             let c = null; try { c = rec && JSON.parse(rec); } catch (e) {}
             if (!c || c.user !== user) return json({ error: 'unknown command' }, 404, h);
             await env.HUB_KV.delete('c:' + b.id);
-            const content = String(b.content || '').slice(0, 1900) || 'Done.';
-            const r = await fetch('https://discord.com/api/v10/webhooks/' + appId(env) + '/' + c.token + '/messages/@original', {
-                method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } })
-            });
+            const embed = cleanEmbed(b.embed);
+            if (embed && embed.image && !file) delete embed.image;
+            const payload = { allowed_mentions: { parse: [] } };
+            const content = String(b.content || '').slice(0, 1900);
+            if (content) payload.content = content;
+            if (embed) payload.embeds = [embed];
+            if (!payload.content && !payload.embeds) payload.content = 'Done.';
+            const r = await editOriginal(env, c.token, payload, file);
             return json({ ok: r.ok }, 200, h);
+        }
+
+        // Hub says goodbye when its tab closes, so commands don't wait for a tab that's gone.
+        if (req.method === 'POST' && url.pathname === '/bye') {
+            try {
+                const t = JSON.parse(await req.text()).token;
+                const user = /^[0-9a-f]{64}$/.test(t || '') ? await env.HUB_KV.get('dev:' + t) : null;
+                if (user) await env.HUB_KV.delete('seen:' + user);
+            } catch (e) {}
+            return new Response(null, { status: 204, headers: h });
         }
 
         // Open this once in a browser to add the /hub command to your Discord app:
@@ -154,7 +209,7 @@ export default {
             const r = await discordApi(env, '/applications/' + appId(env) + '/commands', 'POST', {
                 name: 'hub', type: 1, description: 'Switch Hub commands',
                 integration_types: [0, 1], contexts: [0, 1, 2],            // servers and your account, usable in servers, bot DMs and private chats
-                options: [sub('link', 'Link your Discord account to Switch Hub'), sub('stats', 'Capture counts from your open Switch Hub'), sub('friends', 'Which Switch Hub friends are online'), sub('latest', 'Your newest capture'), sub('today', 'Captures from this day in past years'), sub('year', 'Your captures this year'), sub('ping', 'Is Switch Hub open?'), sub('unlink', 'Unlink Switch Hub from your Discord account')]
+                options: [sub('random', 'A random screenshot from your open Switch Hub'), sub('link', 'Link your Discord account to Switch Hub'), sub('stats', 'Capture counts from your open Switch Hub'), sub('friends', 'Which Switch Hub friends are online'), sub('latest', 'Your newest capture'), sub('today', 'Captures from this day in past years'), sub('year', 'Your captures this year'), sub('ping', 'Is Switch Hub open?'), sub('unlink', 'Unlink Switch Hub from your Discord account')]
             });
             return new Response('Discord said ' + r.status + ': ' + (await r.text()), { status: r.ok ? 200 : 502 });
         }
