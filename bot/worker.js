@@ -21,7 +21,7 @@
 const DEFAULT_APP_ID = '1565522897882316900';             // the Switch Hub Discord application (used if DISCORD_APP_ID is not set)
 const appId = (env) => String(env.DISCORD_APP_ID || DEFAULT_APP_ID);
 const ALLOWED_ORIGINS = ['https://codymkw.github.io', 'http://localhost:8765', 'http://127.0.0.1:8765'];
-const COMMANDS = new Set(['stats', 'friends']);          // answered by the open Hub tab
+const COMMANDS = new Set(['stats', 'friends', 'latest', 'today', 'year', 'ping']);          // answered by the open Hub tab
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     // no 0/O/1/I
 
 const json = (obj, status, extra) => new Response(JSON.stringify(obj), { status: status || 200, headers: { 'content-type': 'application/json', ...(extra || {}) } });
@@ -77,7 +77,7 @@ async function handleInteraction(inter, env) {
     let q = []; try { q = JSON.parse((await env.HUB_KV.get('q:' + userId)) || '[]'); } catch (e) {}
     q = q.filter(x => Date.now() - x.t < 60000); q.push({ id, name: sub, t: Date.now() });
     await env.HUB_KV.put('q:' + userId, JSON.stringify(q.slice(-5)), { expirationTtl: 120 });
-    return json({ type: 5, data: { flags: 64 } });                        // "thinking..." now, the real answer follows from the tab
+    return json({ type: 5 });                                             // "thinking..." now (everyone in the chat can see the answer), the real answer follows from the tab
 }
 
 async function deviceUser(req, env) {
@@ -154,7 +154,7 @@ export default {
             const r = await discordApi(env, '/applications/' + appId(env) + '/commands', 'POST', {
                 name: 'hub', type: 1, description: 'Switch Hub commands',
                 integration_types: [0, 1], contexts: [0, 1, 2],            // servers and your account, usable in servers, bot DMs and private chats
-                options: [sub('link', 'Link your Discord account to Switch Hub'), sub('stats', 'Capture counts from your open Switch Hub'), sub('friends', 'Which Switch Hub friends are online'), sub('unlink', 'Unlink Switch Hub from your Discord account')]
+                options: [sub('link', 'Link your Discord account to Switch Hub'), sub('stats', 'Capture counts from your open Switch Hub'), sub('friends', 'Which Switch Hub friends are online'), sub('latest', 'Your newest capture'), sub('today', 'Captures from this day in past years'), sub('year', 'Your captures this year'), sub('ping', 'Is Switch Hub open?'), sub('unlink', 'Unlink Switch Hub from your Discord account')]
             });
             return new Response('Discord said ' + r.status + ': ' + (await r.text()), { status: r.ok ? 200 : 502 });
         }
