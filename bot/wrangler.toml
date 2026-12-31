@@ -1,0 +1,13 @@
+# Deploys the Switch Hub bot Worker. See bot/README.md.
+name = "switchhub-bot"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+DISCORD_APP_ID = "1565522897882316900"
+
+# Run `npx wrangler kv namespace create HUB_KV`, then paste the id it prints here.
+[[kv_namespaces]]
+binding = "HUB_KV"
+id = "PASTE_KV_ID_HERE"

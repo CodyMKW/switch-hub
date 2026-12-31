@@ -13,7 +13,23 @@ Discord <--answer------ Worker <--answer----------- your open Hub tab
 - Commands: `/hub link`, `/hub stats`, `/hub friends`, `/hub unlink`.
 - It can take a few seconds to answer (Hub asks every 4 seconds, and Cloudflare KV can take a moment to spread). If the tab is in the background, browsers slow it down, so it can take up to a minute.
 
-## Setup (all in browser dashboards, no terminal)
+## Setup with the terminal (Wrangler)
+
+Needs Node.js. Run these in the `bot/` folder of this repo:
+
+```sh
+cd bot
+npx wrangler login
+npx wrangler kv namespace create HUB_KV        # prints an id; paste it into wrangler.toml (id = "...")
+npx wrangler secret put DISCORD_PUBLIC_KEY     # Developer Portal > General Information > Public Key
+npx wrangler secret put BOT_TOKEN              # Developer Portal > Bot > Reset Token
+npx wrangler secret put REGISTER_KEY           # any long random text you make up
+npx wrangler deploy
+```
+
+(Secrets can be added before the first deploy; Wrangler may ask to create the Worker. Say yes.) Then do **step 2 and 3** below (Discord Developer Portal, then `/register` and install).
+
+## Setup in the browser dashboards instead (no terminal)
 
 **1. Cloudflare dashboard**
 1. **Storage & databases > KV > Create** a namespace called `switchhub-bot`.
