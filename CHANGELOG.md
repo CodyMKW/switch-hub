@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.68.0] - 2027-01-01
+
+### Added
+- **Merge friends.** Every browser has its own ID, so a friend who uses Hub in two browsers showed up twice. Open a friend's profile card and press "Merge with…", pick the other entry, then choose which one to keep. Their chats are combined, and both browsers are recognised as that one friend from then on (including when they connect to you).
+
 ## [1.67.0] - 2027-01-01
 
 ### Changed
