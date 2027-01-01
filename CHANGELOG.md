@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.64.0] - 2026-12-31
+
+### Added
+- **Add captures to your SD card.** A new button under your SD card (Chrome, Edge or Opera on desktop) copies screenshots and videos that still have the Switch's own file names into the same folders the Switch uses (`Nintendo/Album/YYYY/MM/DD/`). Before anything is written Hub shows you which folder each file goes into, which new folders it would create, and which files it skipped (names in the wrong format, or already on the card). Nothing is ever overwritten or renamed. After saving, the new captures show up in your gallery straight away.
+
 ## [1.63.0] - 2026-12-31
 
 ### Added

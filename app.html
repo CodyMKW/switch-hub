@@ -1309,6 +1309,10 @@
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"></path></svg>
             Load SD Card Folder
         </button>
+        <button id="btn-add-captures" class="btn-load hidden" style="width: calc(100% - 1.5rem); margin: 0 0.75rem 0.5rem; background: transparent; border: 1px dashed var(--switch-light, #555);" title="Copy new screenshots and videos onto your SD card, in the same folders the Switch uses">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14M5 12h14"/></svg>
+            Add captures to SD card
+        </button>
         <button id="btn-reopen-folder" class="btn-load hidden" style="width: calc(100% - 1.5rem); margin: 0 0.75rem 0.5rem; background: transparent; border: 1px dashed var(--switch-light, #555);">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h5M20 20v-5h-5M5.6 15a8 8 0 0013.6 2M18.4 9A8 8 0 004.8 7"/></svg>
             <span id="reopen-label">Reopen last folder</span>
@@ -2482,6 +2486,7 @@
             document.getElementById('my-sdcard-row').classList.toggle('active', !activeFriendId);
             document.getElementById('my-sdcard-row-sub').textContent = allMediaFiles.length > 0 ? `${allMediaFiles.length} items loaded` : 'Not loaded';
             document.getElementById('btn-unload-sd').classList.toggle('hidden', allMediaFiles.length === 0);
+            const add = document.getElementById('btn-add-captures'); if (add) add.classList.toggle('hidden', !(allMediaFiles.length && loadedDirHandle && window.showDirectoryPicker));
         }
 
         // Unload the SD card: clears the gallery from Hub (nothing on the card is touched) and tells friends it's empty.
@@ -2494,6 +2499,7 @@
         function unloadSdCard() {
             if (!allMediaFiles.length) return;
             gallerySyncToken++;                                   // stop any gallery sync that is still running
+            loadedDirHandle = null;
             try { localStorage.setItem(SD_UNLOADED_KEY, '1'); } catch (e) {}   // remember it, so a refresh does not bring the card back
             try { if (lightboxOpenFlag) closeLightbox(); } catch (e) {}
             selectMode = false; selectedKeys.clear(); selectedObjs.clear();
@@ -2510,6 +2516,155 @@
             showToast('SD card unloaded. It stays unloaded after a refresh. "Reopen last folder" or Load brings it back.', 'purple');
         }
 
+
+        // ============================================================
+        // ADD CAPTURES TO THE SD CARD
+        // Copies screenshots/videos that already use the Switch's own file names into the folders the Switch would have used
+        // (Nintendo/Album/YYYY/MM/DD/<same name>). Nothing is written until you have seen the plan and pressed Save.
+        // It never overwrites a file, never renames one, and files whose names are not in the Switch format are skipped.
+        // ============================================================
+        const SWITCH_CAPTURE_RE = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})-([0-9A-Fa-f]{32})\.(jpg|mp4)$/i;
+        function addCheckSwitchName(name) {
+            const m = SWITCH_CAPTURE_RE.exec(name); if (!m) return { why: 'The name is not in the Switch format (YYYYMMDDHHMMSSNN-<32 letters and numbers>.jpg or .mp4), so Hub cannot tell where it belongs.' };
+            const y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5], se = +m[6];
+            if (y < 2017 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > new Date(y, mo, 0).getDate() || h > 23 || mi > 59 || se > 59) return { why: 'The date in the name is not a real date.' };
+            return { year: m[1], month: m[2], day: m[3] };
+        }
+        // Finds where the Album lives inside the folder you loaded. "create" lists folders that do not exist yet.
+        async function addFindAlbum(h) {
+            const sub = async (d, n) => { try { return await d.getDirectoryHandle(n); } catch (e) { return null; } };
+            if (h.name.toLowerCase() === 'album') return { base: [], create: [] };
+            if (await sub(h, 'Album')) return { base: ['Album'], create: [] };
+            const nin = await sub(h, 'Nintendo');
+            if (nin) return (await sub(nin, 'Album')) ? { base: ['Nintendo', 'Album'], create: [] } : { base: ['Nintendo'], create: ['Album'] };
+            for await (const e of h.values()) if (e.kind === 'directory' && /^\d{4}$/.test(e.name)) return { base: [], create: [] };   // the folder itself is the Album
+            return { base: [], create: ['Nintendo', 'Album'] };
+        }
+        async function addBuildPlan(files, root, album) {
+            const items = [], skipped = [], seen = new Set(), made = new Set(), dirs = new Map();
+            const getDir = async (parts) => {              // an existing folder, or null
+                const key = parts.join('/'); if (dirs.has(key)) return dirs.get(key);
+                let d = null;
+                if (!parts.length) d = root; else { const parent = await getDir(parts.slice(0, -1)); if (parent) { try { d = await parent.getDirectoryHandle(parts[parts.length - 1]); } catch (e) { d = null; } } }
+                dirs.set(key, d); return d;
+            };
+            for (const f of files) {
+                const chk = addCheckSwitchName(f.name);
+                if (chk.why) { skipped.push({ name: f.name, why: chk.why }); continue; }
+                const key = f.name.toUpperCase();
+                if (seen.has(key)) { skipped.push({ name: f.name, why: 'You picked this file more than once.' }); continue; }
+                seen.add(key);
+                const parts = [...album.base, ...album.create, chk.year, chk.month, chk.day];
+                const dir = await getDir(parts);
+                if (dir) {
+                    let existing = null; try { existing = await (await dir.getFileHandle(f.name)).getFile(); } catch (e) {}
+                    if (existing) { skipped.push({ name: f.name, why: existing.size === f.size ? 'Already on your card.' : 'A different file with this name is already on your card, so it was not overwritten.' }); continue; }
+                }
+                for (let i = 1; i <= parts.length; i++) if (!(await getDir(parts.slice(0, i)))) made.add(parts.slice(0, i).join('/'));
+                items.push({ file: f, parts, type: /\.mp4$/i.test(f.name) ? 'video' : 'image' });
+            }
+            return { items, skipped, newDirs: [...made].sort() };
+        }
+        function openAddCaptures() {
+            if (!loadedDirHandle) { showToast('Load your SD card first, then you can add captures to it.', 'yellow'); return; }
+            const old = document.getElementById('add-modal'); if (old) old.remove();
+            const root = loadedDirHandle;
+            const modal = document.createElement('div'); modal.id = 'add-modal'; modal.className = 'custom-modal';
+            const card = document.createElement('div'); card.className = 'modal-card'; card.style.cssText = 'width:min(620px,94vw);';
+            modal.appendChild(card); document.body.appendChild(modal);
+            const close = () => modal.remove();
+            const mk = (tag, cls, text, style) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (style) e.style.cssText = style; return e; };
+            let busy = false;
+            modal.addEventListener('click', (e) => { if (e.target === modal && !busy) close(); });
+
+            function chooseScreen(msg) {
+                card.innerHTML = '';
+                card.appendChild(mk('h3', 'modal-title', 'Add captures to your SD card'));
+                card.appendChild(mk('div', 'tool-hint', 'Pick screenshots or videos that still have the name the Switch gave them (like 20261225123456-0100000000000000000000000000AAAA.jpg). Hub shows you exactly where each one will be saved, and which new folders it would make, before anything is written. Nothing is ever overwritten or renamed.', 'margin-bottom:0.8rem;'));
+                const drop = mk('label', '', null, 'display:block;border:2px dashed rgba(255,255,255,0.25);border-radius:0.75rem;padding:1.6rem 1rem;text-align:center;cursor:pointer;');
+                drop.appendChild(mk('div', '', 'Choose files, or drop them here', 'font-weight:700;margin-bottom:0.2rem;'));
+                drop.appendChild(mk('div', 'tool-hint', 'JPG screenshots and MP4 videos'));
+                const input = document.createElement('input'); input.type = 'file'; input.multiple = true; input.accept = '.jpg,.jpeg,.mp4,image/jpeg,video/mp4'; input.style.display = 'none'; drop.appendChild(input);
+                const go = (list) => { const files = [...list].filter(f => f && f.name); if (files.length) planScreen(files); };
+                input.addEventListener('change', () => go(input.files));
+                ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.style.borderColor = 'var(--switch-cyan, #00c3e3)'; }));
+                ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.style.borderColor = ''; }));
+                drop.addEventListener('drop', e => go(e.dataTransfer ? e.dataTransfer.files : []));
+                card.appendChild(drop);
+                if (msg) card.appendChild(mk('div', 'tool-hint', msg, 'margin-top:0.7rem;color:#ffd166;'));
+                const row = mk('div', '', null, 'display:flex;justify-content:flex-end;margin-top:1rem;');
+                const cancel = mk('button', 'btn-cancel', 'Cancel'); cancel.addEventListener('click', close); row.appendChild(cancel); card.appendChild(row);
+            }
+
+            async function planScreen(files) {
+                card.innerHTML = ''; card.appendChild(mk('h3', 'modal-title', 'Checking ' + files.length + ' file' + (files.length === 1 ? '' : 's') + '…'));
+                let album, plan;
+                try { album = await addFindAlbum(root); plan = await addBuildPlan(files, root, album); }
+                catch (e) { console.warn(e); chooseScreen('Hub could not read the card to make a plan: ' + e.message); return; }
+                const { items, skipped, newDirs } = plan;
+                card.innerHTML = '';
+                card.appendChild(mk('h3', 'modal-title', items.length ? 'Ready to add ' + items.length + ' file' + (items.length === 1 ? '' : 's') : 'Nothing to add'));
+                const base = [root.name, ...album.base, ...album.create].join('/') + '/';
+                card.appendChild(mk('div', 'tool-hint', 'Saving into: ' + base + 'YYYY/MM/DD/', 'margin-bottom:0.5rem;word-break:break-all;'));
+                if (album.create.length) card.appendChild(mk('div', 'tool-hint', '⚠ Hub did not find ' + album.create.join('/') + ' inside "' + root.name + '". If you loaded something other than your SD card or its Album folder, press Cancel and load the right folder first.', 'margin-bottom:0.6rem;color:#ffd166;'));
+                const photos = items.filter(i => i.type === 'image').length, vids = items.length - photos;
+                if (items.length) card.appendChild(mk('div', '', '✅ ' + photos + ' photo' + (photos === 1 ? '' : 's') + (vids ? ' and ' + vids + ' video' + (vids === 1 ? '' : 's') : '') + ' will be added.', 'font-weight:600;margin-bottom:0.5rem;'));
+                const section = (title, rows, open) => { const d = document.createElement('details'); d.open = !!open; d.style.cssText = 'margin-bottom:0.5rem;'; const sm = mk('summary', '', title, 'cursor:pointer;font-weight:600;'); d.appendChild(sm); const box = mk('div', 'tool-hint', null, 'max-height:11rem;overflow:auto;margin-top:0.3rem;padding:0.4rem 0.6rem;background:rgba(0,0,0,0.25);border-radius:0.5rem;word-break:break-all;'); rows.forEach(r => box.appendChild(mk('div', '', r, 'padding:0.1rem 0;'))); d.appendChild(box); card.appendChild(d); };
+                if (newDirs.length) section('📁 ' + newDirs.length + ' new folder' + (newDirs.length === 1 ? '' : 's') + ' will be created', newDirs.map(d => root.name + '/' + d + '/'), true);
+                else if (items.length) card.appendChild(mk('div', 'tool-hint', 'No new folders are needed. Every file goes into a folder that already exists.', 'margin-bottom:0.5rem;'));
+                if (items.length) {
+                    const by = new Map(); items.forEach(i => { const k = i.parts.join('/'); if (!by.has(k)) by.set(k, []); by.get(k).push(i.file.name); });
+                    const rows = []; [...by.keys()].sort().forEach(k => { rows.push(root.name + '/' + k + '/  (' + by.get(k).length + ')'); by.get(k).forEach(n => rows.push('     ' + n)); });
+                    section('📍 Where each file will be saved', rows, false);
+                }
+                if (skipped.length) section('⏭ ' + skipped.length + ' skipped', skipped.map(x => x.name + ': ' + x.why), !items.length);
+                const status = mk('div', 'tool-hint', '', 'margin-top:0.5rem;min-height:1.1rem;');
+                const row = mk('div', '', null, 'display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.9rem;flex-wrap:wrap;');
+                const cancel = mk('button', 'btn-cancel', 'Cancel'); cancel.addEventListener('click', () => { if (!busy) close(); });
+                const other = mk('button', 'btn-cancel', 'Choose different files'); other.addEventListener('click', () => { if (!busy) chooseScreen(); });
+                const save = mk('button', 'btn-discover', items.length ? 'Save ' + items.length + ' file' + (items.length === 1 ? '' : 's') + ' to the card' : 'Nothing to save'); save.style.cssText = 'width:auto;padding:0.55rem 1.2rem;'; save.disabled = !items.length;
+                row.append(cancel, other, save); card.append(status, row);
+                save.addEventListener('click', async () => {
+                    busy = true; save.disabled = other.disabled = cancel.disabled = true;
+                    try {
+                        let perm = await root.queryPermission({ mode: 'readwrite' });
+                        if (perm !== 'granted') perm = await root.requestPermission({ mode: 'readwrite' });
+                        if (perm !== 'granted') { status.textContent = 'Hub needs permission to save to the card. Press Save again and choose Allow when the browser asks.'; status.style.color = '#ffd166'; busy = false; save.disabled = other.disabled = cancel.disabled = false; return; }
+                        const done = [], failed = [];
+                        for (let i = 0; i < items.length; i++) {
+                            const it = items[i]; status.style.color = ''; status.textContent = 'Saving ' + (i + 1) + ' of ' + items.length + '…';
+                            let dir = root, made = null;
+                            try {
+                                for (const part of it.parts) dir = await dir.getDirectoryHandle(part, { create: true });
+                                try { await dir.getFileHandle(it.file.name); failed.push(it.file.name + ': appeared on the card while saving, left alone.'); continue; } catch (e) {}
+                                const fh = await dir.getFileHandle(it.file.name, { create: true }); made = fh;
+                                const w = await fh.createWritable(); await it.file.stream().pipeTo(w);
+                                const back = await fh.getFile();
+                                if (back.size !== it.file.size) throw new Error('size did not match after saving');
+                                done.push({ it, back, dirParts: it.parts });
+                            } catch (e) { console.warn(e); failed.push(it.file.name + ': ' + (e.message || e)); if (made) { try { await dir.removeEntry(it.file.name); } catch (e2) {} } }
+                        }
+                        // show them in the gallery straight away
+                        done.forEach(d => { const m = parseFileName(d.back, [root.name, ...d.dirParts]); allMediaFiles.push(m); });
+                        if (done.length) {
+                            allMediaFiles.sort((a, b) => mediaSortTime(b) - mediaSortTime(a) || b.timestamp - a.timestamp);
+                            markSharedKeys(allMediaFiles); statCount.textContent = allMediaFiles.length; renderMySdCardRow();
+                            try { LastFolder.set(root, allMediaFiles.length); } catch (e) {}
+                            if (currentSource === 'local') renderView();
+                            try { if (activeConnection && activeConnection.open) syncGallery(activeConnection); } catch (e) {}
+                        }
+                        busy = false; card.innerHTML = '';
+                        card.appendChild(mk('h3', 'modal-title', done.length ? '✅ Added ' + done.length + ' file' + (done.length === 1 ? '' : 's') : 'Nothing was saved'));
+                        if (done.length) card.appendChild(mk('div', 'tool-hint', 'Saved into ' + root.name + '/' + [...album.base, ...album.create].join('/') + '/' + (newDirs.length ? ' (' + newDirs.length + ' new folder' + (newDirs.length === 1 ? '' : 's') + ' created)' : '') + '. They are in your gallery now.', 'margin-bottom:0.6rem;word-break:break-all;'));
+                        if (failed.length) section('⚠ ' + failed.length + ' could not be saved', failed, true);
+                        const r2 = mk('div', '', null, 'display:flex;justify-content:flex-end;margin-top:1rem;'); const ok = mk('button', 'btn-discover', 'Done'); ok.style.cssText = 'width:auto;padding:0.55rem 1.4rem;'; ok.addEventListener('click', close); r2.appendChild(ok); card.appendChild(r2);
+                        window.__addDone = { done: done.length, failed: failed.length };
+                    } catch (e) { console.warn(e); busy = false; status.textContent = 'Saving stopped: ' + (e.message || e); status.style.color = '#ff6b6b'; save.disabled = other.disabled = cancel.disabled = false; }
+                });
+            }
+            chooseScreen();
+        }
+        document.getElementById('btn-add-captures').addEventListener('click', openAddCaptures);
 
         // ============================================================
         // PEERJS CONNECTION (shared identity for Gallery + Chat)
@@ -4266,7 +4421,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.63.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.64.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -5661,6 +5816,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             loadFolder(dirHandle, false);
         });
 
+        let loadedDirHandle = null;       // the folder you loaded (used by "Add captures to SD card")
         async function loadFolder(dirHandle, quiet) {
             try {
                 cleanupUrls();
@@ -5702,6 +5858,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
 
                 if (activeConnection && activeConnection.open) syncGallery(activeConnection);
                 try { localStorage.removeItem(SD_UNLOADED_KEY); } catch (e) {}
+                loadedDirHandle = dirHandle; renderMySdCardRow();
                 LastFolder.set(dirHandle, allMediaFiles.length); refreshReopenButtons();
                 try { maybeAutoRefreshGameDb(); } catch (e) {}
                 setTimeout(() => { try { checkUnidentifiedOnLoad(); } catch (e) {} }, 2500);
