@@ -3269,10 +3269,10 @@
                     if (!list.some(r => r.emoji === data.emoji && r.from === friend.name)) {
                         list.push({ emoji: data.emoji, from: friend.name });
                         saveMediaReactions();
+                        showToast(`${friend.name} reacted ${data.emoji} to one of your screenshots`, 'yellow');
+                        updateLightboxFooter();
+                        if (activeView === 'gallery' && !isLightboxOpen()) renderView();
                     }
-                    showToast(`${friend.name} reacted ${data.emoji} to one of your screenshots`, 'yellow');
-                    updateLightboxFooter();
-                    if (activeView === 'gallery' && !isLightboxOpen()) renderView();
                 }
             }
             else if (data.type === 'pin') {
@@ -4633,9 +4633,15 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             });
         }
 
+        let lastReactionAt = 0;
         function spawnFloatingReaction(emoji) {
             const host = document.querySelector('.lightbox-content');
             if (!host) return;
+            // A burst of reactions (someone hammering the buttons) would flood the screen and make it flash: show at most one
+            // every 120 ms and never more than 6 at once. The reactions themselves still count.
+            const now = Date.now();
+            if (now - lastReactionAt < 120 || host.querySelectorAll('.floating-reaction').length >= 6) return;
+            lastReactionAt = now;
             const el = document.createElement('div');
             el.className = 'floating-reaction';
             el.textContent = emoji;
@@ -4643,15 +4649,19 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             host.appendChild(el);
             setTimeout(() => el.remove(), 1800);
         }
+        let lastReactionSent = 0; const savedReactionsSent = new Set();   // each reaction is left on a capture once, however often the button is pressed
         document.querySelectorAll('.media-reaction-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const emoji = btn.dataset.emoji;
                 spawnFloatingReaction(emoji);
+                const nowT = Date.now(); if (nowT - lastReactionSent < 200) return;   // spamming the button does not spam your friend
+                lastReactionSent = nowT;
                 sendToConn({ type: 'media_reaction', emoji });
                 // On a friend's screenshot, also leave the reaction on it for good
                 // (the burst above is live-only; this is what shows up as a badge).
                 const media = activeMediaList[currentLightboxIndex];
-                if (media && media.isRemote) sendToConn({ type: 'media_react_save', hash: media.hash, timestamp: media.timestamp, emoji });
+                const sk = `${media && media.hash}|${media && media.timestamp}|${emoji}`;
+                if (media && media.isRemote && !savedReactionsSent.has(sk)) { savedReactionsSent.add(sk); sendToConn({ type: 'media_react_save', hash: media.hash, timestamp: media.timestamp, emoji }); }
             });
         });
 
