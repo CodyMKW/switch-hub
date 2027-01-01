@@ -1379,11 +1379,12 @@
                 if (id !== sid && now - ts > 180000) { localStorage.removeItem(k); q.push({ t: ts, s: id, l: 'warn', m: 'That session ended without a clean close (crash, the browser killed the tab, or a forced reload). Last sign of life ' + new Date(ts).toLocaleTimeString() + '.' }); }
             }
         } catch (e) {}
-        function beat() { try { localStorage.setItem(RUN + sid, String(Date.now())); } catch (e) {} }
+        var closed = false;
+        function beat() { if (closed) return; try { localStorage.setItem(RUN + sid, String(Date.now())); } catch (e) {} }
         beat(); setInterval(beat, 15000);
-        window.addEventListener('pagehide', function (e) { log('info', e.persisted ? 'Page hidden (kept in memory)' : 'Page closed or reloaded'); try { if (!e.persisted) localStorage.removeItem(RUN + sid); } catch (x) {} flush(); });
-        window.addEventListener('pageshow', function (e) { if (e.persisted) { beat(); log('info', 'Page restored from memory'); } });
-        document.addEventListener('visibilitychange', function () { log('info', document.hidden ? 'Tab hidden' : 'Tab visible'); beat(); if (document.hidden) flush(); });
+        window.addEventListener('pagehide', function (e) { log('info', e.persisted ? 'Page hidden (kept in memory)' : 'Page closed or reloaded'); if (!e.persisted) { closed = true; try { localStorage.removeItem(RUN + sid); } catch (x) {} } flush(); });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { closed = false; beat(); log('info', 'Page restored from memory'); } });
+        document.addEventListener('visibilitychange', function () { if (closed) return; log('info', document.hidden ? 'Tab hidden' : 'Tab visible'); beat(); if (document.hidden) flush(); });
         document.addEventListener('freeze', function () { log('warn', 'Browser froze the page'); flush(); });
         document.addEventListener('resume', function () { log('info', 'Page resumed after a freeze'); });
         window.addEventListener('online', function () { log('info', 'Network: online'); });
@@ -4640,7 +4641,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.70.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.70.1';   // keep in step with the newest entry in CHANGELOG.md
         try { hubLog('info', `Hub v${HUB_VERSION} · ${document.body.classList.contains('layout-dock') ? 'dock' : 'classic'} layout · ${innerWidth}x${innerHeight} · ${navigator.onLine ? 'online' : 'offline'} · ${(navigator.userAgent.match(/(Edg|Firefox|Chrome|CriOS|Safari)\/[\d.]+/) || ['unknown browser'])[0]}${/Mobi|Android|iPhone/.test(navigator.userAgent) ? ' · mobile' : ''}${matchMedia('(display-mode: standalone)').matches ? ' · installed app' : ''}`); } catch (e) {}
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
