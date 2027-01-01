@@ -1191,6 +1191,45 @@
             .layout-dock .select-bar { bottom: 6.5rem; }
             .layout-dock .modal-card { width: min(440px, 94vw); }
         }
+        /* ===== Classic layout on phones and small tablets: the sidebar becomes a slide-in menu, the page gets the whole screen ===== */
+        .cl-menu-btn, #cl-scrim { display: none; }
+        @media (max-width: 860px) {
+            body:not(.layout-dock) { height: 100vh; height: 100dvh; width: 100%; }
+            body:not(.layout-dock) .cl-menu-btn { display: flex; flex-shrink: 0; width: 2.4rem; height: 2.4rem; border-radius: 0.7rem; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1); color: white; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+            body:not(.layout-dock) .cl-menu-btn svg { width: 1.25rem; height: 1.25rem; }
+            body:not(.layout-dock) .cl-menu-btn:active { background: rgba(255,255,255,0.16); }
+            body:not(.layout-dock) #cl-scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); z-index: 55; opacity: 0; pointer-events: none; transition: opacity 0.22s; }
+            body:not(.layout-dock).cl-nav-open #cl-scrim { opacity: 1; pointer-events: auto; }
+            body:not(.layout-dock) .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(88vw, 21rem); max-height: none; height: 100vh; height: 100dvh; z-index: 60; transform: translateX(-105%); transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); padding-bottom: env(safe-area-inset-bottom); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-shadow: none; }
+            body:not(.layout-dock).cl-nav-open .sidebar { transform: none; box-shadow: 0 0 60px rgba(0,0,0,0.6); }
+            body:not(.layout-dock) .sidebar .friend-row, body:not(.layout-dock) .sidebar .nav-item, body:not(.layout-dock) .sidebar .tool-chip, body:not(.layout-dock) .sidebar .btn-load { min-height: 2.75rem; }
+            body:not(.layout-dock) .main-area { width: 100%; min-width: 0; }
+            body:not(.layout-dock) .top-bar { height: auto; flex-wrap: wrap; padding: 0.55rem 0.75rem; row-gap: 0.5rem; column-gap: 0.6rem; justify-content: flex-start; padding-top: max(0.55rem, env(safe-area-inset-top)); }
+            body:not(.layout-dock) .top-bar-left { flex: 1 1 0; min-width: 0; gap: 0.6rem; }
+            body:not(.layout-dock) .top-bar-title { font-size: 1rem; }
+            body:not(.layout-dock) .view-tabs { order: 3; flex: 1 0 100%; }
+            body:not(.layout-dock) .view-tabs .view-tab { flex: 1; justify-content: center; padding: 0.5rem 0.4rem; }
+            body:not(.layout-dock) #gallery-search-wrap, body:not(.layout-dock) #chat-actions-wrap { order: 5; flex: 1 0 100%; }
+            body:not(.layout-dock) #gallery-search-wrap .search-bar-wrap { width: 100%; }
+            body:not(.layout-dock) .search-input { width: 100%; min-width: 0; flex: 1; }
+            body:not(.layout-dock) .type-filter-btn { flex-shrink: 0; min-height: 2.2rem; }
+            body:not(.layout-dock) #chat-actions-wrap { justify-content: flex-end; }
+            body:not(.layout-dock) #clock, body:not(.layout-dock) #hub-version { display: none; }
+            body:not(.layout-dock) .gallery-container { padding: 0.8rem 0.7rem 6rem; }
+            body:not(.layout-dock) .media-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.6rem; }
+            body:not(.layout-dock) .group-header { margin-top: 1.2rem; padding-left: 0.2rem; padding-right: 0.2rem; }
+            body:not(.layout-dock) .group-title { font-size: 1.05rem; }
+            body:not(.layout-dock) .messages-area { padding: 0.9rem 0.75rem; }
+            body:not(.layout-dock) .msg-row { max-width: 88%; }
+            body:not(.layout-dock) .composer-area { padding: 0.5rem 0.7rem calc(0.7rem + env(safe-area-inset-bottom)); }
+            body:not(.layout-dock) .composer-input { font-size: 1rem; }
+            body:not(.layout-dock) .modal-card { width: min(440px, 94vw); padding: 1.15rem; max-height: 88dvh; }
+            body:not(.layout-dock) .select-bar { bottom: 1rem; max-width: 96vw; flex-wrap: wrap; justify-content: center; }
+            body:not(.layout-dock) .welcome-state { padding: 1.25rem 1rem; }
+            body:not(.layout-dock) .welcome-actions .btn-discover, body:not(.layout-dock) .welcome-actions button { flex: 1 1 100%; }
+            body:not(.layout-dock) #peer-activity-box { margin: 0.5rem 0.8rem 0.1rem; }
+        }
+        @media (max-width: 420px) { body:not(.layout-dock) .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } body:not(.layout-dock) .top-bar-title { font-size: 0.95rem; } }
         /* ===== Dock, Switch 2 style: no big panel, a column of big icons, a calm five-across grid, a footer with button hints ===== */
         .layout-dock .main-area { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding-left: 4.9rem; animation: none; }
         .layout-dock .main-area::before, .layout-dock .main-area::after { display: none; }
@@ -1297,6 +1336,7 @@
     <script>try { if (localStorage.getItem('switch_hub_layout') !== 'classic') document.body.classList.add('layout-dock'); } catch (e) {}</script>
     <script src="notice.js"></script>
 
+    <div id="cl-scrim"></div>
     <aside class="sidebar">
         <div class="sidebar-header">
             <img src="logo.png" alt="Switch Hub logo" class="sidebar-logo">
@@ -1425,6 +1465,7 @@
     <main class="main-area">
         <header class="top-bar" id="top-bar">
             <div class="top-bar-left">
+                <button type="button" class="cl-menu-btn" id="btn-cl-menu" aria-label="Open menu" title="Menu"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 7h16M4 12h16M4 17h16"/></svg></button>
                 <span class="view-indicator" id="top-view-indicator"></span>
                 <div>
                     <div class="top-bar-title" id="top-bar-title">My SD Card</div>
@@ -4437,7 +4478,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.65.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.66.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -9271,6 +9312,19 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         }
         document.getElementById('btn-link-send').addEventListener('click', startLinkSend);
         document.getElementById('btn-link-receive').addEventListener('click', startLinkReceive);
+
+        // Classic layout on a phone: the menu button opens the sidebar as a drawer; picking something closes it again.
+        (function () {
+            const setNav = (open) => { document.body.classList.toggle('cl-nav-open', !!open); const b = document.getElementById('btn-cl-menu'); if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+            document.getElementById('btn-cl-menu').addEventListener('click', () => setNav(!document.body.classList.contains('cl-nav-open')));
+            document.getElementById('cl-scrim').addEventListener('click', () => setNav(false));
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('cl-nav-open')) setNav(false); });
+            window.addEventListener('resize', () => { if (window.innerWidth > 860) setNav(false); });
+            document.querySelector('.sidebar').addEventListener('click', (e) => {
+                if (!document.body.classList.contains('cl-nav-open')) return;
+                if (e.target.closest('.friend-row, .nav-item, .tool-chip, .peer-chip:not(#btn-games), #btn-select-folder, #btn-reopen-folder, #btn-add-captures, #btn-open-settings, #my-profile-card, #btn-copy-invite-link, #btn-unload-sd')) setTimeout(() => setNav(false), 60);
+            });
+        })();
 
         // ============================================================
         // KEYBOARD SHORTCUTS

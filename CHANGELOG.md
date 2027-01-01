@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.66.0] - 2027-01-01
+
+### Changed
+- **The Classic layout now works properly on phones and small tablets.** Below 860 px wide the sidebar turns into a slide-in menu (new menu button top left, tap outside or press Esc to close, and it closes itself when you pick something), so the gallery and chat get the whole screen instead of being pushed off to the side. The top bar wraps neatly with full-width search and Gallery/Chat tabs, the grid goes two across, chat bubbles and the message box fit the screen (and respect the phone's home-bar area), windows fit the width, and menu rows are bigger to tap. Desktop Classic and the Dock layout look exactly as before.
+
 ## [1.65.0] - 2026-12-31
 
 ### Added
