@@ -2,6 +2,13 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.68.1] - 2027-01-01
+
+### Fixed
+- **The start screen could not be scrolled on a phone.** Its content is taller than a phone screen and was being clipped, so swiping did nothing. It now scrolls (and is still centred when it fits).
+- **The Classic layout's menu button did nothing on phones.** Its code was removed by accident together with "Link another device" in 1.67.0; it is back.
+- **The Year in Review banner covered the menu button on phones** (Classic layout), so tapping the menu button hit the banner instead. On phones the banner now sits at the bottom of the screen.
+
 ## [1.68.0] - 2027-01-01
 
 ### Added
