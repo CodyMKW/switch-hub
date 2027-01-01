@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.64.1] - 2026-12-31
+
+### Fixed
+- The "Add captures to SD card" button now matches the other sidebar buttons: it has a proper Dock-layout style and a soft hover instead of turning white with black text.
+
 ## [1.64.0] - 2026-12-31
 
 ### Added

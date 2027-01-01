@@ -304,6 +304,8 @@
         }
         .btn-load:hover:not(:disabled) { background-color: white; color: black; }
         .btn-load:hover:not(:disabled) svg { color: var(--switch-red); }
+        #btn-add-captures:hover:not(:disabled), #btn-reopen-folder:hover:not(:disabled) { background: rgba(255,255,255,0.12) !important; color: white; }
+        #btn-add-captures:hover:not(:disabled) svg, #btn-reopen-folder:hover:not(:disabled) svg { color: white; }
         .btn-load svg { width: 1.15rem; height: 1.15rem; transition: color 0.2s; }
         .btn-load:disabled { opacity: 0.5; cursor: not-allowed; }
         .btn-usb { background-color: transparent; border: 1px solid var(--switch-light); color: var(--switch-muted); box-shadow: none; }
@@ -909,6 +911,11 @@
         .layout-dock #btn-reopen-folder svg { width: 1.35rem; height: 1.35rem; margin: 0; }
         .layout-dock #btn-reopen-folder #reopen-label { display: none; }
         .layout-dock #btn-reopen-folder:hover { background: var(--dk-grad); color: #fff; }
+        .layout-dock #btn-add-captures { width: 3.7rem !important; margin: 0 0 0.35rem !important; padding: 0.55rem 0; flex-direction: column; gap: 0.2rem; font-size: 0; line-height: 1; border-radius: 1rem; background: var(--dk-soft) !important; border: 1px solid var(--dk-line) !important; box-shadow: none; }
+        .layout-dock #btn-add-captures::after { content: 'Add'; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.02em; }
+        .layout-dock #btn-add-captures svg { width: 1.35rem; height: 1.35rem; margin: 0; }
+        .layout-dock #btn-add-captures:hover { background: var(--dk-grad) !important; color: #fff; }
+        .layout-dock #btn-add-captures:hover svg { color: #fff; }
         .layout-dock .sidebar > div[style*="padding: 0 0.6rem"] { width: 100%; padding: 0 0.4rem !important; }
         .layout-dock .section-title { padding: 0; margin: 0.8rem 0 0.35rem; flex-direction: column; gap: 0.3rem; align-items: center; width: 100%; position: relative; }
         .layout-dock .section-title::before { content: ''; width: 2rem; height: 1px; background: var(--dk-line); }
@@ -4421,7 +4428,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.64.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.64.1';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
