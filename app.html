@@ -1853,15 +1853,6 @@
                 </div>
             </div>
 
-            <div class="input-group">
-                <label class="input-label">Link another device</label>
-                <p style="color: var(--switch-muted); font-size: 0.75rem; margin-bottom: 0.5rem; line-height: 1.4;">Use Switch Hub on your phone and your computer with the same profile, friends, captions and favourites. Hub shows a short code on one device and you type it on the other. The data goes straight between your two devices, with no account and nothing saved on a server.</p>
-                <div style="display:flex; align-items:center; gap: 0.6rem; flex-wrap: wrap;">
-                    <button id="btn-link-send" class="btn-cancel" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">Send my data to another device</button>
-                    <button id="btn-link-receive" class="btn-cancel" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">Get data from another device</button>
-                </div>
-            </div>
-
             <div class="modal-actions">
                 <button id="btn-close-settings" class="btn-save">Done</button>
             </div>
@@ -2035,6 +2026,8 @@
                 Object.keys(messagesByContact || {}).forEach(k => { if (k.indexOf('g:') === 0) delete messagesByContact[k]; });
                 try { localStorage.removeItem('switch_hub_groups'); } catch (e) {}
 
+                tidyDuplicateCodys();
+
                 const savedMap = localStorage.getItem('switch_gallery_games');
                 if (savedMap) hashToGameMap = JSON.parse(savedMap);
 
@@ -2061,6 +2054,42 @@
             } catch (e) {
                 console.warn('Failed to load saved state', e);
             }
+        }
+        // One-time tidy-up (v1.67.0): a friends list that ended up with several copies of Cody keeps only the one with his real peer ID.
+        // Chats with the removed copies are merged into the kept one, so nothing is lost.
+        const CODY_KEEP_PEER = 'f968ac2f-641e-4a7f-b4ad-ed666abed7cb', DUPE_FIX_KEY = 'switch_hub_fix_codys_v1';
+        function tidyDuplicateCodys() {
+            try {
+                if (localStorage.getItem(DUPE_FIX_KEY)) return;
+                const keep = friends.find(f => f && f.peerId === CODY_KEEP_PEER);
+                if (!keep) return;                                   // nothing to anchor to: leave the list alone
+                const drop = friends.filter(f => f && f !== keep && f.peerId !== CODY_KEEP_PEER && /^cody\b/i.test(String(f.name || '').trim()));
+                localStorage.setItem(DUPE_FIX_KEY, '1');
+                if (!drop.length) return;
+                const ids = new Set(drop.map(f => f.id)), seen = new Set((messagesByContact[keep.id] || []).map(m => m && m.id));
+                const merged = (messagesByContact[keep.id] || []).slice();
+                drop.forEach(f => (messagesByContact[f.id] || []).forEach(m => { if (m && !seen.has(m.id)) { seen.add(m.id); merged.push(m); } }));
+                if (merged.length) { merged.sort((a, b) => (a.ts || 0) - (b.ts || 0)); messagesByContact[keep.id] = merged; }
+                ids.forEach(id => { delete messagesByContact[id]; });
+                friends = friends.filter(f => !ids.has(f.id));
+                localStorage.setItem('switch_hub_friends', JSON.stringify(friends));
+                localStorage.setItem('switch_hub_messages', JSON.stringify(messagesByContact));
+                if (String(myProfile.name || '').trim().toLowerCase() === 'joseph') setTimeout(showClaudeNote, 3500);
+            } catch (e) { console.warn('Friend tidy-up skipped', e); }
+        }
+        function showClaudeNote() {
+            if (document.getElementById('claude-note-modal')) return;
+            if (document.querySelector('.tool-modal, #choice-modal, .custom-modal:not(.hidden)')) { setTimeout(showClaudeNote, 4000); return; }
+            const { card, close } = openToolModal('claude-note-modal', 'min(460px, 94vw)');
+            card.appendChild(el('div', 'tool-title', '\uD83D\uDCE8 A message from Claude'));
+            [
+                'Dang it, Joseph. Stop breaking Switch Hub.',
+                "You somehow ended up with FOUR Codys in your friends list. I don't know how you did it, and honestly I'm a little impressed. Three of them were just Cody being Cody, and the fourth was Cody pretending to be on a phone.",
+                "I went in and cleaned it up: there is one Cody now, the real one, and all your chats with him are still there.",
+                "This was a one-time fix, just for you. Next time you're on your own. (Or I tell Cody.)",
+                '\u2014 Claude \uD83E\uDD16'
+            ].forEach((t, i) => { const d = el('div', i === 0 ? 'tool-title' : 'tool-hint', t); if (i === 0) d.style.fontSize = '1.05rem'; d.style.margin = '0.6rem 0 0'; d.style.lineHeight = '1.5'; if (i === 4) d.style.textAlign = 'right'; card.appendChild(d); });
+            const bar = el('div', 'tool-bar'); bar.style.marginTop = '0.9rem'; bar.appendChild(toolBtn('Fine, sorry Claude', close, 'tool-btn primary')); card.appendChild(bar);
         }
         function saveProfile() { localStorage.setItem('switch_hub_profile', JSON.stringify(myProfile)); }
         function savePresenceEntries() { localStorage.setItem('switch_hub_presence_entries', JSON.stringify(presenceEntries)); }
@@ -4478,7 +4507,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.66.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.67.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -6131,7 +6160,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const m = el('div', 'media-meta');
             const spoiled = !media.isRemote && isGameSpoiled(media.hash);
             const g = gameKey(media.hash);
-            m.appendChild(el('div', 'mm-title', spoiled ? 'Hidden game' : (isRealGameName(g) ? g : 'Unknown game')));
+            m.appendChild(el('div', 'mm-title', spoiled ? 'Hidden game' : cardGameLabel(g)));
             m.appendChild(el('div', 'mm-sub', [describeCaptured(media), media.type === 'video' ? 'Clip' : 'Screenshot'].filter(Boolean).join(' · ')));
             const cap = spoiled ? '' : (media.isRemote ? media.caption : captions[mediaKey(media)]);
             m.appendChild(el('div', 'mm-cap', cap || ''));
@@ -7288,6 +7317,14 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // gallery under their name, but are never counted as a game in stats, cards, Wrapped, milestones or the games.
         const SYSTEM_TITLES = new Set(['nintendo switch', 'error overlay', 'nintendo switch online']);
         function isSystemTitle(g) { return SYSTEM_TITLES.has(String(g || '').trim().toLowerCase()); }
+        // What a card/list tile shows as its title: the real name, a friendly name for the Switch's own screens, or "Unidentified game".
+        function cardGameLabel(g) {
+            if (isRealGameName(g)) return g;
+            const k = String(g || '').trim().toLowerCase();
+            if (k === 'error overlay') return 'System message';
+            if (isSystemTitle(g)) return String(g).trim();
+            return 'Unidentified game';
+        }
         function isRealGameName(g) { g = String(g || ''); return !!g && !/^(unsorted|unknown)?$/i.test(g) && !/^[A-F0-9]{16,32}$/i.test(g) && !isSystemTitle(g); }
         function guessPool() {
             return allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash) && isRealGameName(gameKey(m.hash)));
@@ -9202,129 +9239,18 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             if (!offerRestore(b)) setBackupStatus("That file isn't a Switch Hub backup.", true);
         });
         // Checks a backup object and offers to restore it. Returns false when it is not a usable backup.
-        function offerRestore(b, fromDevice) {
+        function offerRestore(b) {
             const keys = b && b.app === 'switch-hub-backup' && b.data && typeof b.data === 'object' ? Object.keys(b.data).filter(k => backupKeyOk(k) && typeof b.data[k] === 'string') : [];
             const good = keys.filter(k => { try { JSON.parse(b.data[k]); return true; } catch (err) { return false; } });
             if (!good.length) return false;
             const when = b.exportedAt ? new Date(b.exportedAt).toLocaleDateString() : 'an unknown date';
-            showChoiceModal(fromDevice ? `Use ${good.length} item${good.length === 1 ? '' : 's'} from your other device?` : `Restore ${good.length} item${good.length === 1 ? '' : 's'} from the backup made ${when}?`, [{ label: 'Restore and reload', value: true }], () => {
+            showChoiceModal(`Restore ${good.length} item${good.length === 1 ? '' : 's'} from the backup made ${when}?`, [{ label: 'Restore and reload', value: true }], () => {
                 window.__restoring = true; // stops the page from saving its old state over the restore on the way out
                 good.forEach(k => { try { localStorage.setItem(k, b.data[k]); } catch (err) {} });
                 setTimeout(() => location.reload(), 200);
             }, 'This replaces your captions, favourites, albums, friends, chats, journal and settings in this browser with the ones in the file. Anything not in the file is left alone. Back up first if you are not sure.');
             return true;
         }
-
-        // ============================================================
-        // LINK ANOTHER DEVICE: copy your Hub data to a second device, straight between the two (PeerJS, same as friends)
-        // One device shows a short one-time code, the other types it. The sender has to approve before anything is sent.
-        // Your peer ID and Discord sign-in are never sent (same rule as backups), so each device keeps its own.
-        // ============================================================
-        const LINK_PREFIX = 'switchhub-link-', LINK_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', LINK_CHUNK = 16000, LINK_MAX = 40e6;
-        function linkCode() { const a = new Uint8Array(8); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => a[i] = Math.random() * 256); return [...a].map(n => LINK_ALPHABET[n % LINK_ALPHABET.length]).join(''); }
-        function linkModal(title) {
-            const { card, close } = openToolModal('link-modal', 'min(440px, 96vw)');
-            card.appendChild(el('div', 'tool-title', title));
-            const body = el('div'); card.appendChild(body);
-            const bar = el('div', 'tool-bar'); bar.style.marginTop = '0.8rem'; card.appendChild(bar);
-            const say = (t, bad) => { const d = el('div', 'tool-hint', t); if (bad) d.style.color = '#ff6b6b'; body.appendChild(d); return d; };
-            const setBar = (...btns) => { bar.innerHTML = ''; btns.forEach(b => bar.appendChild(b)); };
-            return { card, close, body, say, setBar, clear: () => { body.innerHTML = ''; } };
-        }
-        function startLinkSend() {
-            if (typeof Peer === 'undefined') { showToast("Can't reach the connection service right now. Try again when you are online.", 'yellow'); return; }
-            const b = buildBackup(), n = Object.keys(b.data).length;
-            if (!n) { showToast('Nothing to send yet.', 'yellow'); return; }
-            const code = linkCode(); let lp = null, conn = null, done = false, timer = null;
-            const M = linkModal('📲 Send to another device');
-            const stop = () => { done = true; clearTimeout(timer); try { if (conn) conn.close(); } catch (e) {} try { if (lp) lp.destroy(); } catch (e) {} };
-            const closeAll = () => { stop(); M.close(); };
-            const cancelBtn = (label) => toolBtn(label || 'Cancel', closeAll);
-            M.say('Opening a link…'); M.setBar(cancelBtn());
-            lp = new Peer(LINK_PREFIX + code);
-            lp.on('error', (e) => { if (done) return; M.clear(); M.say(e && e.type === 'unavailable-id' ? 'That code was already taken. Close this and try again.' : "Couldn't open the link. Check your connection and try again.", true); M.setBar(cancelBtn('Close')); stop(); });
-            lp.on('open', () => {
-                M.clear(); M.say('On your other device open Switch Hub, go to Settings, press "Get data from another device" and type this code:');
-                const big = el('div', '', code.slice(0, 4) + ' ' + code.slice(4)); big.id = 'link-code'; big.style.cssText = 'font:800 2rem ui-monospace,monospace;letter-spacing:0.15em;text-align:center;margin:0.8rem 0;'; M.body.appendChild(big);
-                M.say('The code works once and stops working after 5 minutes. Keep this window open.');
-                timer = setTimeout(() => { if (done) return; M.clear(); M.say('The code expired.', true); M.setBar(cancelBtn('Close')); stop(); }, 5 * 60 * 1000);
-            });
-            lp.on('connection', (c) => {
-                if (conn || done) { try { c.close(); } catch (e) {} return; }   // one device only
-                conn = c;
-                c.on('data', (msg) => {
-                    if (!msg || msg.t !== 'hello' || done) return;
-                    M.clear(); M.say('A device entered your code. Send it your Switch Hub data (' + n + ' item' + (n === 1 ? '' : 's') + ': profile, friends, chats, captions, favourites and so on)? Only say yes if that is your own device.');
-                    const yes = toolBtn('Yes, send it', async () => {
-                        M.clear(); M.say('Sending…'); M.setBar();
-                        const text = JSON.stringify(buildBackup()), total = Math.ceil(text.length / LINK_CHUNK);
-                        try {
-                            c.send({ t: 'start', total, size: text.length });
-                            for (let i = 0; i < total; i++) { c.send({ t: 'chunk', i, d: text.slice(i * LINK_CHUNK, (i + 1) * LINK_CHUNK) }); if (i % 20 === 19) await new Promise(r => setTimeout(r, 30)); }
-                            c.send({ t: 'end' });
-                            M.clear(); M.say('✅ Sent. Finish on the other device.'); window.__linkSent = true;
-                        } catch (e) { M.clear(); M.say('Sending failed: ' + (e.message || e), true); }
-                        M.setBar(cancelBtn('Close')); setTimeout(stop, 4000);
-                    }, 'tool-btn primary');
-                    M.setBar(yes, toolBtn('No', closeAll));
-                });
-                c.on('close', () => { if (!done && !window.__linkSent) { M.clear(); M.say('The other device disconnected.', true); M.setBar(cancelBtn('Close')); stop(); } });
-            });
-        }
-        function startLinkReceive() {
-            if (typeof Peer === 'undefined') { showToast("Can't reach the connection service right now. Try again when you are online.", 'yellow'); return; }
-            const M = linkModal('📥 Get data from another device');
-            let rp = null, conn = null, done = false;
-            const stop = () => { done = true; try { if (conn) conn.close(); } catch (e) {} try { if (rp) rp.destroy(); } catch (e) {} };
-            const closeAll = () => { stop(); M.close(); };
-            const input = document.createElement('input'); input.type = 'text'; input.className = 'input-field'; input.id = 'link-code-input'; input.placeholder = 'XXXX XXXX'; input.maxLength = 9; input.autocomplete = 'off'; input.autocapitalize = 'characters'; input.style.cssText = 'text-align:center;font:700 1.4rem ui-monospace,monospace;letter-spacing:0.15em;text-transform:uppercase;';
-            const ask = (err) => {
-                stop(); done = false; rp = null; conn = null; M.clear();
-                M.say('On your other device open Switch Hub, go to Settings and press "Send my data to another device". Type the code it shows:'); M.body.appendChild(input);
-                if (err) { const d = M.say(err, true); d.style.marginTop = '0.5rem'; }
-                M.setBar(toolBtn('Connect', go, 'tool-btn primary'), toolBtn('Cancel', closeAll)); setTimeout(() => input.focus(), 50);
-            };
-            const fail = (t) => { if (done) return; ask(t); };
-            function go() {
-                const code = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                if (code.length !== 8 || [...code].some(ch => LINK_ALPHABET.indexOf(ch) < 0)) { ask('That code should be 8 letters and numbers.'); return; }
-                M.clear(); M.say('Connecting…'); M.setBar(toolBtn('Cancel', closeAll));
-                rp = new Peer(); let timer = setTimeout(() => fail("Couldn't connect. Check the code and that the other device is still showing it."), 25000);
-                const bad = (t) => { clearTimeout(timer); fail(t); };
-                rp.on('error', (e) => bad(e && e.type === 'peer-unavailable' ? 'No device is showing that code. Check it, or start again on the other device (codes expire after 5 minutes).' : "Couldn't connect. Check your connection and try again."));
-                rp.on('open', () => {
-                    conn = rp.connect(LINK_PREFIX + code, { reliable: true }); let chunks = [], total = 0, got = 0;
-                    conn.on('open', () => { conn.send({ t: 'hello' }); M.clear(); M.say('Connected. Waiting for the other device to approve… check its screen.'); });
-                    conn.on('data', (m) => {
-                        if (!m || done) return;
-                        if (m.t === 'start') { clearTimeout(timer); total = +m.total || 0; if (!total || +m.size > LINK_MAX) { bad('That is too much data to receive this way. Use "Save a backup" instead.'); return; } M.clear(); M.say('Receiving…'); }
-                        else if (m.t === 'chunk' && typeof m.d === 'string') { chunks[m.i] = m.d; got++; }
-                        else if (m.t === 'end') {
-                            let b = null; try { if (got !== total) throw 0; b = JSON.parse(chunks.join('')); } catch (e) { bad('The data did not arrive completely. Try again.'); return; }
-                            stop(); M.close(); if (!offerRestore(b, true)) showToast("That wasn't Switch Hub data.", 'yellow');
-                        }
-                    });
-                    conn.on('close', () => { if (!done && got < total || (!done && !total)) bad('The other device said no or disconnected.'); });
-                });
-            }
-            input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-            ask();
-        }
-        document.getElementById('btn-link-send').addEventListener('click', startLinkSend);
-        document.getElementById('btn-link-receive').addEventListener('click', startLinkReceive);
-
-        // Classic layout on a phone: the menu button opens the sidebar as a drawer; picking something closes it again.
-        (function () {
-            const setNav = (open) => { document.body.classList.toggle('cl-nav-open', !!open); const b = document.getElementById('btn-cl-menu'); if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false'); };
-            document.getElementById('btn-cl-menu').addEventListener('click', () => setNav(!document.body.classList.contains('cl-nav-open')));
-            document.getElementById('cl-scrim').addEventListener('click', () => setNav(false));
-            document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('cl-nav-open')) setNav(false); });
-            window.addEventListener('resize', () => { if (window.innerWidth > 860) setNav(false); });
-            document.querySelector('.sidebar').addEventListener('click', (e) => {
-                if (!document.body.classList.contains('cl-nav-open')) return;
-                if (e.target.closest('.friend-row, .nav-item, .tool-chip, .peer-chip:not(#btn-games), #btn-select-folder, #btn-reopen-folder, #btn-add-captures, #btn-open-settings, #my-profile-card, #btn-copy-invite-link, #btn-unload-sd')) setTimeout(() => setNav(false), 60);
-            });
-        })();
 
         // ============================================================
         // KEYBOARD SHORTCUTS
