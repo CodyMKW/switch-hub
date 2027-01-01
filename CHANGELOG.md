@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.65.0] - 2026-12-31
+
+### Added
+- **Link another device.** Settings has two new buttons, "Send my data to another device" and "Get data from another device". One device shows a one-time 8-character code, the other types it, the sender approves, and your profile, friends, chats, captions, favourites and other Hub data are copied over directly between the two devices (no account, nothing stored on a server). Your peer ID and Discord sign-in are not copied, so each device keeps its own.
+
 ## [1.64.2] - 2027-01-01
 
 ### Added
