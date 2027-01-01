@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.69.0] - 2027-01-01
+
+### Added
+- **See your friends' favourites.** When you open a friend's gallery, the captures they marked as favourites get a 💜, and a new 💜 filter button shows only those. It updates live when they heart something. Turn it off in Settings > Favourites ("Let friends see which of my captures are favourites"); it is on by default, and only the fact that something is a favourite is shared.
+- **Captions filter.** A new 📝 button shows only captures that have a caption, in your own gallery and in a friend's (in the Dock layout it is in the Filter menu, along with the friend-favourites option).
+
+### Fixed
+- **Spamming reactions made the screen flash.** Reactions in the viewer are now limited to a few on screen at a time, the reaction buttons ignore presses that come faster than five a second, and a reaction is only saved onto a capture (and announced with a pop-up) once, however often it is pressed.
+
 ## [1.68.1] - 2027-01-01
 
 ### Fixed
