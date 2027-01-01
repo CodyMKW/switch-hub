@@ -2027,6 +2027,7 @@
                 try { localStorage.removeItem('switch_hub_groups'); } catch (e) {}
 
                 tidyDuplicateCodys();
+                maybeShowMergeNote();
 
                 const savedMap = localStorage.getItem('switch_gallery_games');
                 if (savedMap) hashToGameMap = JSON.parse(savedMap);
@@ -2077,22 +2078,58 @@
                 if (String(myProfile.name || '').trim().toLowerCase() === 'joseph') setTimeout(showClaudeNote, 3500);
             } catch (e) { console.warn('Friend tidy-up skipped', e); }
         }
-        function showClaudeNote() {
-            if (document.getElementById('claude-note-modal')) return;
-            if (document.querySelector('.tool-modal, #choice-modal, .custom-modal:not(.hidden)')) { setTimeout(showClaudeNote, 4000); return; }
-            const { card, close } = openToolModal('claude-note-modal', 'min(460px, 94vw)');
+        // A small pop-up "from Claude", shown once to one person (see the callers). paras[0] is the headline, the last is the sign-off.
+        function openClaudeNote(id, paras) {
+            if (document.getElementById(id)) return;
+            if (document.querySelector('.tool-modal, #choice-modal, .custom-modal:not(.hidden)')) { setTimeout(() => openClaudeNote(id, paras), 4000); return; }
+            const { card, close } = openToolModal(id, 'min(460px, 94vw)');
             card.appendChild(el('div', 'tool-title', '\uD83D\uDCE8 A message from Claude'));
-            [
+            paras.forEach((t, i) => { const d = el('div', i === 0 ? 'tool-title' : 'tool-hint', t); if (i === 0) d.style.fontSize = '1.05rem'; d.style.margin = '0.6rem 0 0'; d.style.lineHeight = '1.5'; if (i === paras.length - 1) d.style.textAlign = 'right'; card.appendChild(d); });
+            const bar = el('div', 'tool-bar'); bar.style.marginTop = '0.9rem'; bar.appendChild(toolBtn('Fine, sorry Claude', close, 'tool-btn primary')); card.appendChild(bar);
+        }
+        function showClaudeNote() {
+            openClaudeNote('claude-note-modal', [
                 'Dang it, Joseph. Stop breaking Switch Hub.',
                 "You somehow ended up with FOUR Codys in your friends list. I don't know how you did it, and honestly I'm a little impressed. Three of them were just Cody being Cody, and the fourth was Cody pretending to be on a phone.",
                 "I went in and cleaned it up: there is one Cody now, the real one, and all your chats with him are still there.",
                 "This was a one-time fix, just for you. Next time you're on your own. (Or I tell Cody.)",
-                '\u2014 Claude \uD83E\uDD16'
-            ].forEach((t, i) => { const d = el('div', i === 0 ? 'tool-title' : 'tool-hint', t); if (i === 0) d.style.fontSize = '1.05rem'; d.style.margin = '0.6rem 0 0'; d.style.lineHeight = '1.5'; if (i === 4) d.style.textAlign = 'right'; card.appendChild(d); });
-            const bar = el('div', 'tool-bar'); bar.style.marginTop = '0.9rem'; bar.appendChild(toolBtn('Fine, sorry Claude', close, 'tool-btn primary')); card.appendChild(bar);
+                '\u2014 Claude \uD83E\uDD16']);
+        }
+        // Second note, for the Merge friends feature: shown once, to anyone whose profile name is Joseph.
+        function maybeShowMergeNote() {
+            try {
+                if (String(myProfile.name || '').trim().toLowerCase() !== 'joseph' || localStorage.getItem('switch_hub_claude_note_merge_v1')) return;
+                localStorage.setItem('switch_hub_claude_note_merge_v1', '1');
+                setTimeout(() => openClaudeNote('claude-note2-modal', [
+                    "Joseph. It's me again.",
+                    "You opened Switch Hub in Edge. Cody now has two of you: the Chrome Joseph and the Edge Joseph, both technically real, both chatty. Hub can't tell that one human owns several browsers, because every browser gets its own ID. I hadn't planned for that, because I never imagined anyone would be this committed to the bit.",
+                    "So I built a \u201CMerge friends\u201D button just for you. Cody can now fold your browsers into one Joseph, chats included. You accidentally improved Switch Hub by being a menace. Please do not take this as encouragement.",
+                    "Firefox next? Safari? A smart fridge? Go on, I'm ready.",
+                    '\u2014 Claude \uD83E\uDD16 (tired, but invested)']), 5000);
+            } catch (e) {}
         }
         function saveProfile() { localStorage.setItem('switch_hub_profile', JSON.stringify(myProfile)); }
         function savePresenceEntries() { localStorage.setItem('switch_hub_presence_entries', JSON.stringify(presenceEntries)); }
+        // A friend is found by their main peer ID or by any extra one (a friend who uses Hub in several browsers, merged into one entry).
+        function friendByPeer(pid) { return friends.find(f => f.peerId === pid || (Array.isArray(f.altPeerIds) && f.altPeerIds.indexOf(pid) >= 0)); }
+        // Folds friend `dropId` into friend `keepId`: chats are combined, both browsers' peer IDs point at the kept entry.
+        function mergeFriends(keepId, dropId) {
+            const K = friends.find(f => f.id === keepId), D = friends.find(f => f.id === dropId);
+            if (!K || !D || K === D) return false;
+            if (connectedFriendId === D.id && activeConnection) { try { activeConnection.close(); } catch (e) {} connectedFriendId = null; }
+            K.altPeerIds = [...new Set([...(K.altPeerIds || []), D.peerId, ...(D.altPeerIds || [])].filter(x => x && x !== K.peerId))];
+            if (D.since && (!K.since || D.since < K.since)) K.since = D.since;
+            ['avatar', 'status', 'bio', 'favGame', 'accent', 'friendCode', 'presenceNsaId'].forEach(k => { if (!K[k] && D[k]) K[k] = D[k]; });
+            const seen = new Set(), merged = [];
+            [...(messagesByContact[K.id] || []), ...(messagesByContact[D.id] || [])].forEach(m => { if (m && !seen.has(m.id)) { seen.add(m.id); merged.push(m); } });
+            merged.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+            if (merged.length) messagesByContact[K.id] = merged;
+            delete messagesByContact[D.id];
+            friends = friends.filter(f => f.id !== D.id);
+            if (activeFriendId === D.id) activeFriendId = K.id;
+            saveFriends(); try { flushMessages(); } catch (e) {}
+            return true;
+        }
         function saveFriends() { localStorage.setItem('switch_hub_friends', JSON.stringify(friends)); }
         let saveMessagesTimer = null;
         function saveMessages() {
@@ -2845,7 +2882,7 @@
             });
 
             peer.on('connection', (conn) => {
-                let friend = friends.find(f => f.peerId === conn.peer);
+                let friend = friendByPeer(conn.peer);
                 if (!friend) {
                     friend = { id: uid(), name: 'New Friend', peerId: conn.peer, avatar: null, status: '', presenceNsaId: null, since: Date.now() };
                     friends.push(friend);
@@ -2895,7 +2932,7 @@
         }
 
         function autoConnectFromInvite(theirPeerId) {
-            let friend = friends.find(f => f.peerId === theirPeerId);
+            let friend = friendByPeer(theirPeerId);
             if (!friend) {
                 friend = { id: uid(), name: 'New Friend', peerId: theirPeerId, avatar: null, status: '', presenceNsaId: null };
                 friends.push(friend);
@@ -2946,7 +2983,7 @@
         document.getElementById('btn-manual-connect').addEventListener('click', () => {
             const peerId = document.getElementById('manual-peer-id-input').value.trim();
             if (!peerId) return;
-            let friend = friends.find(f => f.peerId === peerId);
+            let friend = friendByPeer(peerId);
             if (!friend) {
                 friend = { id: uid(), name: 'New Friend', peerId, avatar: null, status: '', presenceNsaId: null };
                 friends.push(friend);
@@ -4507,7 +4544,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.67.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.68.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -11374,9 +11411,23 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const btn = (t, fn) => { const b = el('button', 'tool-btn', t); b.type = 'button'; b.addEventListener('click', fn); acts.appendChild(b); return b; };
             if (!me) { btn('💬 Chat', () => { profileModal.classList.add('hidden'); activeView = 'chat'; selectFriend(friend.id); }); btn('🖼️ Gallery', () => { profileModal.classList.add('hidden'); activeView = 'gallery'; selectFriend(friend.id); }); }
             if (p.friendCode) { const b = btn('📋 ' + p.friendCode, () => { try { navigator.clipboard.writeText(p.friendCode); b.textContent = '✔ Copied'; setTimeout(() => { b.textContent = '📋 ' + p.friendCode; }, 1500); } catch (e) {} }); }
+            if (!me && friends.length > 1) btn('\uD83D\uDD00 Merge with\u2026', () => openMergeFriends(friend));
             btn('Close', () => profileModal.classList.add('hidden'));
             head.appendChild(acts);
             card.append(banner, head); profileModal.innerHTML = ''; profileModal.appendChild(card); profileModal.classList.remove('hidden');
+        }
+        function openMergeFriends(x) {
+            const others = friends.filter(f => f.id !== x.id);
+            if (!others.length) { showToast('You need at least two friends to merge.', 'yellow'); return; }
+            const describe = (f) => { const n = (messagesByContact[f.id] || []).length, on = connectedFriendId === f.id && activeConnection && activeConnection.open; return `${f.name} \u00B7 ${on ? 'online' : 'offline'} \u00B7 ${n} message${n === 1 ? '' : 's'}${f.since ? ' \u00B7 since ' + new Date(f.since).toLocaleDateString() : ''}`; };
+            if (profileModal) profileModal.classList.add('hidden');
+            showChoiceModal(`Merge ${x.name} with which friend?`, others.map(f => ({ label: describe(f), value: f.id })), (yid) => {
+                const y = friends.find(f => f.id === yid); if (!y) return;
+                setTimeout(() => showChoiceModal('Which one should stay?', [{ label: 'Keep: ' + describe(x), value: x.id }, { label: 'Keep: ' + describe(y), value: y.id }], (keepId) => {
+                    const drop = keepId === x.id ? y : x, keep = keepId === x.id ? x : y;
+                    if (mergeFriends(keep.id, drop.id)) { renderFriendList(); updateTopBar(); showToast(`Merged into ${keep.name}. Both browsers now count as one friend.`, 'green', 5000); }
+                }, 'The other one disappears from your list. Its chats are added to the one you keep, and both browsers are recognised as that friend from now on. This cannot be undone.'), 150);
+            }, 'Use this when one person shows up twice, for example because they use Hub in two browsers.');
         }
         document.addEventListener('click', (e) => { if (e.target && e.target.id === 'btn-preview-profile') { applyProfileFields(); openProfileCard(null); } });
 
