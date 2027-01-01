@@ -516,6 +516,9 @@
         .spoiler-lock-badge { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; color: white; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none; z-index: 2; }
         .spoiler-lock-badge svg { width: 1.5rem; height: 1.5rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); }
         .star-badge { position: absolute; top: 0.5rem; left: 0.5rem; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); border-radius: 9999px; width: 1.6rem; height: 1.6rem; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; z-index: 3; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+        .their-fav-badge { position: absolute; bottom: 0.5rem; left: 0.5rem; width: 1.6rem; height: 1.6rem; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); border-radius: 9999px; z-index: 5; font-size: 0.85rem; pointer-events: none; }
+        body.view-list .their-fav-badge { position: static; flex: none; order: 2; }
+        body.view-polaroid .their-fav-badge { bottom: 0.4rem; }
         .favorite-badge { position: absolute; bottom: 0.5rem; right: 0.5rem; width: 1.6rem; height: 1.6rem; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); border: none; border-radius: 9999px; cursor: pointer; z-index: 4; font-size: 0.8rem; transition: transform 0.15s ease; opacity: 0; padding: 0; }
         .media-item:hover .favorite-badge { opacity: 1; }
         .favorite-badge:hover { transform: scale(1.2); }
@@ -1485,6 +1488,8 @@
                     <button class="type-filter-btn" data-type="image" title="Photos only">📷</button>
                     <button class="type-filter-btn" data-type="video" title="Videos only">🎬</button>
                     <button id="btn-filter-favorites" class="type-filter-btn" title="Favorites only">❤️</button>
+                    <button id="btn-filter-theirfavs" class="type-filter-btn hidden" title="Only the ones your friend marked as a favourite">💜</button>
+                    <button id="btn-filter-captions" class="type-filter-btn" title="Only captures with a caption">📝</button>
                 </div>
             </div>
             <div class="top-bar-actions hidden" id="chat-actions-wrap">
@@ -1845,6 +1850,15 @@
             </div>
 
             <div class="input-group">
+                <label class="input-label">Favourites</label>
+                <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
+                    <input type="checkbox" id="setting-share-favs" style="width:1rem; height:1rem; accent-color: #a855f7;">
+                    Let friends see which of my captures are favourites
+                </label>
+                <p style="color: var(--switch-muted); font-size: 0.75rem; margin-top: 0.35rem; line-height: 1.4;">When a friend opens your gallery they see a 💜 on your favourites and can show only those. Only the fact that something is a favourite is shared, nothing else.</p>
+            </div>
+
+            <div class="input-group">
                 <label class="input-label">Back up all my data</label>
                 <p style="color: var(--switch-muted); font-size: 0.75rem; margin-bottom: 0.5rem; line-height: 1.4;">Captions, favourites, albums, best-of picks, friends, chats, the journal and your profile only live in this browser. Save them to a file so you can move to another browser or recover after clearing site data. Your screenshots themselves are never touched.</p>
                 <div style="display:flex; align-items:center; gap: 0.6rem; flex-wrap: wrap;">
@@ -1965,7 +1979,8 @@
         let mediaReactions = {};   // "hash|timestamp" -> [{ emoji, from }] friends left on MY screenshots
         let searchQuery = '';
         let typeFilter = 'all';
-        let favoritesOnly = false;
+        let favoritesOnly = false, captionsOnly = false, theirFavsOnly = false;
+        const shareFavs = () => { try { return localStorage.getItem('switch_hub_share_favs') !== '0'; } catch (e) { return true; } };
         let currentPage = 1;
         const ITEMS_PER_PAGE = 60;
         let currentSortedList = [];
@@ -3233,6 +3248,10 @@
                 if (entry.hash && pushSession(entry)) showToast(`${friend.name} added to the session album 🗂️`, 'purple');
             }
             else if (data.type === 'sess_clear') { sessionPile = []; updateSessionButton(); showToast(`${friend.name} cleared the session album`); }
+            else if (data.type === 'fav_update') {
+                const item = remoteMediaFiles.find(m => m.hash === data.hash && m.timestamp === data.timestamp);
+                if (item) { item.fav = !!data.fav; if (activeFriendId === friend.id && activeView === 'gallery' && !isLightboxOpen()) renderView(); }
+            }
             else if (data.type === 'caption_update') {
                 const item = remoteMediaFiles.find(m => m.hash === data.hash && m.timestamp === data.timestamp);
                 if (item) {
@@ -3335,7 +3354,7 @@
                 if (token !== gallerySyncToken || !conn.open) return;
                 const files = await Promise.all(allowed.slice(start, start + SYNC_BATCH_SIZE).map(async ({ m, i }) => {
                     const thumb = m.type === 'image' ? await createThumbnail(m.file) : '';
-                    return { originalIndex: i, type: m.type, dateStr: m.dateStr, hash: m.hash, timestamp: m.timestamp, capturedAt: m.capturedAt || 0, timeKnown: !!m.timeKnown, thumb, caption: captions[mediaKey(m)] || '' };
+                    return { originalIndex: i, type: m.type, dateStr: m.dateStr, hash: m.hash, timestamp: m.timestamp, capturedAt: m.capturedAt || 0, timeKnown: !!m.timeKnown, thumb, caption: captions[mediaKey(m)] || '', fav: shareFavs() && !!favorites[mediaKey(m)] };
                 }));
                 if (token !== gallerySyncToken || !conn.open) return;
                 await waitForBufferedAmountLow(conn);
@@ -4546,7 +4565,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.68.1';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.69.0';   // keep in step with the newest entry in CHANGELOG.md
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -6156,6 +6175,10 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                     container.appendChild(rb);
                 }
             }
+            if (media.isRemote && media.fav) {
+                const tf = document.createElement('div'); tf.className = 'their-fav-badge'; tf.textContent = '\uD83D\uDC9C';
+                const fr = getActiveFriend(); tf.title = (fr ? fr.name + "'s" : "Their") + ' favourite'; container.appendChild(tf);
+            }
             const favKey = media.isRemote ? `${media.hash}|${media.timestamp}` : mediaKey(media);
             const favBtn = document.createElement('button');
             favBtn.className = 'favorite-badge';
@@ -6165,6 +6188,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 e.stopPropagation();
                 if (favorites[favKey]) delete favorites[favKey]; else favorites[favKey] = true;
                 saveFavorites();
+                if (!media.isRemote && shareFavs()) sendToConn({ type: 'fav_update', hash: media.hash, timestamp: media.timestamp, fav: !!favorites[favKey] });
                 renderView();
             });
             container.appendChild(favBtn);
@@ -10812,6 +10836,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         document.getElementById('btn-stats').addEventListener('click', () => showStatsModal());
 
         function renderView() {
+            { const tb = document.getElementById('btn-filter-theirfavs'); if (tb) { if (currentSource !== 'remote' && theirFavsOnly) { theirFavsOnly = false; tb.classList.remove('active'); } tb.classList.toggle('hidden', currentSource !== 'remote'); } }
             releaseGridMedia();
             mediaGrid.innerHTML = '';
             const paginationControls = document.getElementById('pagination-controls');
@@ -10846,6 +10871,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             }
             if (typeFilter !== 'all') filteredList = filteredList.filter(m => m.type === typeFilter);
             if (favoritesOnly) filteredList = filteredList.filter(m => favorites[mediaKey(m)]);
+            if (captionsOnly) filteredList = filteredList.filter(m => m.isRemote ? !!m.caption : !!captions[mediaKey(m)]);
+            if (theirFavsOnly && currentSource === 'remote') filteredList = filteredList.filter(m => m.fav);
             if (searchQuery.trim()) {
                 const q = searchQuery.trim().toLowerCase();
                 const dq = parseDateQuery(q); // "march", "march 2024", "mar 5 2024"...
@@ -11058,6 +11085,10 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 renderView();
             });
         });
+        document.getElementById('btn-filter-captions').addEventListener('click', (e) => { captionsOnly = !captionsOnly; e.currentTarget.classList.toggle('active', captionsOnly); currentPage = 1; renderView(); });
+        document.getElementById('btn-filter-theirfavs').addEventListener('click', (e) => { theirFavsOnly = !theirFavsOnly; e.currentTarget.classList.toggle('active', theirFavsOnly); currentPage = 1; renderView(); });
+        { const cb = document.getElementById('setting-share-favs'); cb.checked = shareFavs();
+          cb.addEventListener('change', () => { try { localStorage.setItem('switch_hub_share_favs', cb.checked ? '1' : '0'); } catch (e) {} try { if (activeConnection && activeConnection.open) syncGallery(activeConnection); } catch (e) {} }); }
         document.getElementById('btn-filter-favorites').addEventListener('click', (e) => {
             favoritesOnly = !favoritesOnly;
             e.currentTarget.classList.toggle('active', favoritesOnly);
@@ -12264,9 +12295,10 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         function dkUpdate() {
             const meta = document.getElementById('dk-meta'); if (!meta) return;
             const act = document.querySelector('#nav-filters .nav-item.active');
-            const tf = document.querySelector('.type-filter-btn.active');
+            const tf = document.querySelector('.type-filter-btn[data-type].active');
             const fav = document.getElementById('btn-filter-favorites');
-            const typeLbl = fav && fav.classList.contains('active') ? 'Favorites' : tf && tf.dataset.type === 'image' ? 'Photos' : tf && tf.dataset.type === 'video' ? 'Videos' : 'All';
+            const isOn = (id) => { const x = document.getElementById(id); return !!(x && x.classList.contains('active')); };
+            const typeLbl = isOn('btn-filter-theirfavs') ? 'Their favourites' : isOn('btn-filter-captions') ? 'Captions' : fav && fav.classList.contains('active') ? 'Favorites' : tf && tf.dataset.type === 'image' ? 'Photos' : tf && tf.dataset.type === 'video' ? 'Videos' : 'All';
             const n = dkItems().length;
             const a = document.createElement('span'); a.textContent = act ? act.textContent.trim() : 'All Media';
             const b = document.createElement('span'); b.textContent = `${typeLbl} (${n.toLocaleString()})`;
@@ -12281,7 +12313,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             const selBtn = document.getElementById('dk-b-select'); if (selBtn) selBtn.classList.toggle('on', document.body.classList.contains('select-mode'));
             if (dkSw2.cur && !dkSw2.cur.isConnected) dkSetCur(null);
             const filt = document.getElementById('dk-pop-filter');
-            if (filt) filt.querySelectorAll('.dk-opt').forEach(o => o.classList.toggle('active', o.dataset.v === (typeLbl === 'Photos' ? 'image' : typeLbl === 'Videos' ? 'video' : typeLbl === 'Favorites' ? 'fav' : 'all')));
+            if (filt) { const tgl = { fav: 'btn-filter-favorites', theirfav: 'btn-filter-theirfavs', cap: 'btn-filter-captions' }; filt.querySelectorAll('.dk-opt').forEach(o => o.classList.toggle('active', tgl[o.dataset.v] ? isOn(tgl[o.dataset.v]) : (!Object.values(tgl).some(isOn) && o.dataset.v === (typeLbl === 'Photos' ? 'image' : typeLbl === 'Videos' ? 'video' : 'all')))); const th = filt.querySelector('.dk-opt[data-v="theirfav"]'); if (th) th.style.display = currentSource === 'remote' ? '' : 'none'; }
         }
         function dockSw2Build(main, top, peer) {
             const created = dockState.created;
@@ -12294,13 +12326,16 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             dockMove(document.getElementById('discover-title'), popTools);
             dockMove(document.getElementById('discover-buttons'), popTools);
             dockMove(document.getElementById('local-tools'), popTools);
-            [['all', 'All'], ['image', '📷 Photos'], ['video', '🎬 Videos'], ['fav', '❤️ Favorites']].forEach(([v, label]) => {
+            [['all', 'All'], ['image', '📷 Photos'], ['video', '🎬 Videos'], ['fav', '❤️ Favorites'], ['theirfav', '💜 Their favourites'], ['cap', '📝 With captions']].forEach(([v, label]) => {
                 const o = document.createElement('button'); o.type = 'button'; o.className = 'dk-opt'; o.dataset.v = v; o.textContent = label;
                 o.addEventListener('click', () => {
-                    const target = v === 'fav' ? document.getElementById('btn-filter-favorites') : document.querySelector(`.type-filter-btn[data-type="${v}"]`);
-                    const fav = document.getElementById('btn-filter-favorites');
-                    if (v !== 'fav' && fav && fav.classList.contains('active')) fav.click();   // switch favourites off first
-                    if (target && !(v !== 'fav' && target.classList.contains('active'))) target.click();
+                    const toggles = { fav: 'btn-filter-favorites', theirfav: 'btn-filter-theirfavs', cap: 'btn-filter-captions' };
+                    if (toggles[v]) { const t = document.getElementById(toggles[v]); if (t) t.click(); }
+                    else {
+                        Object.values(toggles).forEach(id => { const t = document.getElementById(id); if (t && t.classList.contains('active')) t.click(); });   // switch the extra filters off first
+                        const target = document.querySelector(`.type-filter-btn[data-type="${v}"]`);
+                        if (target && !target.classList.contains('active')) target.click();
+                    }
                     setTimeout(() => { dkClosePops(); dkUpdate(); }, 60);
                 });
                 popFilter.appendChild(o);
