@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.70.1] - 2027-01-01
+
+### Fixed
+- **The debug log wrongly said sessions "ended without a clean close" after you closed the tab yourself.** The tab being hidden as it closed re-created the "still running" marker. A closed page now stays closed, so that warning only appears for real crashes, killed tabs and forced reloads.
+
 ## [1.70.0] - 2027-01-01
 
 ### Added
