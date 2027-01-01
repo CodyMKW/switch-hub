@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.64.2] - 2027-01-01
+
+### Added
+- Two more games in the list: Scribblenauts Mega Pack and Kao the Kangaroo. Thanks to whoever submitted them!
+
 ## [1.64.1] - 2026-12-31
 
 ### Fixed
