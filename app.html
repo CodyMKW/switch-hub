@@ -1339,6 +1339,71 @@
 </head>
 <body>
     <script>try { if (localStorage.getItem('switch_hub_layout') !== 'classic') document.body.classList.add('layout-dock'); } catch (e) {}</script>
+    <script>
+    // Debug log: the most recent events (errors, reloads, lost connections) kept on THIS device only, so a problem can be looked at afterwards.
+    // It never records messages, captions, friend names or game names, and it is never uploaded. Settings > Debug log shows it.
+    (function () {
+        var KEY = 'switch_hub_debug_log', RUN = 'switch_hub_dbg_run_', MAX = 250, MAXCH = 60000, sid = Math.random().toString(36).slice(2, 7), q = [], timer = null, last = null;
+        function read() { try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+        function clean(m) {
+            return String(m).replace(/https?:\/\/[^\s)"']+/g, function (u) { return u.replace(/[?#].*$/, '').slice(0, 120); })
+                .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<id>').slice(0, 400);
+        }
+        function flush() {
+            timer = null; if (!q.length) return;
+            try {
+                var a = read().concat(q); q = [];
+                if (a.length > MAX) a.splice(0, a.length - MAX);
+                var s = JSON.stringify(a);
+                while (s.length > MAXCH && a.length > 20) { a.splice(0, Math.ceil(a.length / 5)); s = JSON.stringify(a); }
+                localStorage.setItem(KEY, s);
+            } catch (e) {}
+        }
+        function log(level, msg) {
+            try {
+                msg = clean(msg);
+                if (last && last.l === level && last.m === msg && last.s === sid) { last.n = (last.n || 1) + 1; last.t2 = Date.now(); if (!timer) timer = setTimeout(flush, 300); return; }
+                last = { t: Date.now(), s: sid, l: level, m: msg }; q.push(last);
+                if (!timer) timer = setTimeout(flush, 300);
+                if (level === 'error') { clearTimeout(timer); flush(); }
+            } catch (e) {}
+        }
+        window.hubLog = log; window.hubLogRead = function () { flush(); return read(); }; window.hubLogClear = function () { q = []; last = null; try { localStorage.removeItem(KEY); } catch (e) {} log('info', 'Log cleared'); };
+        window.hubLogSession = sid;
+        // Sessions that stopped without a clean close (crash, killed in the background, forced reload)
+        try {
+            var now = Date.now();
+            for (var i = localStorage.length - 1; i >= 0; i--) {
+                var k = localStorage.key(i); if (!k || k.indexOf(RUN) !== 0) continue;
+                var id = k.slice(RUN.length), ts = +localStorage.getItem(k) || 0;
+                if (id !== sid && now - ts > 180000) { localStorage.removeItem(k); q.push({ t: ts, s: id, l: 'warn', m: 'That session ended without a clean close (crash, the browser killed the tab, or a forced reload). Last sign of life ' + new Date(ts).toLocaleTimeString() + '.' }); }
+            }
+        } catch (e) {}
+        function beat() { try { localStorage.setItem(RUN + sid, String(Date.now())); } catch (e) {} }
+        beat(); setInterval(beat, 15000);
+        window.addEventListener('pagehide', function (e) { log('info', e.persisted ? 'Page hidden (kept in memory)' : 'Page closed or reloaded'); try { if (!e.persisted) localStorage.removeItem(RUN + sid); } catch (x) {} flush(); });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { beat(); log('info', 'Page restored from memory'); } });
+        document.addEventListener('visibilitychange', function () { log('info', document.hidden ? 'Tab hidden' : 'Tab visible'); beat(); if (document.hidden) flush(); });
+        document.addEventListener('freeze', function () { log('warn', 'Browser froze the page'); flush(); });
+        document.addEventListener('resume', function () { log('info', 'Page resumed after a freeze'); });
+        window.addEventListener('online', function () { log('info', 'Network: online'); });
+        window.addEventListener('offline', function () { log('warn', 'Network: offline'); });
+        window.addEventListener('error', function (e) {
+            if (e && e.target && e.target !== window && e.target.tagName) { if (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK') log('error', 'Failed to load ' + e.target.tagName.toLowerCase() + ': ' + (e.target.src || e.target.href || '')); return; }
+            log('error', (e.message || 'Error') + (e.filename ? ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ':' + e.colno + ')' : '') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).split('\n').slice(1, 3).join(' <- ').replace(/\s+/g, ' ') : ''));
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; log('error', 'Unhandled promise rejection: ' + (r && r.message ? r.message : String(r))); });
+        ['warn', 'error'].forEach(function (lv) {
+            var orig = console[lv]; if (!orig) return;
+            console[lv] = function () {
+                try { log(lv === 'error' ? 'error' : 'warn', Array.prototype.slice.call(arguments).map(function (a) { return a && a.message ? a.message : (typeof a === 'object' ? '[object]' : String(a)); }).join(' ')); } catch (e) {}
+                return orig.apply(console, arguments);
+            };
+        });
+        if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', function () { log('info', 'A new version of Hub took over (the page may reload)'); });
+        log('info', 'Session started');
+    })();
+    </script>
     <script src="notice.js"></script>
 
     <div id="cl-scrim"></div>
@@ -1856,6 +1921,14 @@
                     Let friends see which of my captures are favourites
                 </label>
                 <p style="color: var(--switch-muted); font-size: 0.75rem; margin-top: 0.35rem; line-height: 1.4;">When a friend opens your gallery they see a 💜 on your favourites and can show only those. Only the fact that something is a favourite is shared, nothing else.</p>
+            </div>
+
+            <div class="input-group">
+                <label class="input-label">Debug log</label>
+                <p style="color: var(--switch-muted); font-size: 0.75rem; margin-bottom: 0.5rem; line-height: 1.4;">Hub keeps the last few hundred events (errors, reloads, lost connections) on this device only, so if something goes wrong you can look at what happened, or copy it and send it over. It never records messages, captions, or friend and game names, and it is never uploaded.</p>
+                <div style="display:flex; align-items:center; gap: 0.6rem; flex-wrap: wrap;">
+                    <button id="btn-debug-log" class="btn-cancel" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">View debug log</button>
+                </div>
             </div>
 
             <div class="input-group">
@@ -2888,6 +2961,7 @@
             peer = savedPeerId ? new Peer(savedPeerId) : new Peer();
 
             peer.on('open', (id) => {
+                hubLog('info', 'Connection service: connected');
                 if (!useTemporaryId) localStorage.setItem('switch_hub_peer_id', id);
                 document.getElementById('my-peer-id-display').value = id;
                 peerIdRetries = 0; reconnectDelay = 1500; setNetState('ok');
@@ -2917,9 +2991,10 @@
             });
 
 
-            peer.on('disconnected', () => { if (!navigator.onLine) setNetState('offline'); scheduleReconnect(); });
+            peer.on('disconnected', () => { hubLog('warn', 'Connection service: disconnected'); if (!navigator.onLine) setNetState('offline'); scheduleReconnect(); });
 
             peer.on('error', (err) => {
+                hubLog('warn', 'Connection service error: ' + (err && err.type ? err.type : 'unknown'));
                 if (err.type === 'unavailable-id') {
                     try { peer.destroy(); } catch (e) {}
                     peer = null;
@@ -4565,7 +4640,8 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.69.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.70.0';   // keep in step with the newest entry in CHANGELOG.md
+        try { hubLog('info', `Hub v${HUB_VERSION} · ${document.body.classList.contains('layout-dock') ? 'dock' : 'classic'} layout · ${innerWidth}x${innerHeight} · ${navigator.onLine ? 'online' : 'offline'} · ${(navigator.userAgent.match(/(Edg|Firefox|Chrome|CriOS|Safari)\/[\d.]+/) || ['unknown browser'])[0]}${/Mobi|Android|iPhone/.test(navigator.userAgent) ? ' · mobile' : ''}${matchMedia('(display-mode: standalone)').matches ? ' · installed app' : ''}`); } catch (e) {}
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
         function hubVersionIdle() { hubVerEl.classList.remove('ready'); hubVerEl.textContent = 'v' + HUB_VERSION; hubVerEl.title = 'Switch Hub v' + HUB_VERSION + '. Click to check for updates.'; }
@@ -9337,6 +9413,43 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (e.target.closest('.friend-row, .nav-item, .tool-chip, .peer-chip:not(#btn-games), #btn-select-folder, #btn-reopen-folder, #btn-add-captures, #btn-open-settings, #my-profile-card, #btn-copy-invite-link, #btn-unload-sd')) setTimeout(() => setNav(false), 60);
             });
         })();
+
+        // ============================================================
+        // DEBUG LOG VIEWER (Settings > Debug log). The log itself is the small script at the top of the page.
+        // ============================================================
+        function debugLogText() {
+            const rows = (window.hubLogRead ? window.hubLogRead() : []).slice().reverse();
+            const head = [`Switch Hub debug log · v${HUB_VERSION} · ${document.body.classList.contains('layout-dock') ? 'dock' : 'classic'} layout · ${innerWidth}x${innerHeight} · ${navigator.userAgent}`, `Copied ${new Date().toLocaleString()} · ${rows.length} entries, newest first`, ''];
+            let day = '';
+            rows.forEach(r => { const d = new Date(r.t), ds = d.toLocaleDateString(); if (ds !== day) { day = ds; head.push(`--- ${ds} ---`); } head.push(`${d.toLocaleTimeString()} [${r.s}] ${String(r.l).toUpperCase()} ${r.m}${r.n > 1 ? ` (x${r.n})` : ''}`); });
+            return head.join('\n');
+        }
+        function openDebugLog() {
+            const { card, close } = openToolModal('debuglog-modal', 'min(720px, 96vw)');
+            card.appendChild(el('div', 'tool-title', '\uD83D\uDC1E Debug log'));
+            const rows = (window.hubLogRead ? window.hubLogRead() : []).slice().reverse();
+            const bad = rows.filter(r => r.l === 'error').length, warn = rows.filter(r => r.l === 'warn').length;
+            card.appendChild(el('div', 'tool-hint', `${rows.length} entr${rows.length === 1 ? 'y' : 'ies'} kept on this device (newest first) \u00B7 ${bad} error${bad === 1 ? '' : 's'} \u00B7 ${warn} warning${warn === 1 ? '' : 's'}. Each session has its own short code in [brackets], so you can see where one ended and the next began.`));
+            const box = el('div'); box.style.cssText = 'margin-top:0.6rem;max-height:52vh;overflow:auto;background:rgba(0,0,0,0.3);border-radius:0.5rem;padding:0.5rem 0.6rem;font:0.72rem/1.5 ui-monospace,Menlo,Consolas,monospace;word-break:break-word;';
+            let day = '';
+            if (!rows.length) box.appendChild(el('div', 'tool-hint', 'Nothing recorded yet.'));
+            rows.forEach(r => {
+                const d = new Date(r.t), ds = d.toLocaleDateString();
+                if (ds !== day) { day = ds; const h = el('div', '', '\u2014 ' + ds + ' \u2014'); h.style.cssText = 'color:var(--switch-muted);margin:0.4rem 0 0.2rem;'; box.appendChild(h); }
+                const line = el('div', '', `${d.toLocaleTimeString()} [${r.s}] ${String(r.l).toUpperCase()} ${r.m}${r.n > 1 ? ` (x${r.n})` : ''}`);
+                line.style.color = r.l === 'error' ? '#ff6b6b' : r.l === 'warn' ? '#ffd166' : 'rgba(255,255,255,0.75)'; box.appendChild(line);
+            });
+            card.appendChild(box);
+            const msg = el('div', 'tool-hint'); msg.style.cssText = 'min-height:1.1rem;margin-top:0.4rem;';
+            card.appendChild(msg);
+            const bar = el('div', 'tool-bar'); bar.style.marginTop = '0.5rem';
+            bar.appendChild(toolBtn('\uD83D\uDCCB Copy', async () => { try { await navigator.clipboard.writeText(debugLogText()); msg.textContent = 'Copied.'; } catch (e) { msg.textContent = "Couldn't copy. Use Download instead."; } }, 'tool-btn primary'));
+            bar.appendChild(toolBtn('\u2B07\uFE0F Download', () => { downloadBlob(new Blob([debugLogText()], { type: 'text/plain' }), `switch-hub-debug-log-${new Date().toISOString().slice(0, 10)}.txt`); }));
+            bar.appendChild(toolBtn('Clear', () => { if (window.hubLogClear) hubLogClear(); close(); openDebugLog(); }));
+            bar.appendChild(toolBtn('Close', close));
+            card.appendChild(bar);
+        }
+        document.getElementById('btn-debug-log').addEventListener('click', () => { const sm = document.getElementById('settings-modal'); if (sm) sm.classList.add('hidden'); openDebugLog(); });
 
         // ============================================================
         // KEYBOARD SHORTCUTS
