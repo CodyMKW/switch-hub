@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.67.0] - 2027-01-01
+
+### Changed
+- Cards and list view no longer call everything that isn't a real game "Unknown game". The Switch's own screens show their name ("Nintendo Switch", "Nintendo Switch Online", "System message" for error screens), and only games Hub really can't identify say "Unidentified game".
+- A friends list that ended up with several copies of the same friend is tidied once, keeping the right one and merging the chats.
+
+### Removed
+- **Link another device** (added in 1.65.0). The backup file is the way to move your data between devices.
+
 ## [1.66.0] - 2027-01-01
 
 ### Changed
