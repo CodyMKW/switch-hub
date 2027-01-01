@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.70.0] - 2027-01-01
+
+### Added
+- **Debug log.** Settings > Debug log > "View debug log" shows the most recent events Hub recorded on this device: errors, warnings, reloads, a tab being hidden or killed in the background, lost connections and new versions taking over. It keeps only the last ~250 entries (so it never grows), can be copied or downloaded to send to someone, and can be cleared. If a previous session ended without closing cleanly (a crash, or a forced reload), the next start notes that. It never records messages, captions, or friend and game names, and it is never uploaded.
+
 ## [1.69.0] - 2027-01-01
 
 ### Added
