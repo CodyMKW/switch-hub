@@ -340,6 +340,63 @@
         .toggle-row label { font-size: 0.85rem; color: var(--switch-text); }
         .toggle-row input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--switch-cyan); }
 
+        /* ---------- Settings window (v1.71) ---------- */
+        #settings-modal .set-card { width: min(880px, 96vw); height: min(640px, 90vh); max-height: 90vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 1.1rem; }
+        #settings-modal .set-top { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.07); flex: none; }
+        #settings-modal .set-top .modal-title { margin: 0; font-size: 1.15rem; }
+        #settings-modal .set-x { width: 2rem; height: 2rem; border-radius: 50%; border: none; background: rgba(255,255,255,0.06); color: var(--switch-muted); font-size: 1.3rem; line-height: 1; cursor: pointer; transition: background .15s, color .15s; }
+        #settings-modal .set-x:hover { background: rgba(255,255,255,0.14); color: #fff; }
+        #settings-modal .set-main { display: flex; flex: 1; min-height: 0; }
+        #settings-modal .set-nav { flex: none; width: 205px; padding: 0.85rem 0.7rem; display: flex; flex-direction: column; gap: 0.2rem; border-right: 1px solid rgba(255,255,255,0.07); background: rgba(0,0,0,0.14); overflow-y: auto; }
+        #settings-modal .set-tab { display: flex; align-items: center; gap: 0.65rem; width: 100%; padding: 0.6rem 0.75rem; border: none; border-radius: 0.65rem; background: transparent; color: var(--switch-muted); font-size: 0.86rem; font-weight: 600; text-align: left; cursor: pointer; transition: background .15s, color .15s; font-family: inherit; }
+        #settings-modal .set-tab .st-ic { width: 1.4rem; text-align: center; font-size: 1.05rem; }
+        #settings-modal .set-tab:hover { background: rgba(255,255,255,0.06); color: #fff; }
+        #settings-modal .set-tab.active { background: rgba(0,195,227,0.13); color: #fff; box-shadow: inset 3px 0 0 var(--switch-cyan); }
+        #settings-modal .set-body { flex: 1; min-width: 0; overflow-y: auto; padding: 1.25rem 1.5rem 1.5rem; scroll-behavior: smooth; }
+        #settings-modal .set-pane { display: none; animation: setFade .18s ease; }
+        #settings-modal .set-pane.active { display: block; }
+        @keyframes setFade { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+        #settings-modal .set-head { margin-bottom: 1.1rem; }
+        #settings-modal .set-head h4 { font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0; letter-spacing: -0.01em; }
+        #settings-modal .set-head p { font-size: 0.8rem; color: var(--switch-muted); margin: 0.2rem 0 0; }
+        #settings-modal .set-pane > .input-group { background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 0.9rem; padding: 0.95rem 1.05rem; margin: 0 0 0.8rem !important; }
+        #settings-modal .set-pane > .input-group > .input-label { font-size: 0.7rem; }
+        #settings-modal .set-pane > .input-group[style*="justify-content"] { align-items: center; }
+        #settings-modal .input-field { background: rgba(0,0,0,0.25); border-radius: 0.6rem; padding: 0.6rem 0.8rem; }
+        #settings-modal .input-field:focus { box-shadow: 0 0 0 3px rgba(0,195,227,0.16); }
+        #settings-modal .set-pane > .toggle-row { margin: 0 !important; padding: 0.8rem 1.05rem; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-bottom-width: 0; gap: 1rem; }
+        #settings-modal .set-pane > .toggle-row:first-of-type { border-radius: 0.9rem 0.9rem 0 0; }
+        #settings-modal .set-pane > .toggle-row:last-child { border-radius: 0 0 0.9rem 0.9rem; border-bottom-width: 1px; }
+        #settings-modal .toggle-row label { font-size: 0.86rem; flex: 1; cursor: pointer; }
+        #settings-modal .input-group .toggle-row { padding: 0.35rem 0; margin-bottom: 0.3rem !important; }
+        #settings-modal input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; width: 2.5rem !important; height: 1.45rem !important; border-radius: 999px; background: rgba(255,255,255,0.14); position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+        #settings-modal input[type="checkbox"]::after { content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+        #settings-modal input[type="checkbox"]:checked { background: var(--switch-cyan); }
+        #settings-modal input[type="checkbox"]:checked::after { transform: translateX(1.05rem); }
+        #settings-modal input[type="checkbox"]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        #settings-modal #setting-share-favs { accent-color: auto; }
+        #settings-modal .set-pane .btn-cancel { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 0.6rem; color: var(--switch-text); transition: background .15s; }
+        #settings-modal .set-pane .btn-cancel:hover { background: rgba(255,255,255,0.12); }
+        #settings-modal .set-foot { flex: none; margin: 0; padding: 0.8rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.07); align-items: center; justify-content: space-between; position: static; }
+        #settings-modal .set-ver { font-size: 0.72rem; color: var(--switch-muted); }
+        #settings-modal .set-foot .btn-save { padding: 0.55rem 1.6rem; border-radius: 0.7rem; }
+        .layout-dock #settings-modal .set-card { background: rgba(21,25,44,0.97); }
+        .layout-dock #settings-modal .set-foot { background: transparent; }
+        .layout-dock #settings-modal .set-tab.active { background: var(--dk-soft); box-shadow: inset 3px 0 0 #6d7bff; }
+        .layout-dock #settings-modal input[type="checkbox"]:checked { background: linear-gradient(135deg, #00c3e3, #6d7bff); }
+        .layout-dock #settings-modal .set-card .set-head h4 { font-family: var(--dk-display); }
+        @media (max-width: 720px) {
+            #settings-modal .set-card, .layout-dock #settings-modal .set-card, body:not(.layout-dock) #settings-modal .set-card { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; padding: 0; }
+            #settings-modal .set-main { flex-direction: column; }
+            #settings-modal .set-nav { width: auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.07); padding: 0.55rem 0.6rem; gap: 0.3rem; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+            #settings-modal .set-nav::-webkit-scrollbar { display: none; }
+            #settings-modal .set-tab { width: auto; flex: none; padding: 0.5rem 0.85rem; border-radius: 999px; font-size: 0.82rem; box-shadow: none !important; background: rgba(255,255,255,0.05); }
+            #settings-modal .set-tab .st-ic { width: auto; font-size: 0.95rem; }
+            #settings-modal .set-tab.active { background: var(--switch-cyan); color: #04121a; }
+            .layout-dock #settings-modal .set-tab.active { background: linear-gradient(135deg, #00c3e3, #6d7bff); color: #fff; }
+            #settings-modal .set-body { padding: 1rem 0.9rem 1.2rem; }
+        }
+
         /* ---------- Toasts ---------- */
         .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 200; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
         .toast {
@@ -1766,18 +1823,21 @@
 
     <!-- Settings Modal -->
     <div id="settings-modal" class="custom-modal hidden">
-        <div class="modal-card">
-            <h3 class="modal-title">Settings</h3>
-
-            <div class="input-group" >
-                <label class="input-label cyan">Layout</label>
-                <div class="layout-picker" id="layout-picker">
-                    <button type="button" class="layout-opt" data-layout="classic"><span class="lo-prev lo-classic"><i></i><i></i><i></i><i></i><i></i></span><b>Classic</b><small>Sidebar on the left. The original look.</small></button>
-                    <button type="button" class="layout-opt" data-layout="dock"><span class="lo-prev lo-dock"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Dock</b><small>Inspired by the Switch 2 album: friends rail, a column of big icons, a calm grid and button hints. Works on phones too.</small></button>
-                </div>
-            </div>
-
-
+        <div class="modal-card set-card">
+            <div class="set-top"><h3 class="modal-title">Settings</h3><button type="button" class="set-x" id="btn-settings-x" aria-label="Close settings">&times;</button></div>
+            <div class="set-main">
+            <nav class="set-nav" id="set-nav" aria-label="Settings sections">
+                <button type="button" class="set-tab active" data-pane="profile"><span class="st-ic">👤</span><span class="st-tx">Profile</span></button>
+                <button type="button" class="set-tab" data-pane="appearance"><span class="st-ic">🎨</span><span class="st-tx">Appearance</span></button>
+                <button type="button" class="set-tab" data-pane="connection"><span class="st-ic">🔗</span><span class="st-tx">Connection</span></button>
+                <button type="button" class="set-tab" data-pane="notifications"><span class="st-ic">🔔</span><span class="st-tx">Notifications</span></button>
+                <button type="button" class="set-tab" data-pane="discord"><span class="st-ic">💬</span><span class="st-tx">Discord</span></button>
+                <button type="button" class="set-tab" data-pane="games"><span class="st-ic">🕹️</span><span class="st-tx">Games</span></button>
+                <button type="button" class="set-tab" data-pane="data"><span class="st-ic">💾</span><span class="st-tx">Data &amp; help</span></button>
+            </nav>
+            <div class="set-body" id="set-body">
+            <section class="set-pane active" data-pane="profile">
+                <div class="set-head"><h4>Profile</h4><p>How you appear to your friends.</p></div>
             <div class="input-group">
                 <label class="input-label cyan">Display Name</label>
                 <input type="text" id="setting-name" class="input-field" placeholder="Your name">
@@ -1804,7 +1864,27 @@
                 <input type="text" id="setting-nsaid" class="input-field" placeholder="Your NSA ID" list="nsaid-list">
                 <datalist id="nsaid-list"></datalist>
             </div>
-
+            </section>
+            <section class="set-pane" data-pane="appearance">
+                <div class="set-head"><h4>Appearance</h4><p>Layout and how your gallery is drawn.</p></div>
+            <div class="input-group" >
+                <label class="input-label cyan">Layout</label>
+                <div class="layout-picker" id="layout-picker">
+                    <button type="button" class="layout-opt" data-layout="classic"><span class="lo-prev lo-classic"><i></i><i></i><i></i><i></i><i></i></span><b>Classic</b><small>Sidebar on the left. The original look.</small></button>
+                    <button type="button" class="layout-opt" data-layout="dock"><span class="lo-prev lo-dock"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Dock</b><small>Inspired by the Switch 2 album: friends rail, a column of big icons, a calm grid and button hints. Works on phones too.</small></button>
+                </div>
+            </div>
+            <div class="input-group" style="display: flex; align-items: center; justify-content: space-between; margin-top: 1rem;">
+                <label class="input-label" style="margin-bottom: 0;">Thumbnail Size</label>
+                <select id="setting-grid-size" class="input-field" style="width: auto;">
+                    <option value="compact">Compact</option>
+                    <option value="comfortable" selected>Comfortable</option>
+                    <option value="large">Large</option>
+                </select>
+            </div>
+            </section>
+            <section class="set-pane" data-pane="connection">
+                <div class="set-head"><h4>Connection &amp; privacy</h4><p>Your ID, what you download and what friends can see.</p></div>
             <div class="input-group">
                 <label class="input-label cyan">Your Peer ID</label>
                 <div style="display:flex; gap:0.5rem;">
@@ -1818,20 +1898,22 @@
                     <button id="btn-reset-peer-id" class="btn-cancel" style="padding: 0.3rem 0.5rem; font-size: 0.72rem; color: var(--switch-muted);">Reset my ID</button>
                 </div>
             </div>
-
-            <div class="input-group" style="display: flex; align-items: center; justify-content: space-between;">
-                <label class="input-label" style="margin-bottom: 0;" for="setting-hires">Load full-size files from friends</label>
-                <input type="checkbox" id="setting-hires" style="width: 1.2rem; height: 1.2rem; accent-color: var(--switch-cyan);">
+            <div class="input-group">
+                <div class="toggle-row" style="margin:0;">
+                <label for="setting-hires" style="font-weight:600;">Load full-size files from friends</label>
+                <input type="checkbox" id="setting-hires" >
             </div>
-            <div style="font-size: 0.72rem; color: var(--switch-muted); line-height: 1.4; margin: 0.35rem 0 0.25rem;">Turn off to save data: a friend's captures open as small previews and their videos won't play. Your own captures always open at full quality.</div>
-            <div class="input-group" style="display: flex; align-items: center; justify-content: space-between; margin-top: 1rem;">
-                <label class="input-label" style="margin-bottom: 0;">Thumbnail Size</label>
-                <select id="setting-grid-size" class="input-field" style="width: auto;">
-                    <option value="compact">Compact</option>
-                    <option value="comfortable" selected>Comfortable</option>
-                    <option value="large">Large</option>
-                </select>
+                <div style="font-size: 0.72rem; color: var(--switch-muted); line-height: 1.4; margin: 0.4rem 0 0;">Turn off to save data: a friend's captures open as small previews and their videos won't play. Your own captures always open at full quality.</div>
             </div>
+            <div class="input-group">
+                <label class="input-label">Favourites</label>
+                <div class="toggle-row" style="margin:0;"><label for="setting-share-favs">Let friends see which of my captures are favourites</label>
+                    <input type="checkbox" id="setting-share-favs"></div>
+                <p style="color: var(--switch-muted); font-size: 0.75rem; margin-top: 0.35rem; line-height: 1.4;">When a friend opens your gallery they see a 💜 on your favourites and can show only those. Only the fact that something is a favourite is shared, nothing else.</p>
+            </div>
+            </section>
+            <section class="set-pane" data-pane="notifications">
+                <div class="set-head"><h4>Notifications &amp; activity</h4><p>Sounds, banners and what happens when friends play.</p></div>
             <div class="toggle-row" style="margin-top: 1rem;">
                 <label>🔔 Desktop notifications</label>
                 <input type="checkbox" id="setting-notifications">
@@ -1856,11 +1938,9 @@
                 <label>📸 Show screenshots of the game they're playing</label>
                 <input type="checkbox" id="setting-np-shots" checked>
             </div>
-
-            <div class="input-group" style="margin-top: 1rem;">
-                <button id="btn-replay-tour" class="btn-cancel" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">🧭 Replay the welcome tour</button>
-            </div>
-
+            </section>
+            <section class="set-pane" data-pane="discord">
+                <div class="set-head"><h4>Discord</h4><p>Rich presence, and commands you can use in Discord.</p></div>
             <div class="input-group" style="margin-top: 1.25rem;">
                 <label class="input-label cyan">Discord Presence</label>
                 <p style="color: var(--switch-muted); font-size: 0.75rem; margin-bottom: 0.6rem; line-height: 1.4;">Shows which screenshot or video you're looking at and whose gallery it's in, on your Discord profile while Switch Hub is open. Spoilered games are shown as "a Switch game".</p>
@@ -1889,7 +1969,9 @@
                 <label class="input-label">Discord commands</label>
                 <div id="bot-box"></div>
             </div>
-
+            </section>
+            <section class="set-pane" data-pane="games">
+                <div class="set-head"><h4>Games</h4><p>Hidden games and the game name database.</p></div>
             <div class="input-group" style="margin-top: 1.25rem;">
                 <label class="input-label red">Spoilered Games (Hidden from Peers)</label>
                 <div id="settings-spoiler-list" style="max-height: 120px; overflow-y: auto; background: var(--switch-dark); border: 1px solid rgba(77, 77, 77, 0.2); border-radius: 0.25rem; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;"></div>
@@ -1914,24 +1996,9 @@
                     <span id="names-io-status" style="color: var(--switch-muted); font-size: 0.75rem;"></span>
                 </div>
             </div>
-
-            <div class="input-group">
-                <label class="input-label">Favourites</label>
-                <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.85rem; cursor:pointer;">
-                    <input type="checkbox" id="setting-share-favs" style="width:1rem; height:1rem; accent-color: #a855f7;">
-                    Let friends see which of my captures are favourites
-                </label>
-                <p style="color: var(--switch-muted); font-size: 0.75rem; margin-top: 0.35rem; line-height: 1.4;">When a friend opens your gallery they see a 💜 on your favourites and can show only those. Only the fact that something is a favourite is shared, nothing else.</p>
-            </div>
-
-            <div class="input-group">
-                <label class="input-label">Debug log</label>
-                <p style="color: var(--switch-muted); font-size: 0.75rem; margin-bottom: 0.5rem; line-height: 1.4;">Hub keeps the last few hundred events (errors, reloads, lost connections) on this device only, so if something goes wrong you can look at what happened, or copy it and send it over. It never records messages, captions, or friend and game names, and it is never uploaded.</p>
-                <div style="display:flex; align-items:center; gap: 0.6rem; flex-wrap: wrap;">
-                    <button id="btn-debug-log" class="btn-cancel" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">View debug log</button>
-                </div>
-            </div>
-
+            </section>
+            <section class="set-pane" data-pane="data">
+                <div class="set-head"><h4>Data &amp; help</h4><p>Backups, the debug log and the welcome tour.</p></div>
             <div class="input-group">
                 <label class="input-label">Back up all my data</label>
                 <p style="color: var(--switch-muted); font-size: 0.75rem; margin-bottom: 0.5rem; line-height: 1.4;">Captions, favourites, albums, best-of picks, friends, chats, the journal and your profile only live in this browser. Save them to a file so you can move to another browser or recover after clearing site data. Your screenshots themselves are never touched.</p>
@@ -1942,8 +2009,21 @@
                     <span id="backup-status" style="color: var(--switch-muted); font-size: 0.75rem;"></span>
                 </div>
             </div>
-
-            <div class="modal-actions">
+            <div class="input-group">
+                <label class="input-label">Debug log</label>
+                <p style="color: var(--switch-muted); font-size: 0.75rem; margin-bottom: 0.5rem; line-height: 1.4;">Hub keeps the last few hundred events (errors, reloads, lost connections) on this device only, so if something goes wrong you can look at what happened, or copy it and send it over. It never records messages, captions, or friend and game names, and it is never uploaded.</p>
+                <div style="display:flex; align-items:center; gap: 0.6rem; flex-wrap: wrap;">
+                    <button id="btn-debug-log" class="btn-cancel" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">View debug log</button>
+                </div>
+            </div>
+            <div class="input-group" style="margin-top: 1rem;">
+                <button id="btn-replay-tour" class="btn-cancel" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">🧭 Replay the welcome tour</button>
+            </div>
+            </section>
+            </div>
+            </div>
+            <div class="modal-actions set-foot">
+                <span class="set-ver" id="set-ver"></span>
                 <button id="btn-close-settings" class="btn-save">Done</button>
             </div>
         </div>
@@ -4641,7 +4721,30 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.70.1';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.71.0';   // keep in step with the newest entry in CHANGELOG.md
+
+        // ---------- Settings window: section tabs ----------
+        (function () {
+            const modal = document.getElementById('settings-modal');
+            if (!modal) return;
+            const tabs = [...modal.querySelectorAll('.set-tab')];
+            const panes = [...modal.querySelectorAll('.set-pane')];
+            function showPane(k) {
+                tabs.forEach(t => t.classList.toggle('active', t.dataset.pane === k));
+                panes.forEach(p => p.classList.toggle('active', p.dataset.pane === k));
+                const body = document.getElementById('set-body'); if (body) body.scrollTop = 0;
+                const t = tabs.find(x => x.dataset.pane === k);
+                if (t && t.scrollIntoView) { try { t.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
+            }
+            tabs.forEach(t => t.addEventListener('click', () => showPane(t.dataset.pane)));
+            const x = document.getElementById('btn-settings-x');
+            if (x) x.addEventListener('click', () => document.getElementById('btn-close-settings').click());
+            modal.addEventListener('mousedown', e => { if (e.target === modal) document.getElementById('btn-close-settings').click(); });
+            const ver = document.getElementById('set-ver');
+            if (ver) ver.textContent = 'Switch Hub v' + HUB_VERSION;
+            const mo = new MutationObserver(() => { if (!modal.classList.contains('hidden')) showPane('profile'); });
+            mo.observe(modal, { attributes: true, attributeFilter: ['class'] });
+        })();
         try { hubLog('info', `Hub v${HUB_VERSION} · ${document.body.classList.contains('layout-dock') ? 'dock' : 'classic'} layout · ${innerWidth}x${innerHeight} · ${navigator.onLine ? 'online' : 'offline'} · ${(navigator.userAgent.match(/(Edg|Firefox|Chrome|CriOS|Safari)\/[\d.]+/) || ['unknown browser'])[0]}${/Mobi|Android|iPhone/.test(navigator.userAgent) ? ' · mobile' : ''}${matchMedia('(display-mode: standalone)').matches ? ' · installed app' : ''}`); } catch (e) {}
         let hubUpdatePending = false, hubUpdateChecking = false;
         const hubVerEl = document.getElementById('hub-version');
