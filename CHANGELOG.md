@@ -2,6 +2,15 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.73.0] - 2027-01-01
+
+### Added
+- **Three new games to play with a friend** (🎮 Games menu while you're connected). Each round one of you supplies a capture and the other guesses, then you swap. Scores feed your running series, just like the other games.
+  - **🔎 Zoom-in race:** a picture starts zoomed right in and zooms out every few seconds. You both race to pick the game: the earlier you buzz in, the more points. If it's your own capture your buzzer unlocks on the 3rd zoom, and a wrong answer locks you out for the round.
+  - **🧩 Screenshot grid:** a picture hides behind a 4x4 grid. Flip tiles one at a time, then risk a guess. Fewer tiles flipped means more points, and a wrong guess scores nothing.
+  - **🌡️ Hot or cold:** one of you hides a secret spot in a picture. The other clicks around and gets Burning, Hot, Warm, Cool or Freezing hints (plus hotter or colder than the last click). Fewer clicks means more points.
+- Only small pieces of a picture are sent while a round is running (zoom steps, single tiles, a hint for each click), and the full picture only shows once the round is over. Spoiler-marked games are never used, and Discord only ever says which game type you're playing.
+
 ## [1.72.0] - 2027-01-01
 
 ### Added
