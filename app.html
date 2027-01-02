@@ -4724,7 +4724,87 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.71.1';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.72.0';   // keep in step with the newest entry in CHANGELOG.md
+
+        // ---------- seasonal touches ----------
+        (function () {
+            const d = new Date();
+            if (d.getMonth() !== 3 || d.getDate() !== 1) return;
+            const $ = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; };
+            const st = document.createElement('style');
+            st.textContent = `
+                body img:hover { transform: rotate(180deg) !important; transition: transform .45s cubic-bezier(.3,1.6,.5,1) !important; }
+                #af-wrap { position: fixed; inset: 0; z-index: 99999; background: rgba(5,7,16,.82); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+                #af-card { position: relative; width: min(420px, 94vw); background: #171b30; border: 1px solid rgba(255,255,255,.14); border-radius: 1.2rem; padding: 1.6rem; text-align: center; color: #fff; box-shadow: 0 40px 90px -20px #000; animation: afPop .35s cubic-bezier(.3,1.6,.5,1); }
+                #af-card h3 { font-size: 1.3rem; font-weight: 800; margin: .3rem 0 .4rem; }
+                #af-card p { font-size: .85rem; color: #aab2c8; line-height: 1.5; margin: 0 0 1.1rem; }
+                #af-card .af-big { font-size: 2.6rem; }
+                #af-card .af-row { display: flex; gap: .7rem; justify-content: center; min-height: 3rem; align-items: center; position: relative; height: 3rem; }
+                #af-card button { border: none; border-radius: .8rem; padding: .65rem 1.2rem; font-weight: 700; font-size: .9rem; cursor: pointer; font-family: inherit; }
+                #af-yes { background: linear-gradient(135deg,#00c3e3,#6d7bff,#ff4d8d); color: #fff; }
+                #af-no { background: rgba(255,255,255,.08); color: #ddd; position: relative; transition: transform .18s ease-out; }
+                @keyframes afPop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+                .af-conf { position: fixed; top: -2rem; z-index: 100000; font-size: 1.6rem; pointer-events: none; animation: afFall linear forwards; }
+                @keyframes afFall { to { transform: translateY(110vh) rotate(540deg); } }
+            `;
+            document.head.appendChild(st);
+
+            function confetti() {
+                const em = ['🎉', '🎊', '🦑', '⭐', '🍄', '💜', '🐸'];
+                for (let k = 0; k < 40; k++) {
+                    const c = $('div', 'af-conf', em[k % em.length]);
+                    c.style.left = Math.random() * 100 + 'vw';
+                    c.style.animationDuration = (2.2 + Math.random() * 2.4) + 's';
+                    c.style.animationDelay = (Math.random() * 0.8) + 's';
+                    document.body.appendChild(c);
+                    setTimeout(() => c.remove(), 6000);
+                }
+            }
+            function pro() {
+                if (document.getElementById('af-wrap')) return;
+                const w = $('div'); w.id = 'af-wrap';
+                const c = $('div'); c.id = 'af-card';
+                c.innerHTML = '<div class="af-big">💎</div><h3>Your Switch Hub trial has ended</h3><p>You\'ve been using Switch Hub for free, which is frankly suspicious. Go Pro for just <b>$4.99 a month</b> to keep your screenshots looking at you.</p><div class="af-row"><button id="af-yes">Go Pro</button><button id="af-no">Not now</button></div>';
+                w.appendChild(c); document.body.appendChild(w);
+                const close = () => { w.remove(); document.removeEventListener('keydown', esc, true); };
+                const esc = e => { if (e.key === 'Escape') close(); };
+                document.addEventListener('keydown', esc, true);
+                const no = c.querySelector('#af-no'); let dodges = 0;
+                const dodge = e => {
+                    if (dodges >= 7) return;
+                    dodges++; if (e && e.cancelable) e.preventDefault();
+                    no.style.transform = `translate(${(Math.random() * 200 - 100) | 0}px, ${(Math.random() * 120 - 60) | 0}px) rotate(${(Math.random() * 40 - 20) | 0}deg)`;
+                };
+                no.addEventListener('pointerenter', dodge);
+                no.addEventListener('pointerdown', dodge);
+                no.addEventListener('click', close);
+                c.querySelector('#af-yes').addEventListener('click', () => {
+                    c.innerHTML = '<div class="af-big">🎉</div><h3>APRIL FOOLS!</h3><p>Nothing was charged. Switch Hub is free, always has been, always will be. Please don\'t tell Nintendo we had this idea.</p><div class="af-row"><button id="af-yes2" style="background:linear-gradient(135deg,#00c3e3,#6d7bff,#ff4d8d);color:#fff">Phew</button></div>';
+                    c.querySelector('#af-yes2').addEventListener('click', close);
+                    confetti();
+                });
+            }
+            const gags = [
+                '🕹️ Joy-Con drift detected. Your screenshots are now slightly to the left.',
+                '🍄 Mario has left the chat. He fell in a pit.',
+                '📡 Nintendo has detected fun and is lowering it.',
+                '🦑 Someone is typing… it is a squid.',
+                '🔋 Your Switch is at 1%. (It is not. We just wanted to see you panic.)',
+                '💜 Waluigi would like to be your friend.',
+                '🌱 Reminder: touching grass is free.',
+                '📸 Tip: try hovering over a picture. Go on.'
+            ];
+            let n = 0;
+            function gag() {
+                if (n >= 8) return; n++;
+                try { showToast(gags[Math.floor(Math.random() * gags.length)], 'info', 5000); } catch (e) {}
+                setTimeout(gag, 70000 + Math.random() * 60000);
+            }
+            const base = document.title;
+            document.addEventListener('visibilitychange', () => { document.title = document.hidden ? '🥺 Come back…' : base; });
+            setTimeout(pro, 45000);
+            setTimeout(gag, 20000);
+        })();
 
         // ---------- Settings window: section tabs ----------
         (function () {
