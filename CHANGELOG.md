@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.71.0] - 2027-01-01
+
+### Changed
+- **Settings got a full redesign.** Instead of one long scrolling box, Settings is now a proper window with a menu on the left (Profile, Appearance, Connection, Notifications, Discord, Games, Data & help). Each section has its own heading and tidy cards, and the on/off options are now smooth switches. On phones the menu becomes a row of tabs across the top and Settings fills the screen. Every setting works exactly as before, it's just organised and nicer to look at.
+
 ## [1.70.1] - 2027-01-01
 
 ### Fixed
