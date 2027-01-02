@@ -685,6 +685,18 @@
         .guess-choices button.right { background: #22c55e; border-color: #22c55e; color: #04200d; }
         .guess-choices button.wrong { background: rgba(230,0,18,0.3); border-color: var(--switch-red); }
         .guess-choices button.mine { outline: 2px solid var(--switch-cyan); }
+        .fg-pips { display: flex; gap: 0.3rem; justify-content: center; margin: 0.5rem 0 0.2rem; }
+        .fg-pips i { width: 1.6rem; height: 0.3rem; border-radius: 999px; background: rgba(255,255,255,0.15); }
+        .fg-pips i.on { background: var(--switch-cyan); }
+        .fg-stage { position: relative; width: min(80vw, 520px); margin: 0.5rem auto; border-radius: 0.6rem; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none; }
+        .fg-stage > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+        .fg-stage.aim { cursor: crosshair; outline: 2px solid rgba(0,195,227,0.5); }
+        .fg-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 2px; background: #000; }
+        .fg-cell { border: none; background: linear-gradient(135deg, #2a2a35, #15151b); color: rgba(255,255,255,0.45); font-weight: 800; font-size: 1rem; cursor: pointer; background-size: cover; background-position: center; padding: 0; transition: filter .15s; }
+        .fg-cell:not(:disabled):hover { filter: brightness(1.5); }
+        .fg-cell.open { cursor: default; color: transparent; }
+        .fg-cell:disabled:not(.open) { cursor: default; }
+        .fg-dot { position: absolute; width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 3px solid #fff; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
         .guess-score { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 800; color: white; }
         .journal-row { display: flex; gap: 0.7rem; background: rgba(255,255,255,0.05); border-radius: 0.6rem; padding: 0.55rem; }
         .journal-row img, .journal-row .journal-ph { width: 96px; height: 54px; object-fit: cover; border-radius: 0.35rem; background: #000; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
@@ -1575,6 +1587,9 @@
                 <button id="btn-guess" class="peer-chip" title="Guess the game from a blurred crop">🎯 Guess the game</button>
                 <button id="btn-gdate" class="peer-chip" title="Guess when a capture was taken">📅 Guess the date</button>
                 <button id="btn-mmduel" class="peer-chip" title="Flip cards and match pairs, taking turns">🃏 Memory match</button>
+                <button id="btn-zoomrace" class="peer-chip" title="A picture zooms out bit by bit: first to name the game wins">🔎 Zoom-in race</button>
+                <button id="btn-gridgame" class="peer-chip" title="Flip tiles to uncover a picture, then guess the game">🧩 Screenshot grid</button>
+                <button id="btn-hotcold" class="peer-chip" title="Find the hidden spot with hotter and colder hints">🌡️ Hot or cold</button>
                 <button id="btn-caption" class="peer-chip" title="Write captions for a picture and rate each other's">💬 Caption battle</button>
                 <button id="btn-sketch" class="peer-chip" title="Draw a screenshot while your friend guesses the game">✏️ Sketch it</button>
             </div>
@@ -3285,6 +3300,7 @@
                 resetGuessState();
                 closeGdate();
                 closeMmDuel();
+                closeFg();
                 closeCap();
                 closePic();
                 sessionPile = [];
@@ -3395,6 +3411,7 @@
             else if (typeof data.type === 'string' && data.type.startsWith('guess_')) { handleGuessMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('gdate_')) { handleGdateMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('mm_')) { handleMmMessage(data, friend); }
+            else if (typeof data.type === 'string' && data.type.startsWith('fg_')) { handleFgMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('cap_')) { handleCapMessage(data, friend); }
             else if (typeof data.type === 'string' && data.type.startsWith('pic_')) { handlePicMessage(data, friend); }
             else if (data.type === 'sess_add') {
@@ -4724,7 +4741,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.72.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.73.0';   // keep in step with the newest entry in CHANGELOG.md
 
         // ---------- seasonal touches ----------
         (function () {
@@ -8540,6 +8557,375 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         document.getElementById('btn-mmduel').addEventListener('click', startMmDuel);
 
         // ============================================================
+        // FRIEND GAMES: ZOOM-IN RACE, SCREENSHOT GRID, HOT OR COLD
+        // One shared engine. Each round one player is the "supplier": their app picks one of their own captures,
+        // keeps the answer, and is the referee. Only small pieces of the picture ever leave the supplier's device
+        // until the round is over (zoom stages / single grid tiles / a distance band for each guess). Spoiler-marked
+        // games are never used. The supplier swaps every round.
+        // ============================================================
+        let fg = null; // { id, kind, total, n, initiator, phase, myScore, theirScore, role, cur, used:Set, history, timer, nextTimer, stageTimer }
+        const FG = {
+            zoom: { icon: '🔎', name: 'Zoom-in race', rounds: [4, 6, 8], blurb: 'A picture starts zoomed right in and zooms out every few seconds. Both of you race to pick the game: the earlier, the more points.' },
+            grid: { icon: '🧩', name: 'Screenshot grid', rounds: [4, 6, 8], blurb: 'A picture hides behind a 4x4 grid. The guesser flips tiles one at a time, then risks a guess: fewer tiles means more points.' },
+            hot:  { icon: '🌡️', name: 'Hot or cold', rounds: [4, 6], blurb: 'One of you hides a spot in a picture. The other clicks around and gets hotter or colder hints until they find it. Fewer clicks means more points.' }
+        };
+        const FG_STAGES = 5, FG_STAGE_MS = 2600, FG_GRID = 4, FG_MAX_GUESSES = 8;
+        const FG_BANDS = { found: ['🎯 Found it!', '#22c55e'], burning: ['🔥 Burning!', '#ff3b30'], hot: ['🥵 Hot', '#ff8a00'], warm: ['🙂 Warm', '#ffd60a'], cool: ['😐 Cool', '#5ac8fa'], cold: ['🥶 Freezing', '#6d7bff'] };
+        function fgPool(kind) { return kind === 'hot' ? allMediaFiles.filter(m => m.type === 'image' && m.file && !isGameSpoiled(m.hash)) : guessPool(); }
+        function fgNeed(kind) { return kind === 'hot' ? 1 : 3; }
+        function fgSupplies(g, n) { return g.initiator === (n % 2 === 1); }
+        function fgFriendName() { const f = friends.find(x => x.id === connectedFriendId); return f ? f.name : 'Your friend'; }
+        function fgBand(d) { return d < 0.045 ? 'found' : d < 0.09 ? 'burning' : d < 0.17 ? 'hot' : d < 0.3 ? 'warm' : d < 0.5 ? 'cool' : 'cold'; }
+        function fgValidImg(s, max) { return typeof s === 'string' && s.startsWith('data:image/') && s.length < (max || 400000); }
+        function closeFg() {
+            if (fg) {
+                ['timer', 'nextTimer', 'stageTimer'].forEach(k => { if (fg[k]) clearTimeout(fg[k]); });
+                if (fg.cur && fg.cur.bmp) { try { fg.cur.bmp.close(); } catch (e) {} }
+            }
+            fg = null; const m = document.getElementById('fg-modal'); if (m) m.remove(); closePrompt('fg-invite');
+        }
+        function startFg(kind) {
+            const def = FG[kind]; if (!def) return;
+            if (!(activeConnection && activeConnection.open)) { showToast('Connect to a friend first to play.', 'yellow'); return; }
+            if (fg) { renderFg(); return; }
+            if (fgPool(kind).length < fgNeed(kind)) { showToast(kind === 'hot' ? 'Load your SD card first: you need at least one screenshot (not a spoiler).' : 'You need at least 3 screenshots from games Hub can name (and not marked as spoilers) to play.', 'yellow', 5500); return; }
+            const rv = rivalryText(connectedFriendId, kind);
+            showChoiceModal(`${def.name}: how many rounds?` + (rv ? ` (series ${rv})` : ''), def.rounds.map((r, i) => ({ label: `${r} rounds${i === 0 ? ' (quick)' : ''}`, value: r })), (rounds) => {
+                if (fg) return;
+                const id = uid();
+                fg = { id, kind, total: rounds, n: 0, initiator: true, phase: 'waiting', myScore: 0, theirScore: 0, role: null, cur: null, used: new Set(), history: [], recorded: false };
+                sendToConn({ type: 'fg_invite', id, kind, rounds });
+                fg.timer = setTimeout(() => { if (fg && fg.id === id && fg.phase === 'waiting') { sendToConn({ type: 'fg_cancel', id }); closeFg(); showToast('No answer to your game invite.', 'yellow'); } }, 60000);
+                renderFg();
+            }, def.blurb);
+        }
+        async function fgLoadBmp(media) { try { return await createImageBitmap(media.file); } catch (e) { return null; } }
+        function fgCanvasJpeg(bmp, sx, sy, sw, sh, outW, pixel, q) {
+            const outH = Math.max(1, Math.round(outW * sh / sw));
+            const c = document.createElement('canvas'); c.width = outW; c.height = outH;
+            const g = c.getContext('2d');
+            if (pixel > 1) {
+                const s = document.createElement('canvas'); s.width = Math.max(4, Math.round(outW / pixel)); s.height = Math.max(4, Math.round(outH / pixel));
+                s.getContext('2d').drawImage(bmp, sx, sy, sw, sh, 0, 0, s.width, s.height);
+                g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, s.width, s.height, 0, 0, outW, outH);
+            } else { g.imageSmoothingQuality = 'high'; g.drawImage(bmp, sx, sy, sw, sh, 0, 0, outW, outH); }
+            return c.toDataURL('image/jpeg', q || 0.72);
+        }
+        function fgZoomStages(bmp) {
+            const fr = [0.08, 0.15, 0.27, 0.5, 1], px = [10, 7, 5, 3, 1.6];
+            const cx = 0.22 + Math.random() * 0.56, cy = 0.22 + Math.random() * 0.56;
+            return fr.map((f, i) => {
+                const cw = bmp.width * f, ch = bmp.height * f;
+                const x = Math.min(Math.max(0, cx * bmp.width - cw / 2), bmp.width - cw), y = Math.min(Math.max(0, cy * bmp.height - ch / 2), bmp.height - ch);
+                return fgCanvasJpeg(bmp, x, y, cw, ch, 420, px[i], 0.7);
+            });
+        }
+        function fgTile(bmp, idx) {
+            const col = idx % FG_GRID, row = Math.floor(idx / FG_GRID), tw = bmp.width / FG_GRID, th = bmp.height / FG_GRID;
+            return fgCanvasJpeg(bmp, col * tw, row * th, tw, th, 170, 1, 0.78);
+        }
+        // Supplier: choose a capture and send the first piece of it.
+        async function sendFgRound(n) {
+            const g = fg; if (!g) return;
+            const pool = fgPool(g.kind);
+            let from = pool.filter(m => !g.used.has(mediaKey(m))); if (!from.length) from = pool;
+            if (!from.length) { sendToConn({ type: 'fg_cancel', id: g.id, reason: 'pool' }); closeFg(); showToast('Ran out of eligible screenshots.', 'yellow'); return; }
+            const usedGames = new Set(g.history.filter(h => h.supplied).map(h => h.game));
+            let tries = 0, media = null, bmp = null;
+            while (tries++ < 4 && !bmp) {
+                const fresh = g.kind === 'hot' ? from : from.filter(m => !usedGames.has(gameKey(m.hash)));
+                const list = fresh.length ? fresh : from;
+                media = list[Math.floor(Math.random() * list.length)]; g.used.add(mediaKey(media));
+                from = from.filter(m => m !== media); if (!from.length) from = pool;
+                bmp = await fgLoadBmp(media); if (fg !== g) { if (bmp) bmp.close(); return; }
+            }
+            if (!bmp) { sendToConn({ type: 'fg_cancel', id: g.id, reason: 'pool' }); closeFg(); showToast("Couldn't read your screenshots.", 'yellow'); return; }
+            if (g.cur && g.cur.bmp) { try { g.cur.bmp.close(); } catch (e) {} }
+            g.n = n; g.role = 'supplier';
+            const aspect = bmp.height / bmp.width, correct = g.kind === 'hot' ? '' : gameKey(media.hash);
+            const c = g.cur = { media, bmp, aspect, correct, over: false, revealed: false, winner: null, pts: 0, full: '', note: '' };
+            if (g.kind === 'zoom') {
+                c.stages = fgZoomStages(bmp); c.stage = 0; c.img = c.stages[0]; c.choices = guessChoicesFor(correct); c.ans = { supplier: null, guesser: null };
+                sendToConn({ type: 'fg_round', id: g.id, kind: g.kind, n, total: g.total, img: c.img, choices: c.choices });
+                fgRunStages(g, n);
+            } else if (g.kind === 'grid') {
+                c.choices = guessChoicesFor(correct); c.tiles = {}; c.flipped = new Set(); c.ans = null;
+                sendToConn({ type: 'fg_round', id: g.id, kind: g.kind, n, total: g.total, choices: c.choices, aspect });
+            } else {
+                c.img = fgCanvasJpeg(bmp, 0, 0, bmp.width, bmp.height, 640, 1, 0.72); c.target = null; c.locked = false; c.marks = []; c.prevD = null; c.count = 0;
+            }
+            renderFg();
+        }
+        function fgRunStages(g, n) {
+            const tick = () => {
+                if (fg !== g || !g.cur || g.cur.over || g.n !== n) return;
+                const c = g.cur;
+                if (c.stage < FG_STAGES - 1) {
+                    c.stage++; c.img = c.stages[c.stage];
+                    sendToConn({ type: 'fg_stage', id: g.id, n, k: c.stage, img: c.img });
+                    renderFg(); g.stageTimer = setTimeout(tick, c.stage === FG_STAGES - 1 ? 6500 : FG_STAGE_MS);
+                } else fgFinish(g, null, 0, 'Nobody got it in time.');
+            };
+            g.stageTimer = setTimeout(tick, FG_STAGE_MS);
+        }
+        // Supplier: the round is over. Tell the other side the truth and move on.
+        async function fgFinish(g, winner, pts, note, extra) {
+            const c = g.cur; if (fg !== g || !c || c.over) return;
+            c.over = true; c.winner = winner; c.pts = pts; c.note = note || '';
+            if (g.stageTimer) clearTimeout(g.stageTimer);
+            let full = ''; try { full = await createThumbnail(c.media.file); } catch (e) {}
+            if (fg !== g) return;
+            c.full = full; c.revealed = true;
+            fgCredit(g, winner, pts);
+            g.history.push({ supplied: true, game: c.correct, winner });
+            sendToConn(Object.assign({ type: 'fg_reveal', id: g.id, n: g.n, correct: c.correct, winner, pts, note: c.note, full }, extra || {}));
+            renderFg(); fgScheduleNext(g);
+        }
+        function fgCredit(g, winner, pts) {
+            if (!winner || !pts) return;
+            const mine = (winner === 'supplier') === (g.role === 'supplier');
+            if (mine) g.myScore += pts; else g.theirScore += pts;
+        }
+        function fgScheduleNext(g) {
+            const n = g.n;
+            g.nextTimer = setTimeout(() => {
+                if (fg !== g || g.n !== n) return;
+                if (n >= g.total) { g.phase = 'final'; recordRivalry(g.kind, g); if (g.cur && g.cur.bmp) { try { g.cur.bmp.close(); } catch (e) {} g.cur.bmp = null; } renderFg(); return; }
+                if (fgSupplies(g, n + 1)) sendFgRound(n + 1);
+            }, 4500);
+        }
+        // Supplier, zoom race: a buzz from me or from the other player.
+        function fgZoomAnswer(g, who, choice) {
+            const c = g.cur; if (fg !== g || g.kind !== 'zoom' || !c || c.over || c.ans[who] !== null || !c.choices.includes(choice)) return;
+            if (who === 'supplier' && c.stage < 2) return;
+            c.ans[who] = choice;
+            if (choice === c.correct) { const pts = FG_STAGES - c.stage; fgFinish(g, who, pts, ''); return; }
+            sendToConn({ type: 'fg_state', id: g.id, n: g.n, who, right: false });
+            if (c.ans.supplier !== null && c.ans.guesser !== null) fgFinish(g, null, 0, 'You both missed it.');
+            else renderFg();
+        }
+        function fgGridPts(flipped) { return Math.max(1, 6 - Math.ceil(flipped / 3)); }
+        // Supplier, grid: the guesser asks for a tile, or risks a guess.
+        function fgGridFlip(g, idx) {
+            const c = g.cur; if (fg !== g || g.kind !== 'grid' || !c || c.over || !c.bmp || !Number.isInteger(idx) || idx < 0 || idx >= FG_GRID * FG_GRID || c.flipped.has(idx)) return;
+            c.flipped.add(idx); c.tiles[idx] = fgTile(c.bmp, idx);
+            sendToConn({ type: 'fg_tile', id: g.id, n: g.n, idx, img: c.tiles[idx] });
+            renderFg();
+        }
+        function fgGridAnswer(g, choice) {
+            const c = g.cur; if (fg !== g || g.kind !== 'grid' || !c || c.over || c.ans !== null || !c.flipped.size || !c.choices.includes(choice)) return;
+            c.ans = choice;
+            if (choice === c.correct) fgFinish(g, 'guesser', fgGridPts(c.flipped.size), '');
+            else fgFinish(g, null, 0, 'Wrong guess, so no points this round.');
+        }
+        // Supplier, hot or cold: the guesser clicked somewhere.
+        function fgHotGuess(g, x, y) {
+            const c = g.cur; if (fg !== g || g.kind !== 'hot' || !c || c.over || !c.locked || !(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return;
+            c.count++;
+            const d = Math.hypot(x - c.target.x, (y - c.target.y) * c.aspect), band = fgBand(d);
+            const trend = c.prevD === null ? null : d < c.prevD - 0.02 ? 'hotter' : d > c.prevD + 0.02 ? 'colder' : 'same';
+            c.prevD = d; c.marks.push({ x, y, band });
+            sendToConn({ type: 'fg_hc', id: g.id, n: g.n, band, trend, count: c.count });
+            if (band === 'found') fgFinish(g, 'guesser', Math.max(1, 6 - c.count), `Found in ${c.count} ${c.count === 1 ? 'click' : 'clicks'}!`, { tx: c.target.x, ty: c.target.y });
+            else if (c.count >= FG_MAX_GUESSES) fgFinish(g, null, 0, 'Out of clicks.', { tx: c.target.x, ty: c.target.y });
+            else renderFg();
+        }
+        function fgHotLock(g) {
+            const c = g.cur; if (fg !== g || g.kind !== 'hot' || !c || c.locked || !c.target) return;
+            c.locked = true;
+            sendToConn({ type: 'fg_round', id: g.id, kind: 'hot', n: g.n, total: g.total, img: c.img, aspect: c.aspect });
+            renderFg();
+        }
+        async function fgHotReroll(g) {
+            const c = g.cur; if (fg !== g || !c || c.locked) return;
+            const pool = fgPool('hot').filter(m => m !== c.media); if (!pool.length) return;
+            const media = pool[Math.floor(Math.random() * pool.length)], bmp = await fgLoadBmp(media); if (!bmp || fg !== g || g.cur !== c || c.locked) { if (bmp) bmp.close(); return; }
+            try { c.bmp.close(); } catch (e) {}
+            g.used.add(mediaKey(media)); c.media = media; c.bmp = bmp; c.aspect = bmp.height / bmp.width; c.img = fgCanvasJpeg(bmp, 0, 0, bmp.width, bmp.height, 640, 1, 0.72); c.target = null;
+            renderFg();
+        }
+
+        function renderFg() {
+            if (!fg || fg.phase === 'invited') return;
+            const g = fg, def = FG[g.kind], name = fgFriendName(), c = g.cur, sup = g.role === 'supplier';
+            const { card } = openToolModal('fg-modal', 'min(580px, 96vw)');
+            card.appendChild(el('div', 'tool-title', `${def.icon} ${def.name}`));
+            const score = el('div', 'guess-score'); score.appendChild(el('span', '', `You ${g.myScore}`)); score.appendChild(el('span', '', g.phase === 'final' ? 'Final' : `Round ${Math.max(1, g.n)} of ${g.total}`)); score.appendChild(el('span', '', `${name} ${g.theirScore}`)); card.appendChild(score);
+            const bar = el('div', 'tool-bar');
+            if (g.phase === 'waiting') card.appendChild(el('div', 'tool-hint', `Waiting for ${name} to join...`));
+            else if (g.phase === 'final') {
+                const draw = g.myScore === g.theirScore;
+                card.appendChild(el('div', 'tool-title', draw ? "🤝 It's a draw!" : (g.myScore > g.theirScore ? '🏆 You win!' : `🏆 ${name} wins!`)));
+                card.appendChild(el('div', 'tool-hint', `Final score: you ${g.myScore}, ${name} ${g.theirScore}.`));
+                const sl = rivalryLine(g.kind, g, name); if (sl) card.appendChild(el('div', 'tool-hint', sl));
+            } else if (!c) {
+                card.appendChild(el('div', 'tool-hint', g.kind === 'hot' ? `${name} is picking a picture and hiding a spot...` : `${name} is picking a screenshot...`));
+            } else if (g.kind === 'zoom') fgRenderZoom(card, g, c, sup, name);
+            else if (g.kind === 'grid') fgRenderGrid(card, g, c, sup, name);
+            else fgRenderHot(card, g, c, sup, name, bar);
+            if (g.phase === 'final') bar.appendChild(toolBtn('Play again', () => { const k = g.kind; closeFg(); startFg(k); }, 'tool-btn primary'));
+            bar.appendChild(toolBtn(g.phase === 'final' ? 'Close' : 'End game', () => { if (g.phase !== 'final') sendToConn({ type: 'fg_cancel', id: g.id }); closeFg(); }, g.phase === 'final' ? 'tool-btn' : 'tool-btn danger'));
+            card.appendChild(bar);
+        }
+        function fgChoices(card, c, enabled, mine, onPick) {
+            const grid = el('div', 'guess-choices');
+            c.choices.forEach(ch => {
+                const b = el('button', '', ch); b.type = 'button';
+                if (c.revealed) { b.disabled = true; if (ch === c.correct) b.classList.add('right'); else if (ch === mine) b.classList.add('wrong'); }
+                else { b.disabled = !enabled; if (ch === mine) b.classList.add('mine'); }
+                b.addEventListener('click', () => { if (b.disabled) return; onPick(ch); });
+                grid.appendChild(b);
+            });
+            card.appendChild(grid);
+        }
+        function fgResultHint(g, c, name) {
+            if (!c.revealed) return '';
+            const mineWin = c.winner && ((c.winner === 'supplier') === (g.role === 'supplier'));
+            if (!c.winner) return `${c.note || 'No winner this round.'} It was ${c.correct || 'a secret spot'}.`;
+            return (mineWin ? `✅ You got it! +${c.pts}` : `${name} got it. +${c.pts} for them`) + (c.correct ? ` · ${c.correct}` : '') + (c.note ? ` · ${c.note}` : '');
+        }
+        function fgRenderZoom(card, g, c, sup, name) {
+            const img = document.createElement('img'); img.className = 'guess-img'; img.alt = 'Clue'; img.src = c.revealed && c.full ? c.full : c.img; card.appendChild(img);
+            const mine = sup ? c.ans && c.ans.supplier : c.myAns;
+            if (c.revealed) card.appendChild(el('div', 'tool-hint', fgResultHint(g, c, name)));
+            else {
+                const pips = el('div', 'fg-pips'); for (let i = 0; i < FG_STAGES; i++) pips.appendChild(el('i', i <= c.stage ? 'on' : '')); card.appendChild(pips);
+                let hint = `Zoom ${c.stage + 1} of ${FG_STAGES}: a right answer now is worth ${FG_STAGES - c.stage}.`;
+                if (sup && c.stage < 2) hint = "It's your own capture, so your buzzer unlocks on the 3rd zoom. " + hint;
+                else if (mine) hint = 'You answered. Waiting for the round to finish...';
+                else if (c.oppWrong) hint = `${name} already guessed wrong. ` + hint;
+                card.appendChild(el('div', 'tool-hint', hint));
+            }
+            fgChoices(card, c, !mine && !(sup && c.stage < 2), mine, (ch) => {
+                if (sup) fgZoomAnswer(g, 'supplier', ch);
+                else { c.myAns = ch; sendToConn({ type: 'fg_ans', id: g.id, n: g.n, choice: ch }); renderFg(); }
+            });
+        }
+        function fgRenderGrid(card, g, c, sup, name) {
+            const flipped = sup ? c.flipped.size : Object.keys(c.tiles).length;
+            const stage = el('div', 'fg-stage'); stage.style.aspectRatio = `1 / ${c.aspect || 0.5625}`;
+            if (c.revealed && c.full) { const im = document.createElement('img'); im.src = c.full; stage.appendChild(im); }
+            else {
+                const grid = el('div', 'fg-grid');
+                for (let i = 0; i < FG_GRID * FG_GRID; i++) {
+                    const b = document.createElement('button'); b.type = 'button'; b.className = 'fg-cell'; b.setAttribute('aria-label', `Tile ${i + 1}`);
+                    if (c.tiles[i]) { b.classList.add('open'); b.style.backgroundImage = `url(${c.tiles[i]})`; b.disabled = true; }
+                    else { b.textContent = i + 1; b.disabled = sup || c.over; b.addEventListener('click', () => { if (c.tiles[i] || c.pending) return; c.pending = true; sendToConn({ type: 'fg_flip', id: g.id, n: g.n, idx: i }); }); }
+                    grid.appendChild(b);
+                }
+                stage.appendChild(grid);
+            }
+            card.appendChild(stage);
+            if (c.revealed) card.appendChild(el('div', 'tool-hint', fgResultHint(g, c, name)));
+            else card.appendChild(el('div', 'tool-hint', sup ? `Your screenshot: ${c.correct}. ${name} has flipped ${flipped} ${flipped === 1 ? 'tile' : 'tiles'}.` : (flipped ? `Flip more tiles, or risk a guess now for ${fgGridPts(flipped)} point${fgGridPts(flipped) === 1 ? '' : 's'}. A wrong guess scores nothing.` : 'Flip a tile to start. The fewer you flip before guessing, the more you score.')));
+            fgChoices(card, c, !sup && flipped > 0 && !c.over && !c.myAns, c.myAns || (sup ? c.ans : null), (ch) => { c.myAns = ch; sendToConn({ type: 'fg_ans', id: g.id, n: g.n, choice: ch }); renderFg(); });
+        }
+        function fgRenderHot(card, g, c, sup, name, bar) {
+            const stage = el('div', 'fg-stage fg-hot'); stage.style.aspectRatio = `1 / ${c.aspect || 0.5625}`;
+            const im = document.createElement('img'); im.src = c.revealed && c.full && !c.img ? c.full : c.img; im.alt = 'Picture'; im.draggable = false; stage.appendChild(im);
+            const dot = (x, y, color, label) => { const d = el('div', 'fg-dot', label || ''); d.style.left = (x * 100) + '%'; d.style.top = (y * 100) + '%'; d.style.borderColor = color; d.style.background = color + '55'; stage.appendChild(d); return d; };
+            const marks = sup ? c.marks : c.marks;
+            if (sup && c.target) dot(c.target.x, c.target.y, '#ffffff', '⭐');
+            if (c.revealed && c.tgt) dot(c.tgt.x, c.tgt.y, '#ffffff', '⭐');
+            (marks || []).forEach((m, i) => dot(m.x, m.y, (FG_BANDS[m.band] || FG_BANDS.cold)[1], String(i + 1)));
+            card.appendChild(stage);
+            if (sup && !c.locked) {
+                card.appendChild(el('div', 'tool-hint', 'Click the picture to hide your secret spot (an object, a character, anything). Then lock it in.'));
+                stage.classList.add('aim');
+                stage.addEventListener('click', e => { const r = stage.getBoundingClientRect(); c.target = { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; renderFg(); });
+                const lock = toolBtn('🔒 Lock it in', () => fgHotLock(g), 'tool-btn primary'); lock.disabled = !c.target; bar.appendChild(lock);
+                bar.appendChild(toolBtn('🔀 Another picture', () => fgHotReroll(g)));
+                return;
+            }
+            if (c.revealed) { card.appendChild(el('div', 'tool-hint', fgResultHint(g, c, name))); return; }
+            const left = FG_MAX_GUESSES - (sup ? c.count : (c.count || 0));
+            if (sup) card.appendChild(el('div', 'tool-hint', `Your spot is locked in. ${name} has clicked ${c.count} ${c.count === 1 ? 'time' : 'times'}.`));
+            else {
+                stage.classList.add('aim');
+                const last = c.marks && c.marks.length ? c.marks[c.marks.length - 1] : null;
+                const lb = last ? FG_BANDS[last.band] : null;
+                card.appendChild(el('div', 'tool-hint', (lb ? `${lb[0]}${c.trend ? ` · ${c.trend === 'hotter' ? 'getting hotter 📈' : c.trend === 'colder' ? 'getting colder 📉' : 'about the same'}` : ''} · ` : '') + `${left} ${left === 1 ? 'click' : 'clicks'} left. Fewer clicks scores more.`));
+                stage.addEventListener('click', e => {
+                    if (c.pending || c.over || left <= 0) return;
+                    const r = stage.getBoundingClientRect(); const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+                    c.pending = { x, y }; sendToConn({ type: 'fg_guess', id: g.id, n: g.n, x, y });
+                });
+            }
+        }
+
+        function handleFgMessage(data, friend) {
+            const id = String(data.id || '');
+            if (data.type === 'fg_invite') {
+                const def = FG[data.kind]; const rounds = +data.rounds;
+                if (!def || !def.rounds.includes(rounds)) return;
+                if (fg) { sendToConn({ type: 'fg_decline', id, busy: true }); return; }
+                if (fgPool(data.kind).length < fgNeed(data.kind)) { sendToConn({ type: 'fg_decline', id, noPool: true }); showToast(`${friend.name} invited you to ${def.name}, but you need ${data.kind === 'hot' ? 'a screenshot' : '3+ nameable screenshots'} loaded to play.`, 'yellow', 6000); return; }
+                fg = { id, kind: data.kind, total: rounds, n: 0, initiator: false, phase: 'invited', myScore: 0, theirScore: 0, role: null, cur: null, used: new Set(), history: [], recorded: false };
+                showPrompt('fg-invite', {
+                    title: `${def.icon} ${friend.name} wants to play ${def.name}`, text: `${rounds} rounds. ${def.blurb}`,
+                    acceptLabel: 'Play', declineLabel: 'Not now', timeoutMs: 60000,
+                    onAccept: () => { if (fg && fg.id === id) { fg.phase = 'playing'; sendToConn({ type: 'fg_accept', id }); renderFg(); } },
+                    onDecline: () => { if (fg && fg.id === id) { sendToConn({ type: 'fg_decline', id }); fg = null; } },
+                    onExpire: () => { if (fg && fg.id === id && fg.phase === 'invited') { sendToConn({ type: 'fg_decline', id, expired: true }); fg = null; } }
+                });
+                return;
+            }
+            if (!fg || fg.id !== id) return;
+            const g = fg, c = g.cur;
+            if (data.type === 'fg_accept') {
+                if (g.initiator && g.phase === 'waiting') { clearTimeout(g.timer); g.phase = 'playing'; showToast(`${friend.name} joined ${FG[g.kind].icon}`, 'purple'); sendFgRound(1); }
+            } else if (data.type === 'fg_decline') {
+                if (g.initiator) { closeFg(); showToast(data.noPool ? `${friend.name} doesn't have enough screenshots loaded to play.` : data.busy ? `${friend.name} is already in a game.` : data.expired ? `${friend.name} didn't answer.` : `${friend.name} isn't up for it right now.`, 'yellow'); }
+            } else if (data.type === 'fg_cancel') {
+                const was = g.phase === 'invited'; closeFg(); showToast(was ? `${friend.name} cancelled the invite.` : data.reason === 'pool' ? `${friend.name} ran out of screenshots, so the game ended.` : `${friend.name} ended the game.`);
+            } else if (data.type === 'fg_round') {
+                // I am the guesser: the supplier sent the first piece of a round.
+                const n = Math.floor(+data.n); if (g.phase !== 'playing' || data.kind !== g.kind || !(n >= 1 && n <= g.total) || fgSupplies(g, n) || n <= g.n && g.cur) return;
+                const nc = { over: false, revealed: false, winner: null, pts: 0, full: '', note: '', correct: '', aspect: Math.min(2.5, Math.max(0.3, +data.aspect || 0.5625)), marks: [], count: 0 };
+                if (g.kind === 'zoom') {
+                    const choices = Array.isArray(data.choices) ? data.choices.slice(0, 4).map(x => String(x).slice(0, 120)) : [];
+                    if (!fgValidImg(data.img) || choices.length < 2) return;
+                    Object.assign(nc, { img: data.img, choices, stage: 0, myAns: null, oppWrong: false });
+                } else if (g.kind === 'grid') {
+                    const choices = Array.isArray(data.choices) ? data.choices.slice(0, 4).map(x => String(x).slice(0, 120)) : [];
+                    if (choices.length < 2) return; Object.assign(nc, { choices, tiles: {}, myAns: null, pending: false });
+                } else { if (!fgValidImg(data.img, 700000)) return; Object.assign(nc, { img: data.img, pending: null, trend: null }); }
+                g.n = n; g.role = 'guesser'; g.cur = nc; renderFg();
+            } else if (data.type === 'fg_stage') {
+                if (g.role !== 'guesser' || !c || c.over || g.kind !== 'zoom' || +data.n !== g.n || !fgValidImg(data.img) || !(+data.k > c.stage && +data.k < FG_STAGES)) return;
+                c.stage = +data.k; c.img = data.img; renderFg();
+            } else if (data.type === 'fg_state') {
+                if (g.role === 'guesser' && c && !c.over && +data.n === g.n && g.kind === 'zoom') { c.oppWrong = true; renderFg(); }
+            } else if (data.type === 'fg_ans') {
+                if (g.role !== 'supplier' || +data.n !== g.n) return;
+                const ch = String(data.choice || '');
+                if (g.kind === 'zoom') fgZoomAnswer(g, 'guesser', ch); else if (g.kind === 'grid') fgGridAnswer(g, ch);
+            } else if (data.type === 'fg_flip') {
+                if (g.role === 'supplier' && +data.n === g.n) fgGridFlip(g, +data.idx);
+            } else if (data.type === 'fg_tile') {
+                if (g.role !== 'guesser' || !c || c.over || g.kind !== 'grid' || +data.n !== g.n || !fgValidImg(data.img, 60000)) return;
+                const idx = +data.idx; if (!Number.isInteger(idx) || idx < 0 || idx >= FG_GRID * FG_GRID) return;
+                c.tiles[idx] = data.img; c.pending = false; renderFg();
+            } else if (data.type === 'fg_guess') {
+                if (g.role === 'supplier' && +data.n === g.n) fgHotGuess(g, +data.x, +data.y);
+            } else if (data.type === 'fg_hc') {
+                if (g.role !== 'guesser' || !c || c.over || g.kind !== 'hot' || +data.n !== g.n || !c.pending || !FG_BANDS[data.band]) return;
+                c.marks.push({ x: c.pending.x, y: c.pending.y, band: data.band }); c.pending = null; c.count = Math.floor(+data.count) || c.marks.length;
+                c.trend = ['hotter', 'colder', 'same'].includes(data.trend) ? data.trend : null; renderFg();
+            } else if (data.type === 'fg_reveal') {
+                if (g.role !== 'guesser' || !c || c.over || +data.n !== g.n) return;
+                const winner = data.winner === 'supplier' || data.winner === 'guesser' ? data.winner : null, pts = Math.max(0, Math.min(9, Math.floor(+data.pts) || 0));
+                c.over = true; c.revealed = true; c.winner = winner; c.pts = pts; c.correct = String(data.correct || '').slice(0, 120); c.note = String(data.note || '').slice(0, 120);
+                c.full = fgValidImg(data.full, 200000) ? data.full : '';
+                if (g.kind === 'hot' && +data.tx >= 0 && +data.tx <= 1 && +data.ty >= 0 && +data.ty <= 1) { c.tgt = { x: +data.tx, y: +data.ty }; }
+                if (g.kind === 'hot') { c.img = c.img || c.full; }
+                fgCredit(g, winner, pts); g.history.push({ supplied: false, game: c.correct, winner });
+                renderFg(); fgScheduleNext(g);
+            }
+        }
+        [['btn-zoomrace', 'zoom'], ['btn-gridgame', 'grid'], ['btn-hotcold', 'hot']].forEach(([b, k]) => document.getElementById(b).addEventListener('click', () => startFg(k)));
+
+        // ============================================================
         // NOW PLAYING
         // Uses the Switch presence Hub already reads for you and your friends. When someone starts a game you get a
         // banner, the chat takes on a colour for the game they are in, and a strip pulls up your screenshots (and
@@ -8747,7 +9133,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
             { target: '#my-profile-card', title: 'This is you', text: 'Click here to set your name, status and avatar. You can also add your Switch NSA ID so friends see what game you\'re playing, and switch on the little extras like game banners.' },
             { target: '#btn-copy-invite-link', pad: 8, title: 'Add a friend', text: 'Copy your invite link and send it to a friend. When they open it, you\'re connected and added to each other\'s friends list. Your link stays the same, so it keeps working.' },
             { target: '#friend-list', pad: 4, title: 'Your friends', text: 'Click a friend to connect. Once you\'re connected you can browse their gallery, chat, and see what they\'re playing. Both of you need the tab open to connect.' },
-            { title: 'When you\'re connected', text: 'A Peer Activity box appears in the sidebar with Watch together, a shared Session album and 🎮 Games (Guess the game, Guess the date, Caption battle, Sketch it, Memory match and Best shot vote). Chats also show a shots strip when a friend is playing a game you have captures of.' },
+            { title: 'When you\'re connected', text: 'A Peer Activity box appears in the sidebar with Watch together, a shared Session album and 🎮 Games (Guess the game, Guess the date, Zoom-in race, Screenshot grid, Hot or cold, Caption battle, Sketch it, Memory match and Best shot vote). Chats also show a shots strip when a friend is playing a game you have captures of.' },
             { dockOnly: true, target: '#dk-icons', hug: 'button:not(#dk-b-settings)', pad: 6, title: 'The icon column', text: 'Tools (random shot, puzzles, memory, Quick jump), Select, Filter, Sort and Stats all live in this column and open as little pop-overs. Once your captures are loaded, the arrow keys move a glowing highlight around the grid and Enter opens it, just like on the Switch.' },
             { dockTarget: '#dk-b-settings', target: '#btn-open-settings', pad: 6, title: 'Settings', text: 'Notifications, sounds, thumbnail size, Discord presence and the Now Playing extras all live here. You can replay this tour from there any time.' },
             { title: 'You\'re all set 🎉', text: 'Load your SD card or send an invite link to get going. Have fun!' }
@@ -12358,6 +12744,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
                 if (wt && wt.active) return make('Watching together', withWho, 'watch');
                 if (gdate && (gdate.phase === 'playing' || gdate.phase === 'final')) return make('Playing Guess the date', `${gdate.phase === 'final' ? 'Finished' : `Round ${Math.max(1, gdate.n)} of ${gdate.total}`} · ${withWho}`, 'game:date');
                 if (guess && (guess.phase === 'playing' || guess.phase === 'final')) return make('Playing Guess the game', `${guess.phase === 'final' ? 'Finished' : `Round ${Math.max(1, guess.n)} of ${guess.total}`} · ${withWho}`, 'game:guess');
+                if (fg && (fg.phase === 'playing' || fg.phase === 'final')) return make('Playing ' + FG[fg.kind].name, `${fg.phase === 'final' ? 'Finished' : `Round ${Math.max(1, fg.n)} of ${fg.total}`} · ${withWho}`, 'game:' + fg.kind);
                 if (cap && (cap.phase === 'playing' || cap.phase === 'final')) return make('Playing Caption battle', `${cap.phase === 'final' ? 'Finished' : `Round ${Math.max(1, cap.n)} of ${cap.total}`} · ${withWho}`, 'game:cap');
                 if (pic && (pic.phase === 'playing' || pic.phase === 'final')) return make('Playing Sketch it', `${pic.phase === 'final' ? 'Finished' : `Round ${Math.max(1, pic.n)} of ${pic.total}`} · ${withWho}`, 'game:pic');
                 if (vote && (vote.phase === 'voting' || vote.phase === 'locked' || vote.phase === 'result')) return make('Voting on the best shot', withWho, 'game:vote');
