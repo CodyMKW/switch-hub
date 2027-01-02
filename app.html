@@ -363,6 +363,9 @@
         #settings-modal .set-pane > .input-group > .input-label { font-size: 0.7rem; }
         #settings-modal .set-pane > .input-group[style*="justify-content"] { align-items: center; }
         #settings-modal .input-field { background: rgba(0,0,0,0.25); border-radius: 0.6rem; padding: 0.6rem 0.8rem; }
+        select.input-field { color-scheme: dark; appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 2.1rem; font-weight: 600; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239aa3b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.8rem center; }
+        select.input-field:hover { border-color: rgba(255,255,255,0.22); }
+        select.input-field option { background: #171b30; color: #fff; padding: 0.5rem; }
         #settings-modal .input-field:focus { box-shadow: 0 0 0 3px rgba(0,195,227,0.16); }
         #settings-modal .set-pane > .toggle-row { margin: 0 !important; padding: 0.8rem 1.05rem; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-bottom-width: 0; gap: 1rem; }
         #settings-modal .set-pane > .toggle-row:first-of-type { border-radius: 0.9rem 0.9rem 0 0; }
@@ -4721,7 +4724,7 @@ ${ser ? `<h2>🎯 Game night scores</h2><ul>${ser}</ul>` : ''}
         // ============================================================
         // VERSION LABEL + QUIET UPDATES
         // ============================================================
-        const HUB_VERSION = '1.71.0';   // keep in step with the newest entry in CHANGELOG.md
+        const HUB_VERSION = '1.71.1';   // keep in step with the newest entry in CHANGELOG.md
 
         // ---------- Settings window: section tabs ----------
         (function () {

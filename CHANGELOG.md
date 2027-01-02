@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.71.1] - 2027-01-01
+
+### Fixed
+- **Dropdown menus in Settings were hard to read.** The Thumbnail size list (and any other dropdown) now uses dark colours with white text and a proper arrow, matching the rest of the app.
+
 ## [1.71.0] - 2027-01-01
 
 ### Changed
