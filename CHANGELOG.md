@@ -2,6 +2,11 @@
 
 Patch notes for Switch Hub. Nothing fancy, just what changed and why.
 
+## [1.72.0] - 2027-01-01
+
+### Added
+- A few seasonal touches. 🌸
+
 ## [1.71.1] - 2027-01-01
 
 ### Fixed
